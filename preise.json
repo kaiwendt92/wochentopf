@@ -33,8 +33,8 @@
     "Blumenkohl"
    ],
    "netto": [
-    1.29,
-    "2026-07-14",
+    1.49,
+    "2026-08-29",
     "Blumenkohl"
    ]
   },
@@ -89,9 +89,9 @@
     "Butter Deutsche Marken-Butter"
    ],
    "netto": [
-    1.79,
-    "2026-10-21",
-    "irische Butter"
+    1.11,
+    "2026-04-25",
+    "BUTTER"
    ],
    "penny": [
     0.99,
@@ -149,7 +149,7 @@
    "edeka": [
     1.75,
     "2026-11-11",
-    "Erdnusscreme creamy"
+    "Erdnuss-Creme"
    ],
    "kaufland": [
     1.69,
@@ -157,14 +157,14 @@
     "American Style Erdnusscreme Creamy"
    ],
    "lidl": [
-    1.89,
-    "2026-03-27",
+    1.79,
+    "2026-04-09",
     "Erdnuss Butter creamy"
    ],
    "netto": [
     1.75,
     "2026-11-02",
-    "Erdnuss Creme Creamy"
+    "Erdnuss Creme Crunchy"
    ]
   },
   "feta": {
@@ -174,9 +174,9 @@
     "Hirtenkäse"
    ],
    "edeka": [
-    2.99,
-    "2026-01-24",
-    "Feta g.U."
+    1.51,
+    "2025-12-29",
+    "Hirtenkäse"
    ],
    "netto": [
     0.98,
@@ -208,6 +208,11 @@
    "lidl": [
     0.49,
     "2026-01-28",
+    "Lauchzwiebeln"
+   ],
+   "netto": [
+    0.55,
+    "2026-08-29",
     "Lauchzwiebeln"
    ],
    "penny": [
@@ -287,11 +292,6 @@
    ]
   },
   "hokkaido": {
-   "edeka": [
-    1.34,
-    "2026-09-28",
-    "Bio Hokkaido"
-   ],
    "rewe": [
     1.49,
     "2026-09-18",
@@ -329,7 +329,7 @@
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt Natur 3,5 % Fett"
+    "Joghurt mild 1,5% Fett"
    ],
    "rewe": [
     0.9,
@@ -362,11 +362,6 @@
    ]
   },
   "kidney": {
-   "aldi": [
-    0.69,
-    "2026-04-18",
-    "Kidneybohnen"
-   ],
    "kaufland": [
     0.55,
     "2026-03-19",
@@ -403,7 +398,7 @@
    ],
    "rewe": [
     1.19,
-    "2026-10-23",
+    "2026-09-18",
     "Kokosmilch"
    ]
   },
@@ -449,9 +444,9 @@
     "Milch"
    ],
    "edeka": [
-    0.95,
-    "2026-09-24",
-    "Frische Vollmilch 3,5%"
+    1.25,
+    "2026-08-03",
+    "H-Vollmilch 3,8% Fett"
    ],
    "kaufland": [
     0.88,
@@ -560,7 +555,7 @@
    ],
    "edeka": [
     0.79,
-    "2026-06-18",
+    "2026-04-21",
     "Nudeln - Farfalle"
    ],
    "lidl": [
@@ -585,6 +580,11 @@
     "2026-12-15",
     "Pesto alla Genovese"
    ],
+   "lidl": [
+    0.99,
+    "2026-09-07",
+    "Pesto alla Genovese"
+   ],
    "rewe": [
     0.99,
     "2026-10-23",
@@ -596,6 +596,11 @@
     1.27,
     "2026-05-02",
     "Bio-Tofu Geräuchert"
+   ],
+   "rewe": [
+    1.31,
+    "2026-09-28",
+    "Räuchertofu"
    ]
   },
   "reibekaese": {
@@ -622,6 +627,13 @@
     8.11,
     "2026-09-19",
     "Hackfleisch Rind zum Braten"
+   ]
+  },
+  "risotto": {
+   "rewe": [
+    1.99,
+    "2026-10-02",
+    "Risotto Reis"
    ]
   },
   "sahne": {
@@ -663,6 +675,13 @@
     1.49,
     "2026-12-21",
     "schwarze Bohnen"
+   ]
+  },
+  "seelachs": {
+   "kaufland": [
+    6.58,
+    "2026-08-06",
+    "Alaska seelachs"
    ]
   },
   "sojajoghurt": {
@@ -727,9 +746,9 @@
     "Thunfisch"
    ],
    "rewe": [
-    1.29,
+    2.59,
     "2026-12-05",
-    "Thunfisch Filets in eigenem Saft"
+    "Thunfisch Filets"
    ]
   },
   "tofu": {
@@ -778,7 +797,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-11-30",
+    "2026-12-10",
     "Veganes Hack"
    ]
   },
@@ -802,11 +821,6 @@
    ]
   },
   "zwiebel": {
-   "kaufland": [
-    0.71,
-    "2026-08-25",
-    "Zwiebeln rot"
-   ],
    "netto": [
     0.72,
     "2026-05-26",
