@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Wochentopf Essensplaner</title>
+<meta name="claude:search" content="Essensplaner auf Deutsch: Budget, Tage, Personen, Ernährungsform, Allergien und Geschmack wählen, dann entsteht ein Wochenplan mit Rezepten und eine nach Regalen sortierte Einkaufsliste mit Preisen. Gerichte lassen sich tauschen, behalten und Schritt für Schritt kochen. Gelbe App mit gezeichneten Tellern. Auch: Meal Planner, Wochenplan, Rezepte-App, Einkaufszettel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#25101f);--card:light-dark(#fffdf6,#3a1c32);--soft:light-dark(#ffe487,#4d2943);--ink:light-dark(#2b1226,#fff3d6);--dim:light-dark(#6b4a55,#d9b9c4);--red:light-dark(#cf2a10,#ff7a5c);--on:light-dark(#fff,#25101f);--line:light-dark(#2b122622,#fff3d626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Gabarito,Figtree,sans-serif;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(34px,8vw,48px);font-weight:800}h2{font-size:24px}h3{font-size:19px}p{margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:14px;padding:8px 14px;touch-action:manipulation}
+input,select{background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:48px;padding:8px 14px;font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.go{background:var(--red);color:var(--on);font-weight:700;padding:12px 22px}.go:disabled{opacity:.45;cursor:default}.sec{background:var(--soft);font-weight:600}.lnk{text-decoration:underline;text-underline-offset:3px;padding-inline:4px}
+main{max-width:1080px;margin:auto;padding:20px max(16px,4vw) 120px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.dim{color:var(--dim);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--card);font-weight:600;border-radius:99px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.box{background:var(--card);border-radius:22px;padding:18px}
+nav{position:fixed;inset:auto 0 0;background:var(--ink);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{color:var(--bg);flex:1;max-width:170px;font-weight:600;font-size:15px;padding-inline:4px}nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+svg.pl{display:block;width:100%;height:auto}
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640px,100%);max-width:100%;border-radius:26px 26px 0 0;margin:auto auto 0;max-height:92dvh;overflow-y:auto}dialog::backdrop{background:#12060fb0}
+@media(min-width:700px){dialog{margin:auto;border-radius:26px}}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;z-index:20;max-width:90vw;font-weight:600}#toast:empty{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Assistent */
+.wz{max-width:680px;margin:auto;display:grid;gap:22px}.wz h3{margin-bottom:10px}.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:-14px -4vw 26px}.hero svg:nth-child(2){transform:translateY(22%) scale(1.12)}
+.bud{display:flex;align-items:center;gap:12px}.bud button{background:var(--ink);color:var(--bg);width:56px;height:56px;font-size:26px;border-radius:50%;padding:0;flex:none}.bud label{flex:1;display:flex;align-items:center;justify-content:center;background:var(--card);border-radius:22px;padding:4px 14px}.bud input{border:0;background:none;font:800 48px/1 Gabarito,sans-serif;text-align:right;width:3.1ch;padding:8px 0;min-width:0}.bud span{font:800 40px/1 Gabarito,sans-serif;padding-left:8px}
+.prog{display:flex;gap:6px}.prog i{flex:1;height:8px;border-radius:9px;background:var(--soft)}.prog i.on{background:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.steps button{padding:8px 0 0;border-radius:0;border-top:8px solid var(--soft);font-size:14px;font-weight:600}.steps .on{border-color:var(--red)}
+.pick{max-height:216px;overflow-y:auto;margin-top:10px;padding:3px}
+/* Plan */
+.top{display:grid;gap:14px;margin-bottom:18px}.meter{height:18px;border-radius:99px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;background:var(--red);border-radius:99px}
+.big{font-size:44px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}
+.meal{background:var(--card);border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1fr 132px;position:relative}
+.meal .open{text-align:left;padding:16px 0 6px 18px;display:grid;gap:5px;align-content:start;border-radius:24px;grid-column:1}.meal .pic{grid-column:2;grid-row:1;width:156px;margin:-6px 0 -6px 2px;pointer-events:none}
+.meal .act{grid-column:1/-1;display:flex;gap:2px;padding:0 8px 8px}.meal .act button{font-weight:600;font-size:15px;padding-inline:10px}.meal .act [aria-pressed=true]{background:var(--soft)}
+.day{font-weight:700;color:var(--red)}
+/* Liste */
+.ais{margin-bottom:14px}.ais h3{margin-bottom:6px}.it{display:grid;grid-template-columns:48px 1fr auto;align-items:center;border-top:1px solid var(--line)}.it:first-of-type{border:0}
+.it .ck{width:48px;height:52px;padding:0;display:grid;place-items:center}.ck b{width:26px;height:26px;border-radius:9px;border:2.5px solid var(--ink);display:grid;place-items:center;font-size:17px;line-height:1}.on .ck b{background:var(--red);border-color:var(--red);color:var(--on)}.on .nm{text-decoration:line-through;opacity:.6}
+.it .nm{text-align:left;padding:8px 4px;line-height:1.3}.it .nm small{display:block;color:var(--dim);font-size:14px}.pr{font-weight:700;font-variant-numeric:tabular-nums}
+/* Rezept */
+.rh{background:var(--bg);display:grid;grid-template-columns:1fr 190px;align-items:center;padding:20px 0 14px 20px;overflow:hidden}.rh svg{width:220px}.rb{padding:20px;display:grid;gap:20px}.rb table{width:100%;border-collapse:collapse}.rb td{padding:8px 0;border-top:1px solid var(--line)}.rb td:last-child{text-align:right;font-weight:600;white-space:nowrap}.nut{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.nut div{background:var(--soft);border-radius:14px;padding:10px 2px;font-size:14px}.nut b{display:block;font-size:19px}
+ol{margin:0;padding-left:24px;display:grid;gap:10px}ol li::marker{font-weight:700;color:var(--red)}
+.cook{padding:24px;display:grid;gap:24px;min-height:70dvh;align-content:space-between}.cook p.st{font:700 clamp(23px,6vw,30px)/1.32 Gabarito,sans-serif}
+.alt{display:grid;grid-template-columns:76px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 4px;border-top:1px solid var(--line);border-radius:0}
+@media(max-width:380px){.meal{grid-template-columns:1fr 104px}.rh{grid-template-columns:1fr 140px}.nut b{font-size:16px}}
+</style></head><body>
+<main id="app"><h1>Wochentopf</h1><p>Einen Moment, dein Plan wird geholt.</p></main>
+<nav id="nav" hidden></nav><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="data.js"></script><script src="plan.js"></script><script src="app.js"></script>
+</body></html>
