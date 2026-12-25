@@ -168,4 +168,4 @@ for(const r of REC){const ids=Object.keys(r.z);r.al=[...new Set(ids.flatMap(x=>I
  let q={kcal:0,p:0,c:0,f:0};for(const x of ids){const w=r.z[x]*ING[x].g/200;for(const m in q)q[m]+=ING[x][m]*w}
  for(const m in q)q[m]=Math.round(q[m]);r.nut=q;
  r.veg=!['m','s','f'].some(k=>r.kinds.has(k));r.vegan=r.veg&&!r.kinds.has('v');r.main=ids.find(x=>['m','s','f'].includes(ING[x].kind))||ids.find(x=>/tofu|linsen|bohnen|kidney|kichererbsen|eier|halloumi|veganhack/.test(x))||ids[0]}
-if(typeof module!=='undefined')Object.assign(globalThis,{ING,REC,RBY,AISLES,ALLERG,CUISINE});
+if(typeof module!=="undefined")Object.assign(globalThis,{ING,REC,RBY,AISLES,ALLERG,CUISINE});
