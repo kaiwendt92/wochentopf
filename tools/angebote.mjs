@@ -32,7 +32,7 @@ function base(t,q,p){const m=t.match(/\b(?:1\s*|je\s*)?(kg|l|liter)\s*[-–]?(?:
  if(/kg[- ]?preis|je kg|^kg$/.test(s))return [p,'kg'];
  const n=s.match(/(\d+)\s*-?\s*(?:er\b|stück|stk|st\b)/);if(n)return [Math.round(p/+n[1]*100)/100,'Stück'];
  return /stück|bund|kopf/.test(s)?[p,'Stück']:null}
-function offer(m,name,q,p,b,v,e,ap){name=txt(name);q=txt(q);if(!name||!(p>0)||/rabatt|%/i.test(q)||/feuerwerk|pflanze|strauß|klee\b|rose\b|lilie|übertopf|terrarium/i.test(name))return;const g=base(txt(b),q,p);const o={m,n:name.slice(0,90),q:q.slice(0,60),p,v,b:e};if(g){o.g=g[0];o.e=g[1]}if(ap>0&&ap<p)o.a=ap;
+function offer(m,name,q,p,b,v,e,ap){name=txt(name);q=txt(q);if(!name||!(p>0)||/rabatt|%/i.test(q)||/feuerwerk|pflanze|strauß|klee\b|rose\b|lilie|übertopf|terrarium|futter|spray|reiniger|waschmittel|weichspüler|shampoo|duschgel|zahnpasta|schmierfett/i.test(name))return;const g=base(txt(b),q,p);const o={m,n:name.slice(0,90),q:q.slice(0,60),p,v,b:e};if(g){o.g=g[0];o.e=g[1]}if(ap>0&&ap<p)o.a=ap;
  if(!g)return;const clean=name.replace(/^[A-ZÄÖÜ0-9'’&.\- ]{3,}(?=\s[A-ZÄÖÜ][a-zäöü])/,'').trim();
  const z=matchOffer(clean,q);if(z.length)o.z=z;else if(g[1]==='Stück'&&m==='aldisued')return;return o}
 
@@ -42,9 +42,9 @@ async kaufland(){const h=await page('https://filiale.kaufland.de/angebote/uebers
  const r=[],seen=new Set();for(const cy of JSON.parse(h.slice(i,j+1)).props.offerData.cycles)for(const c of cy.categories){if(/Drogerie|Elektro|Heim|Bekleidung|Feuerwerk/i.test(c.name+c.displayName))continue;for(const o of c.offers||[]){if(seen.has(o.offerId))continue;seen.add(o.offerId);r.push(offer('kaufland',[o.title,o.subtitle].filter(Boolean).join(' '),o.unit,+o.price||num(o.formattedPrice),o.basePrice||'',o.salesFrom||o.dateFrom,o.salesTo||o.dateTo,num(o.loyaltyFormattedPrice)))}}return r},
 async aldisued(){const r=[],B='https://www.aldi-sued.de',h=await page(B+'/angebote');
  const read=async(u,v,e)=>{let n=1;for(let i=1;i<=n&&i<=15;i++){const x=await page(B+u+(i>1?'?page='+i:''));if(i===1)n=Math.max(1,...[...x.matchAll(/[?&;]page=(\d+)/g)].map(m=>+m[1]));
-  for(const t of x.split('data-test="product-tile"').slice(1)){const g=k=>txt(t.match(new RegExp('data-test="product-tile__'+k+'"[^>]*>([\\s\\S]*?)</p>'))?.[1]),p=t.match(/base-price__regular[^>]*>\s*<span[^>]*>([^<]*)</),c=g('comparison-price').match(/([\d.,]+) €\/1 (kg|l)\b/);if(!p)continue;
+  for(const t of x.split('data-test="product-tile"').slice(1)){const g=k=>txt(t.match(new RegExp('data-test="product-tile__'+k+'"[^>]*>([\\s\\S]*?)</(?:p|div)>'))?.[1]),p=t.match(/base-price__regular[^>]*>\s*<span[^>]*>([^<]*)</),c=g('comparison-price').match(/([\d.,]+) €\/1 (kg|l)\b/);if(!p)continue;
    const d=t.match(/Verfügbar (?:ab|seit) (\d\d)\.(\d\d)\.(\d{4})/),q=g('unit-of-measurement');let nm=g('name').replace(/\s*(ca\.\s*)?\d+([.,]\d+)?\s*(x\s*\d+\s*)?(g|kg|ml|l|er|Stück)\b.*$/i,'').trim()||g('name');
-   r.push(offer('aldisued',[g('brandname').replace(/·/g,'').trim(),nm].filter(Boolean).join(' '),q,num(p[1].replace(/\./g,'')),c?`1 ${c[2]} = ${c[1]}`:'',v||(d?`${d[3]}-${d[2]}-${d[1]}`:mon),e))}}};
+   r.push(offer('aldisued',[g('brandname').replace(/·/g,'').trim()].filter(b=>b&&!nm.toLowerCase().startsWith(b.toLowerCase())).concat(nm).join(' '),q,num(p[1].replace(/\./g,'')),c?`1 ${c[2]} = ${c[1]}`:'',v||(d?`${d[3]}-${d[2]}-${d[1]}`:mon),e))}}};
  const sat=d=>add(d,Math.max(0,5-(new Date(d+'T12:00:00Z').getUTCDay()+6)%7));
  for(const d of [...new Set([...h.matchAll(/\/angebote\/(\d{4}-\d\d-\d\d)/g)].map(m=>m[1]))].filter(d=>d>=mon&&d<=add(next,6)))await read('/angebote/'+d,d,sat(d));
  const w=h.match(/href="(\/produkte\/wochenangebote\/k\/\d+)"/);if(w)await read(w[1],mon,add(mon,5));return r},
