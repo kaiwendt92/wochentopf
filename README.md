@@ -13,7 +13,7 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 - Gerichte tauschen, behalten, streichen oder neu mischen
 - Angebotssuche: welcher Markt hat ein Produkt diese oder nächste Woche am günstigsten im Prospekt
 - Einkaufsliste nach Regal oder Markt, mit Prospektangeboten
-- 52 Rezepte mit Nährwerten, Kochmodus und Timer
+- 72 Rezepte, davon 20 eiweißreich, mit Nährwerten, Kochmodus und Timer
 
 Bei Allergien immer die Packung prüfen.
 

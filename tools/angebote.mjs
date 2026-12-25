@@ -32,7 +32,7 @@ function base(t,q,p){const m=t.match(/\b(?:1\s*|je\s*)?(kg|l|liter)\s*[-–]?(?:
  if(/kg[- ]?preis|je kg|^kg$/.test(s))return [p,'kg'];
  const n=s.match(/(\d+)\s*-?\s*(?:er\b|stück|stk|st\b)/);if(n)return [Math.round(p/+n[1]*100)/100,'Stück'];
  return /stück|bund|kopf/.test(s)?[p,'Stück']:null}
-function offer(m,name,q,p,b,v,e,ap){name=txt(name);q=txt(q);if(!name||!(p>0)||/rabatt|%/i.test(q)||/feuerwerk|pflanze|strauß|klee\b|rose\b|lilie|übertopf|terrarium|futter|spray|reiniger|waschmittel|weichspüler|shampoo|duschgel|zahnpasta|schmierfett/i.test(name))return;const g=base(txt(b),q,p);const o={m,n:name.slice(0,90),q:q.slice(0,60),p,v,b:e};if(g){o.g=g[0];o.e=g[1]}if(ap>0&&ap<p)o.a=ap;
+function offer(m,name,q,p,b,v,e,ap){name=txt(name);q=txt(q).replace(/(\d)\s*I$/,'$1 l');if(!name||!(p>0)||/rabatt|%/i.test(q)||/feuerwerk|pflanze|strauß|klee\b|rose\b|lilie|übertopf|terrarium|futter|spray|reiniger|waschmittel|weichspüler|shampoo|duschgel|zahnpasta|schmierfett/i.test(name))return;const g=base(txt(b),q,p);const o={m,n:name.slice(0,90),q:q.slice(0,60),p,v,b:e};if(g){o.g=g[0];o.e=g[1]}if(ap>0&&ap<p)o.a=ap;
  if(!g)return;const clean=name.replace(/^[A-ZÄÖÜ0-9'’&.\- ]{3,}(?=\s[A-ZÄÖÜ][a-zäöü])/,'').trim();
  const z=matchOffer(clean,q);if(z.length)o.z=z;else if(g[1]==='Stück'&&m==='aldisued')return;return o}
 
