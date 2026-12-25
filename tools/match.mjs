@@ -17,13 +17,13 @@ spinat:['blattspinat','spinat'],erbsen:['erbsen','junge zarte'],gruenebohnen:['b
 tofu:['tofu',''],raeuchertofu:['räuchertofu tofu','geräuchert'],veganhack:['hack','veganes'],haehnchen:['hähnchenbrustfilet hähnchenbrustfilets hähnchenbrust','filet'],rinderhack:['rinderhackfleisch rinderhack hackfleisch','rind zum braten'],gemischteshack:['hackfleisch','gemischtes gemischt'],speck:['speckwürfel schinkenwürfel','speck'],bratwurst:['bratwurst rostbratwurst bratwürste','thüringer'],schnitzel:['schweineschnitzel',''],gulasch:['rindergulasch',''],lachs:['lachsfilet lachsfilets','lachs atlantischer'],seelachs:['seelachsfilet seelachsfilets seelachs','alaska filet filets'],garnelen:['garnelen','white tiger']};
 // Wörter, die zwingend im Namen stehen müssen, weil der Kern mehrdeutig ist
 const MUST={linsenrot:/rot/,schwarzebohnen:/schwarz/,weissebohnen:/wei(ß|ss)/,tomatendose:/gehackt|stückig/,passata:/pass/,burger:/bröt|bun/,currypaste:/curry/,erdnussbutter:/creme|butter/,gruenebohnen:/grün|brech|prinzess/,hafersahne:/cuisine|koch|creme/,reibekaese:/gerieben|reibe|pizza|gratin/,raeuchertofu:/räucher/,veganhack:/vegan/,rinderhack:/rind/,gemischteshack:/gemischt/,sojajoghurt:/joghurt/,milch:/milch/,mie:/nudeln/,kirschtomaten:/kirsch|cherry/,kartoffeln:/kartoffel/};
-const NOT={milch:/kondens|butter|ziegen|schaf|kokos/,tofu:/räucher/,tellerlinsen:/rot|berg/,champignons:/scheiben|miniatur/,burger:/xxl/,eier:/(^|\D)(4|6)\b/};
+const NOT={milch:/kondens|butter|ziegen|schaf|kokos/,tofu:/räucher/,tellerlinsen:/rot|berg/,champignons:/scheiben|miniatur|wahl/,burger:/xxl/,eier:/(^|\D)(4|6)\b/};
 const Q={eier:[500,700]};
 const W=Object.fromEntries(Object.entries(R).map(([id,[core,ex,cat,one]])=>[id,{core:new Set(core.split(' ')),ok:new Set([...core.split(' '),...ex.split(' ')]),cat:(cat||'').split(' ').filter(Boolean).map(c=>'en:'+c),one}]));
 // x: {type,name,q,cats,price,per,date,shop}; ING: Zutatenliste der App. Ergebnis: Preis für unsere Packungsgröße
 export function match(x,ING){
  const out=[];if(!(x.price>0))return out;
- const add=(id,p)=>{const e=ING[id].price;if(p>=e*.4&&p<=e*2.4)out.push([id,Math.round(p*100)/100])};
+ const add=(id,p)=>{const e=ING[id].price;const lo=ING[id].a===0?.4:.5,hi=/(^|[^a-z])bio/i.test(x.name||'')?1.3:2.2;if(p>=e*lo&&p<=e*hi)out.push([id,Math.round(p*100)/100])};
  if(x.type==='CATEGORY'){for(const id in W)if(x.cats.some(c=>W[id].cat.includes(c))){const g=ING[id];if(x.per==='KILOGRAM')add(id,x.price*g.pack*g.g/1000);else if(g.pack===1)add(id,x.price)}return out}
  const n=(x.name||'').toLowerCase().normalize('NFC'),t=n.split(/[^a-zäöüß0-9]+/).filter(Boolean);
  for(const id in W){const w=W[id],g=ING[id];if(!t.some(y=>w.core.has(y))||!t.every(y=>w.ok.has(y)||FILL.has(y)||/^\d+(g|kg|ml|l|er)?$/.test(y)))continue;

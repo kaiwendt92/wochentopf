@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Wochentopf Essensplaner</title>
-<meta name="claude:search" content="Essensplaner auf Deutsch: Budget, Tage, Personen, Ernährungsform, Allergien und Geschmack wählen, dann entsteht ein Wochenplan mit Rezepten und eine nach Regalen sortierte Einkaufsliste mit Preisen. Gerichte lassen sich tauschen, behalten und Schritt für Schritt kochen. Gelbe App mit gezeichneten Tellern. Auch: Meal Planner, Wochenplan, Rezepte-App, Einkaufszettel.">
+<meta name="claude:search" content="Essensplaner auf Deutsch: Kalorien- und Makroziele, Budget, Tage, Märkte, Ernährungsform, Allergien und Geschmack wählen, dann entsteht ein Wochenplan mit Rezepten und eine nach Regalen sortierte Einkaufsliste mit Preisvergleich zwischen Aldi, Lidl, Rewe und anderen. Gerichte lassen sich tauschen, behalten und Schritt für Schritt kochen. Gelbe App mit gezeichneten Tellern. Auch: Meal Planner, Wochenplan, Rezepte-App, Einkaufszettel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
@@ -29,9 +29,12 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640p
 .wz{max-width:680px;margin:auto;display:grid;gap:22px}.wz h3{margin-bottom:10px}.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:-14px -4vw 26px}.hero svg:nth-child(2){transform:translateY(22%) scale(1.12)}
 .bud{display:flex;align-items:center;gap:12px}.bud button{background:var(--ink);color:var(--bg);width:56px;height:56px;font-size:26px;border-radius:50%;padding:0;flex:none}.bud label{flex:1;display:flex;align-items:center;justify-content:center;background:var(--card);border-radius:22px;padding:4px 14px}.bud input{border:0;background:none;font:800 48px/1 Gabarito,sans-serif;text-align:right;width:3.1ch;padding:8px 0;min-width:0}.bud span{font:800 40px/1 Gabarito,sans-serif;padding-left:8px}
 .prog{display:flex;gap:6px}.prog i{flex:1;height:8px;border-radius:9px;background:var(--soft)}.prog i.on{background:var(--red)}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.steps button{padding:8px 0 0;border-radius:0;border-top:8px solid var(--soft);font-size:14px;font-weight:600}.steps .on{border-color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(5,auto);gap:5px}.steps button{padding:8px 0 0;border-radius:0;border-top:8px solid var(--soft);font-size:13px;font-weight:600}.steps .on{border-color:var(--red)}
 .pick{max-height:216px;overflow-y:auto;margin-top:10px;padding:3px}
+.flds{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fld{font-weight:600}.fld span{display:flex;align-items:center;gap:8px;margin-top:4px}#mk+button{margin-top:10px}
+.cmp{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);border-radius:0}.cmp .meter{display:block;height:10px;margin:5px 0}.cmp .meter i{background:var(--ink);opacity:.35}.cmp[aria-pressed=true] .meter i{background:var(--red);opacity:1}.tick{width:26px;height:26px;border-radius:9px;border:2.5px solid var(--ink);display:grid;place-items:center;line-height:1}.cmp[aria-pressed=true] .tick{background:var(--red);border-color:var(--red);color:var(--on)}a{color:inherit}
 /* Plan */
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}.gl .meter{height:10px}
 .top{display:grid;gap:14px;margin-bottom:18px}.meter{height:18px;border-radius:99px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;background:var(--red);border-radius:99px}
 .big{font-size:44px;font-weight:800}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}
