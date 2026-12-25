@@ -89,9 +89,9 @@
     "Butter Deutsche Marken-Butter"
    ],
    "netto": [
-    1.79,
-    "2026-10-21",
-    "irische Butter"
+    1.11,
+    "2026-04-25",
+    "BUTTER"
    ],
    "penny": [
     0.99,
@@ -144,7 +144,7 @@
    "aldi": [
     1.75,
     "2026-04-08",
-    "Erdnuss Creme creamy"
+    "Erdnuss Creme Crunchy"
    ],
    "edeka": [
     1.75,
@@ -157,22 +157,17 @@
     "American Style Erdnusscreme Creamy"
    ],
    "lidl": [
-    1.79,
-    "2026-04-09",
+    1.89,
+    "2026-03-27",
     "Erdnuss Butter creamy"
    ],
    "netto": [
-    1.75,
-    "2026-11-02",
-    "Erdnuss Creme Crunchy"
+    1.7,
+    "2026-08-21",
+    "Erdnuss Creme Creamy"
    ]
   },
   "feta": {
-   "aldi": [
-    1.49,
-    "2026-04-18",
-    "Hirtenkäse"
-   ],
    "edeka": [
     1.51,
     "2025-12-29",
@@ -211,8 +206,8 @@
     "Lauchzwiebeln"
    ],
    "netto": [
-    0.55,
-    "2026-08-29",
+    0.49,
+    "2026-09-24",
     "Lauchzwiebeln"
    ],
    "penny": [
@@ -258,11 +253,6 @@
     "2026-08-14",
     "Gurke Stk"
    ],
-   "kaufland": [
-    0.79,
-    "2026-06-06",
-    "Salatgurken St"
-   ],
    "lidl": [
     0.79,
     "2026-10-05",
@@ -292,11 +282,6 @@
    ]
   },
   "hokkaido": {
-   "edeka": [
-    1.34,
-    "2026-09-28",
-    "Bio Hokkaido"
-   ],
    "rewe": [
     1.49,
     "2026-09-18",
@@ -304,11 +289,6 @@
    ]
   },
   "ingwer": {
-   "aldi": [
-    0.49,
-    "2026-04-18",
-    "Ingwer Bio"
-   ],
    "lidl": [
     0.49,
     "2026-06-19",
@@ -334,7 +314,7 @@
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt Natur 3,5 % Fett"
+    "Joghurt mild 1,5% Fett"
    ],
    "rewe": [
     0.9,
@@ -393,11 +373,6 @@
     0.8,
     "2026-01-24",
     "Knoblauch"
-   ],
-   "netto": [
-    0.4,
-    "2026-07-30",
-    "Knoblauch frisch"
    ]
   },
   "kokosmilch": {
@@ -408,15 +383,8 @@
    ],
    "rewe": [
     1.19,
-    "2026-10-23",
+    "2026-09-18",
     "Kokosmilch"
-   ]
-  },
-  "koriander": {
-   "rewe": [
-    1.19,
-    "2026-06-27",
-    "Koriander"
    ]
   },
   "lauch": {
@@ -454,9 +422,9 @@
     "Milch"
    ],
    "edeka": [
-    1.25,
-    "2026-08-03",
-    "H-Vollmilch 3,8% Fett"
+    1.35,
+    "2026-06-10",
+    "Frische Vollmilch"
    ],
    "kaufland": [
     0.88,
@@ -539,11 +507,6 @@
     "2026-08-20",
     "Rote Paprika"
    ],
-   "penny": [
-    1.25,
-    "2026-08-06",
-    "Paprika-Mix"
-   ],
    "rewe": [
     1.34,
     "2026-08-17",
@@ -589,16 +552,6 @@
     1.99,
     "2026-12-15",
     "Pesto alla Genovese"
-   ],
-   "lidl": [
-    0.99,
-    "2026-09-07",
-    "Pesto alla Genovese"
-   ],
-   "rewe": [
-    0.99,
-    "2026-10-23",
-    "Pesto Alla Genovese"
    ]
   },
   "raeuchertofu": {
@@ -614,11 +567,6 @@
    ]
   },
   "reibekaese": {
-   "netto": [
-    1.5,
-    "2026-09-07",
-    "Emmentaler gerieben XXL"
-   ],
    "penny": [
     1.79,
     "2026-03-09",
@@ -644,16 +592,18 @@
     "Hackfleisch Rind zum Braten"
    ]
   },
+  "risotto": {
+   "rewe": [
+    1.99,
+    "2026-10-02",
+    "Risotto Reis"
+   ]
+  },
   "sahne": {
    "edeka": [
     0.89,
     "2026-06-20",
     "GUT&GÜNSTIG Schlagsahne"
-   ],
-   "lidl": [
-    0.99,
-    "2025-12-29",
-    "Schlagsahne"
    ],
    "netto": [
     0.89,
@@ -685,6 +635,13 @@
     "schwarze Bohnen"
    ]
   },
+  "seelachs": {
+   "kaufland": [
+    6.58,
+    "2026-08-06",
+    "Alaska seelachs"
+   ]
+  },
   "sojajoghurt": {
    "penny": [
     0.99,
@@ -714,11 +671,6 @@
     0.77,
     "2026-12-04",
     "Spaghettini N°3"
-   ],
-   "lidl": [
-    0.85,
-    "2026-09-07",
-    "Bio Spaghetti"
    ],
    "netto": [
     1.39,
@@ -755,7 +707,7 @@
   "tofu": {
    "rewe": [
     2.29,
-    "2026-12-10",
+    "2026-10-23",
     "Tofu Natur"
    ]
   },
@@ -772,6 +724,11 @@
    ]
   },
   "tomatenmark": {
+   "aldi": [
+    0.95,
+    "2026-03-07",
+    "Tomatenmark 3-fach konzentriert"
+   ],
    "lidl": [
     0.95,
     "2026-08-20",
@@ -798,7 +755,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-12-10",
+    "2026-11-30",
     "Veganes Hack"
    ]
   },
