@@ -23,7 +23,7 @@ const W=Object.fromEntries(Object.entries(R).map(([id,[core,ex,cat,one]])=>[id,{
 // x: {type,name,q,cats,price,per,date,shop}; ING: Zutatenliste der App. Ergebnis: Preis für unsere Packungsgröße
 export function match(x,ING){
  const out=[];if(!(x.price>0))return out;
- const add=(id,p)=>{const e=ING[id].price;const lo=ING[id].a===0?.4:.5,hi=/(^|[^a-z])bio/i.test(x.name||'')?1.3:2.2;if(p>=e*lo&&p<=e*hi)out.push([id,Math.round(p*100)/100])};
+ const add=(id,p)=>{const e=ING[id].price;const lo=ING[id].a===0?.4:.55,hi=/(^|[^a-z])bio/i.test(x.name||'')?1.3:2.2;if(p>=e*lo&&p<=e*hi)out.push([id,Math.round(p*100)/100])};
  if(x.type==='CATEGORY'){for(const id in W)if(x.cats.some(c=>W[id].cat.includes(c))){const g=ING[id];if(x.per==='KILOGRAM')add(id,x.price*g.pack*g.g/1000);else if(g.pack===1)add(id,x.price)}return out}
  const n=(x.name||'').toLowerCase().normalize('NFC'),t=n.split(/[^a-zäöüß0-9]+/).filter(Boolean);
  for(const id in W){const w=W[id],g=ING[id];if(!t.some(y=>w.core.has(y))||!t.every(y=>w.ok.has(y)||FILL.has(y)||/^\d+(g|kg|ml|l|er)?$/.test(y)))continue;
