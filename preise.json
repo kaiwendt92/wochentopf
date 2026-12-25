@@ -3,6 +3,11 @@
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
+   "aldi": [
+    0.89,
+    "2026-08-06",
+    "Auberginen Stk"
+   ],
    "edeka": [
     0.69,
     "2026-05-05",
@@ -52,8 +57,8 @@
   },
   "brokkoli": {
    "aldi": [
-    1.79,
-    "2026-04-18",
+    1.11,
+    "2026-02-28",
     "Brokkoli"
    ],
    "edeka": [
@@ -144,12 +149,12 @@
    "aldi": [
     1.75,
     "2026-04-08",
-    "Erdnuss Creme creamy"
+    "Erdnuss Creme Crunchy"
    ],
    "edeka": [
     1.75,
     "2026-11-11",
-    "Erdnuss-Creme"
+    "Erdnusscreme creamy"
    ],
    "kaufland": [
     1.69,
@@ -157,14 +162,14 @@
     "American Style Erdnusscreme crunchy"
    ],
    "lidl": [
-    1.89,
-    "2026-03-27",
+    1.79,
+    "2026-04-09",
     "Erdnuss Butter creamy"
    ],
    "netto": [
     1.75,
     "2026-11-02",
-    "Erdnuss Creme Creamy"
+    "Erdnuss Creme Crunchy"
    ]
   },
   "feta": {
@@ -253,11 +258,6 @@
     "2026-08-14",
     "Gurke Stk"
    ],
-   "kaufland": [
-    0.79,
-    "2026-06-06",
-    "Salatgurken St"
-   ],
    "lidl": [
     0.79,
     "2026-10-05",
@@ -299,11 +299,6 @@
    ]
   },
   "ingwer": {
-   "aldi": [
-    0.49,
-    "2026-04-18",
-    "Ingwer Bio"
-   ],
    "lidl": [
     0.49,
     "2026-06-19",
@@ -312,9 +307,9 @@
   },
   "joghurt": {
    "edeka": [
-    1,
-    "2026-06-02",
-    "Joghurt mild"
+    0.59,
+    "2026-05-29",
+    "Joghurt mild 3,5"
    ],
    "kaufland": [
     1.19,
@@ -329,7 +324,7 @@
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt mild 1,5% Fett"
+    "Joghurt Natur 3,5 % Fett"
    ],
    "rewe": [
     0.9,
@@ -362,11 +357,6 @@
    ]
   },
   "kidney": {
-   "aldi": [
-    0.69,
-    "2026-04-18",
-    "Kidneybohnen"
-   ],
    "kaufland": [
     0.55,
     "2026-03-19",
@@ -388,11 +378,6 @@
     0.8,
     "2026-01-24",
     "Knoblauch"
-   ],
-   "netto": [
-    0.4,
-    "2026-07-30",
-    "Knoblauch frisch"
    ]
   },
   "kokosmilch": {
@@ -449,9 +434,9 @@
     "Milch"
    ],
    "edeka": [
-    0.95,
-    "2026-09-24",
-    "Frische Vollmilch 3,5%"
+    1.25,
+    "2026-08-03",
+    "H-Vollmilch 3,8% Fett"
    ],
    "kaufland": [
     0.88,
@@ -560,7 +545,7 @@
    ],
    "edeka": [
     0.79,
-    "2026-06-18",
+    "2026-04-21",
     "Nudeln - Farfalle"
    ],
    "lidl": [
@@ -601,11 +586,6 @@
     1.27,
     "2026-05-02",
     "Bio-Tofu Geräuchert"
-   ],
-   "rewe": [
-    1.31,
-    "2026-09-28",
-    "Räuchertofu"
    ]
   },
   "reibekaese": {
@@ -661,6 +641,11 @@
     1.19,
     "2026-12-18",
     "Schmand 24%"
+   ],
+   "kaufland": [
+    0.79,
+    "2026-06-06",
+    "Frischer Schmand"
    ],
    "netto": [
     1.29,
@@ -824,10 +809,15 @@
    ]
   },
   "zwiebel": {
+   "kaufland": [
+    0.71,
+    "2026-08-25",
+    "Zwiebeln rot"
+   ],
    "netto": [
-    1.07,
-    "2026-12-11",
-    "Heimische rote Zwiebeln"
+    0.72,
+    "2026-05-26",
+    "Rote Zwiebeln, Kl. II"
    ],
    "rewe": [
     0.83,
