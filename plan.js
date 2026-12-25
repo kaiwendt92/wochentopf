@@ -1,6 +1,6 @@
 // Reine Planungslogik, ohne Oberfläche
 // Märkte: Name und Faktor auf den Richtpreis, falls es kein Angebot gibt
-const MARKETS={aldi:['Aldi Nord',1],aldisued:['Aldi Süd',1],lidl:['Lidl',1],netto:['Netto',1.03],penny:['Penny',1.03],norma:['Norma',1],kaufland:['Kaufland',1.05],rewe:['Rewe',1.12],edeka:['Edeka',1.15],bio:['Bio-Markt',1.7]};
+const MARKETS={aldisued:['Aldi Süd',1],lidl:['Lidl',1],netto:['Netto',1.03],penny:['Penny',1.03],norma:['Norma',1],kaufland:['Kaufland',1.05],rewe:['Rewe',1.12],edeka:['Edeka',1.15],bio:['Bio-Markt',1.7]};
 const r2=v=>Math.round(v*100)/100;
 /* X = {any:{zutat:preis}, mine:{'markt.zutat':preis}, data:{zutat:{markt:[preis]}}, off:{zutat:[{m,p,size,...}]}} */
 // Alles, was für eine Zutat in den gewählten Märkten infrage kommt; size = Packungsgröße in Gramm

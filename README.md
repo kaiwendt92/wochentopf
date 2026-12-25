@@ -34,9 +34,9 @@ Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen.
 
 ## Angebote
 
-Der Workflow liest montags und von Donnerstag bis Sonntag die öffentlichen Angebotsseiten von Kaufland, Aldi Nord, Penny und Norma und schreibt `angebote.json`: Name, Menge, Preis, Grundpreis, Gültigkeit. Er beachtet robots.txt, umgeht keine Sperren und übernimmt weder Bilder noch Werbetexte. Angebote aus Prospektbildern (Lidl) stehen in `angebote-hand.json` und laufen automatisch ab.
+Der Workflow liest montags, mittwochs und von Donnerstag bis Sonntag die öffentlichen Angebotsseiten von Aldi Süd, Kaufland, Penny, Norma und einer Edeka-Filiale und schreibt `angebote.json`: Name, Menge, Preis, Grundpreis, Gültigkeit. Er beachtet robots.txt, umgeht keine Sperren und übernimmt weder Bilder noch Werbetexte. Angebote aus Prospektbildern (Lidl) stehen in `angebote-hand.json` und laufen automatisch ab.
 
-Rewe lehnt automatische Abrufe ab, Netto und Edeka zeigen Angebote nur je Filiale, Aldi Süd nennt Lebensmittelpreise nicht auslesbar.
+Die Edeka-Filiale steht als Nummer im Repository-Secret `EDEKA_MARKT` (letzte Zahl in der Adresse `edeka.de/maerkte/<Nummer>/`). Rewe lehnt automatische Abrufe ab, Netto zeigt Angebote nur je Filiale.
 
 ## Richtpreise
 
