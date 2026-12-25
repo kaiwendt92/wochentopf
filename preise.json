@@ -3,11 +3,6 @@
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
-   "aldi": [
-    0.89,
-    "2026-08-06",
-    "Auberginen Stk"
-   ],
    "edeka": [
     0.69,
     "2026-05-05",
@@ -16,8 +11,8 @@
   },
   "avocado": {
    "aldi": [
-    1.39,
-    "2026-07-22",
+    1.49,
+    "2026-08-06",
     "Avocado Premium"
    ],
    "lidl": [
@@ -132,33 +127,13 @@
    ]
   },
   "champignons": {
-   "aldi": [
-    3.02,
-    "2026-08-01",
-    "Bio-Champignons braun"
-   ],
-   "edeka": [
-    3.99,
-    "2026-06-20",
-    "Braune Champignons"
-   ],
-   "lidl": [
-    3.18,
-    "2026-10-24",
-    "Champignons Bio"
-   ],
    "netto": [
-    1.12,
-    "2026-08-17",
-    "Champignons  2. Wahl"
+    1.99,
+    "2026-11-28",
+    "Champignons"
    ]
   },
   "eier": {
-   "edeka": [
-    3.99,
-    "2026-12-22",
-    "10 Frische Bio Eier"
-   ],
    "netto": [
     2.59,
     "2026-11-15",
@@ -174,12 +149,12 @@
    "edeka": [
     1.75,
     "2026-11-11",
-    "Erdnusscreme creamy"
+    "Erdnuss-Creme"
    ],
    "kaufland": [
     1.69,
     "2026-12-18",
-    "American Style Erdnusscreme Creamy"
+    "American Style Erdnusscreme crunchy"
    ],
    "lidl": [
     1.79,
@@ -190,23 +165,18 @@
     1.75,
     "2026-11-02",
     "Erdnuss Creme Creamy"
-   ],
-   "rewe": [
-    2.79,
-    "2026-12-17",
-    "Rewe Bio Erdnussbutter Creamy"
    ]
   },
   "feta": {
-   "edeka": [
-    1.51,
-    "2025-12-29",
+   "aldi": [
+    1.49,
+    "2026-04-18",
     "Hirtenkäse"
    ],
-   "lidl": [
-    2.65,
-    "2026-03-05",
-    "Bio Feta"
+   "edeka": [
+    2.99,
+    "2026-01-24",
+    "Feta g.U."
    ],
    "netto": [
     0.98,
@@ -256,13 +226,6 @@
     4,
     "2026-12-05",
     "White Tiger Garnelen"
-   ]
-  },
-  "gemischteshack": {
-   "netto": [
-    7.74,
-    "2026-02-28",
-    "Bio Hackfleisch gemischt"
    ]
   },
   "gnocchi": {
@@ -329,11 +292,6 @@
    ]
   },
   "hokkaido": {
-   "edeka": [
-    1.34,
-    "2026-09-28",
-    "Bio Hokkaido"
-   ],
    "rewe": [
     1.49,
     "2026-09-18",
@@ -371,7 +329,7 @@
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt Natur 3,5 % Fett"
+    "Joghurt mild 1,5% Fett"
    ],
    "rewe": [
     0.9,
@@ -404,6 +362,11 @@
    ]
   },
   "kidney": {
+   "aldi": [
+    0.69,
+    "2026-04-18",
+    "Kidneybohnen"
+   ],
    "kaufland": [
     0.55,
     "2026-03-19",
@@ -413,11 +376,6 @@
     0.95,
     "2026-02-28",
     "Kidney Bohnen"
-   ],
-   "rewe": [
-    1.19,
-    "2026-03-07",
-    "Kidney-Bohnen"
    ]
   },
   "knoblauch": {
@@ -440,7 +398,7 @@
    ],
    "rewe": [
     1.19,
-    "2026-09-18",
+    "2026-10-23",
     "Kokosmilch"
    ]
   },
@@ -505,6 +463,11 @@
     "2026-12-08",
     "Frische Vollmilch"
    ],
+   "norma": [
+    0.95,
+    "2026-10-23",
+    "Frische Vollmilch, 3,5 % Fett"
+   ],
    "penny": [
     0.95,
     "2026-10-01",
@@ -538,9 +501,9 @@
     "Möhren Deutsche Klasse 1"
    ],
    "netto": [
-    0.6,
-    "2026-12-18",
-    "Heimische Speisemöhren, Klasse I"
+    0.85,
+    "2026-08-20",
+    "Heimische Speisemöhren"
    ],
    "rewe": [
     1.89,
@@ -557,11 +520,6 @@
    "edeka": [
     0.78,
     "2026-06-02",
-    "Mozzarella"
-   ],
-   "netto": [
-    0.43,
-    "2026-11-28",
     "Mozzarella"
    ]
   },
@@ -689,11 +647,6 @@
     "2026-06-20",
     "GUT&GÜNSTIG Schlagsahne"
    ],
-   "lidl": [
-    0.99,
-    "2025-12-29",
-    "Schlagsahne"
-   ],
    "netto": [
     0.89,
     "2026-12-08",
@@ -767,13 +720,6 @@
     "Spaghetti"
    ]
   },
-  "spinat": {
-   "rewe": [
-    2.49,
-    "2026-12-21",
-    "Bio Blattspinat"
-   ]
-  },
   "suesskartoffel": {
    "netto": [
     0.51,
@@ -801,11 +747,6 @@
    ]
   },
   "tofu": {
-   "kaufland": [
-    4.58,
-    "2026-08-06",
-    "Bio Tofu Natur"
-   ],
    "rewe": [
     2.29,
     "2026-12-10",
@@ -880,6 +821,11 @@
    ]
   },
   "zwiebel": {
+   "kaufland": [
+    0.71,
+    "2026-08-25",
+    "Zwiebeln rot"
+   ],
    "netto": [
     0.72,
     "2026-05-26",
