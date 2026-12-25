@@ -11,8 +11,8 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 - Ernährungsform, Allergien, ungeliebte Zutaten, Küche, Kochzeit
 - Vorhandene Zutaten werden bevorzugt verkocht und nicht berechnet
 - Gerichte tauschen, behalten, streichen oder neu mischen
-- Auswahl der Märkte, günstigster bekannter Preis je Zutat
-- Einkaufsliste nach Regal oder Markt, mit Preisvergleich
+- Angebotssuche: welcher Markt hat ein Produkt diese oder nächste Woche am günstigsten im Prospekt
+- Einkaufsliste nach Regal oder Markt, mit Prospektangeboten
 - 52 Rezepte mit Nährwerten, Kochmodus und Timer
 
 Bei Allergien immer die Packung prüfen.
@@ -32,9 +32,15 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt.
 
 Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen.
 
-## Preise
+## Angebote
 
-Der Workflow „Preise aktualisieren“ holt montags und donnerstags deutsche Preise der letzten zwölf Monate aus [Open Prices](https://prices.openfoodfacts.org) und ordnet sie den Zutaten zu. Nutzer melden diese Preise freiwillig, deshalb fehlen manche und einzelne sind älter. Fehlende Preise schätzt die App, eigene lassen sich je Markt eintragen.
+Der Workflow liest montags und von Donnerstag bis Sonntag die öffentlichen Angebotsseiten von Kaufland, Aldi Nord, Penny und Norma und schreibt `angebote.json`: Name, Menge, Preis, Grundpreis, Gültigkeit. Er beachtet robots.txt, umgeht keine Sperren und übernimmt weder Bilder noch Werbetexte. Angebote aus Prospektbildern (Lidl) stehen in `angebote-hand.json` und laufen automatisch ab.
+
+Rewe lehnt automatische Abrufe ab, Netto und Edeka zeigen Angebote nur je Filiale, Aldi Süd nennt Lebensmittelpreise nicht auslesbar.
+
+## Richtpreise
+
+Für Zutaten ohne Angebot holt der Workflow deutsche Preise der letzten zwölf Monate aus [Open Prices](https://prices.openfoodfacts.org) und ordnet sie den Zutaten zu. Nutzer melden diese Preise freiwillig, deshalb fehlen manche und einzelne sind älter. Fehlende Preise schätzt die App, eigene lassen sich je Markt eintragen.
 
 `preise.json` ist aus Open Prices abgeleitet (© Mitwirkende von Open Food Facts) und steht unter der [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 

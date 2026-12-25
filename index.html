@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Wochentopf Essensplaner</title>
-<meta name="claude:search" content="Essensplaner auf Deutsch: Kalorien- und Makroziele, Budget, Tage, Märkte, Ernährungsform, Allergien und Geschmack wählen, dann entsteht ein Wochenplan mit Rezepten und eine nach Regalen sortierte Einkaufsliste mit Preisvergleich zwischen Aldi, Lidl, Rewe und anderen. Gerichte lassen sich tauschen, behalten und Schritt für Schritt kochen. Gelbe App mit gezeichneten Tellern. Auch: Meal Planner, Wochenplan, Rezepte-App, Einkaufszettel.">
+<meta name="claude:search" content="Essensplaner auf Deutsch: Kalorien- und Makroziele, Budget, Tage, Märkte, Ernährungsform, Allergien und Geschmack wählen, dann entsteht ein Wochenplan mit Rezepten und eine nach Regalen sortierte Einkaufsliste mit Prospektangeboten. Eine Suche zeigt, welcher Markt ein Produkt diese oder nächste Woche am günstigsten im Angebot hat. Gerichte lassen sich tauschen, behalten und Schritt für Schritt kochen. Gelbe App mit gezeichneten Tellern. Auch: Meal Planner, Wochenplan, Rezepte-App, Einkaufszettel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
@@ -19,7 +19,7 @@ main{max-width:1080px;margin:auto;padding:20px max(16px,4vw) 120px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--card);font-weight:600;border-radius:99px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .box{background:var(--card);border-radius:22px;padding:18px}
 nav{position:fixed;inset:auto 0 0;background:var(--ink);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
-nav button{color:var(--bg);flex:1;max-width:170px;font-weight:600;font-size:15px;padding-inline:4px}nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav button{color:var(--bg);flex:1;max-width:170px;font-weight:600;font-size:14px;padding-inline:2px}nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
 svg.pl{display:block;width:100%;height:auto}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640px,100%);max-width:100%;border-radius:26px 26px 0 0;margin:auto auto 0;max-height:92dvh;overflow-y:auto}dialog::backdrop{background:#12060fb0}
 @media(min-width:700px){dialog{margin:auto;border-radius:26px}}
@@ -33,6 +33,7 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640p
 .pick{max-height:216px;overflow-y:auto;margin-top:10px;padding:3px}
 .flds{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fld{font-weight:600}.fld span{display:flex;align-items:center;gap:8px;margin-top:4px}#mk+button{margin-top:10px}
 .cmp{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);border-radius:0}.cmp .meter{display:block;height:10px;margin:5px 0}.cmp .meter i{background:var(--ink);opacity:.35}.cmp[aria-pressed=true] .meter i{background:var(--red);opacity:1}.tick{width:26px;height:26px;border-radius:9px;border:2.5px solid var(--ink);display:grid;place-items:center;line-height:1}.cmp[aria-pressed=true] .tick{background:var(--red);border-color:var(--red);color:var(--on)}a{color:inherit}
+.ors{display:grid;gap:14px}.win{background:var(--red);color:var(--on);border-radius:24px;padding:20px}.win h2{font-size:34px}.wp{font-size:60px;font-weight:800;margin:4px 0}.bm{padding:10px 0;border-top:1px solid var(--line)}.bm .meter{display:block;height:10px;margin:5px 0}.of{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.of>:last-child{flex:none;text-align:right}small{font-size:14px}
 /* Plan */
 .gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}.gl .meter{height:10px}
 .top{display:grid;gap:14px;margin-bottom:18px}.meter{height:18px;border-radius:99px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;background:var(--red);border-radius:99px}

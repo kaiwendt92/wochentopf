@@ -1,18 +1,16 @@
 // Reine Planungslogik, ohne Oberfläche
-// Märkte: Name und Faktor auf den Schätzpreis, falls kein echter Preis vorliegt
-const MARKETS={aldi:['Aldi',1],lidl:['Lidl',1],netto:['Netto',1.03],penny:['Penny',1.03],norma:['Norma',1],kaufland:['Kaufland',1.05],rewe:['Rewe',1.12],edeka:['Edeka',1.15],bio:['Bio-Markt',1.7]};
+// Märkte: Name und Faktor auf den Richtpreis, falls es kein Angebot gibt
+const MARKETS={aldi:['Aldi Nord',1],aldisued:['Aldi Süd',1],lidl:['Lidl',1],netto:['Netto',1.03],penny:['Penny',1.03],norma:['Norma',1],kaufland:['Kaufland',1.05],rewe:['Rewe',1.12],edeka:['Edeka',1.15],bio:['Bio-Markt',1.7]};
 const r2=v=>Math.round(v*100)/100;
-/* X = {any:{zutat:preis}, mine:{'markt.zutat':preis}, data:{zutat:{markt:[preis,datum,name]}}} */
-// Preis in einem Markt: eigener Eintrag, sonst Preisdatenbank, sonst Schätzung
-function priceAt(id,m,X={}){const o=X.mine?.[m+'.'+id];if(o!=null)return {p:o,m,src:'own'};
- if(X.any?.[id]!=null)return {p:X.any[id],src:'any'};
- const d=X.data?.[id]?.[m];if(d)return {p:d[0],m,src:'data',d:d[1],n:d[2]};
- return {p:r2(ING[id].price*MARKETS[m][1]),src:'est'}}
-// Günstigster belegter Preis der gewählten Märkte; ohne Beleg eine Schätzung ohne Marktangabe
-function quote(id,s,X={}){if(X.table?.[id])return X.table[id];const l=s.markets.map(m=>priceAt(id,m,X)),k=l.filter(x=>x.m);const low=q=>q.reduce((a,b)=>b.p<a.p?b:a),e=l.filter(x=>!x.m);
- // Ein auffällig teurer Einzelbeleg verdrängt die Schätzung für die übrigen Märkte nicht
- return !k.length?low(l):e.length&&low(k).p>low(e).p*1.3?low(e):low(k)}
-const ingPrice=(id,s,X)=>quote(id,s,X).p;
+/* X = {any:{zutat:preis}, mine:{'markt.zutat':preis}, data:{zutat:{markt:[preis]}}, off:{zutat:[{m,p,size,...}]}} */
+// Alles, was für eine Zutat in den gewählten Märkten infrage kommt; size = Packungsgröße in Gramm
+function prep(id,s,X={}){if(X.tab)return X.tab[id];const g=ING[id],own=g.pack*g.g;if(X.any?.[id]!=null)return {est:X.any[id],src:'any',l:[]};
+ const l=(X.off?.[id]||[]).filter(o=>s.markets.includes(o.m));for(const m of s.markets){const p=X.mine?.[m+'.'+id];if(p!=null)l.push({m,p,size:own,src:'own'})}
+ return {est:Math.min(...s.markets.map(m=>{const e=g.price*MARKETS[m][1],d=X.data?.[id]?.[m==='aldisued'?'aldi':m]?.[0];return r2(d&&d<e*1.3?d:e)})),src:'est',l}}
+// Günstigster Weg, die Menge zu kaufen: Angebot, eigener Preis oder Richtpreis ohne Marktangabe
+function buy(id,need,s,X){const g=ING[id],t=prep(id,s,X),k0=Math.ceil(need/g.pack-1e-6);let b={k:k0,p:t.est,total:r2(k0*t.est),src:t.src},c=null;
+ for(const o of t.l){const k=Math.max(1,Math.ceil(need*g.g/o.size-.05)),x={k,p:o.p,total:r2(k*o.p),src:o.src||'off',m:o.m,o};if(!c||x.total<c.total||x.total===c.total&&o.size>c.o.size)c=x}
+ return c&&(c.src==='own'||c.total<=b.total*1.1)?c:b}
 /* Profil: Tagesziele, davon entfällt share % auf die geplanten Mahlzeiten */
 function target(s){const g=s.prof;if(!g?.on||!g.kcal)return null;const k=g.share/100/(s.lunch?2:1),t={kcal:g.kcal*k};for(const m of ['p','c','f'])if(g[m])t[m]=g[m]*k;return t}
 // Größe der eigenen Portion, damit die Kalorien passen
@@ -33,9 +31,8 @@ function matches(r,s){
  return true}
 // Bedarf aller Gerichte: {zutat: menge}
 function needs(ids,s){const n={};for(const i of ids){const r=RBY[i];if(r){const e=eaters(i,s);for(const x in r.z)n[x]=(n[x]||0)+r.z[x]*e/2}}return n}
-const packs=(id,amt)=>Math.ceil(amt/ING[id].pack-1e-6);
 // Kassensumme: ganze Packungen, ohne Vorrat und Vorhandenes
-function cost(ids,s,have=[],own={}){const n=needs(ids,s);let c=0;for(const x in n)if(ING[x].a!==6&&!have.includes(x))c+=packs(x,n[x])*ingPrice(x,s,own);return Math.round(c*100)/100}
+function cost(ids,s,have=[],X={}){const n=needs(ids,s);let c=0;for(const x in n)if(ING[x].a!==6&&!have.includes(x))c+=buy(x,n[x],s,X).total;return r2(c)}
 function taste(r,s,have,favs){let v=0;
  if(s.cuisines.includes(r.k))v+=5;
  if(s.goals.includes('schnell'))v+=r.t<=20?4:r.t<=30?2:-2;
@@ -48,7 +45,7 @@ function taste(r,s,have,favs){let v=0;
 // slots: [{id?,lock?,lunch?}] -> Liste mit Rezept-IDs, die unter das Budget passt, wenn das möglich ist
 function makePlan(slots,s,{have=[],own={},favs=[],avoid=[],rnd=Math.random}={}){
  const cand=REC.filter(r=>matches(r,s)).map(r=>r.i);if(!cand.length)return null;
- own={...own,table:null};own.table=Object.fromEntries(Object.keys(ING).map(id=>[id,quote(id,s,own)]));
+ own={...own,tab:null};own.tab=Object.fromEntries(Object.keys(ING).map(id=>[id,prep(id,s,own)]));
  const base={};for(const r of REC)base[r.i]=taste(r,s,have,favs)+rnd()*4-(avoid.includes(r.i)?6:0);
  const fixed=slots.map(x=>x.lock&&x.id?x.id:null),free=fixed.flatMap((x,i)=>x?[]:[i]);
  const score=a=>{let v=0;const seen={};a.forEach((id,i)=>{v+=base[id];const r=RBY[id];
@@ -64,4 +61,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],avoid=[],rnd=Math.random}={}){
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];[b[i],b[j]]=[b[j],b[i]]}else b[i]=pick();
    const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{matches,needs,packs,cost,makePlan,ingPrice,MARKETS,quote,priceAt,target,portion,eaters,miss});
+if(typeof module!=='undefined')Object.assign(globalThis,{matches,needs,cost,makePlan,buy,prep,MARKETS,target,portion,eaters,miss});

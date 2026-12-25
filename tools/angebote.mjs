@@ -1,7 +1,8 @@
 // Liest die Wochenangebote von den öffentlichen Angebotsseiten der Märkte und schreibt angebote.json.
 // Übernommen werden nur Fakten: Name, Menge, Preis, Grundpreis, Gültigkeit. Keine Bilder, keine Werbetexte.
 // Jede Seite wird höchstens ein paar Mal pro Woche gelesen. robots.txt wird vorher geprüft, Sperren werden respektiert.
-import fs from 'node:fs';import vm from 'node:vm';import {match} from './match.mjs';
+// Nicht dabei: Rewe (lehnt automatische Abrufe ab), Netto und Edeka (nur je Filiale), Aldi Süd und Lidl (Lebensmittel nur als Bild oder ohne Preis).
+import fs from 'node:fs';import vm from 'node:vm';import {matchOffer} from './match.mjs';
 const root=new URL('../',import.meta.url),ctx={module:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('data.js',root),'utf8'),ctx);const ING=ctx.ING;
 const UA='Wochentopf/1.0 (+https://github.com/kaiwendt92/wochentopf)';
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
@@ -28,11 +29,11 @@ function base(t,q,p){const m=t.match(/\b(?:1\s*|je\s*)?(kg|l|liter)\s*[-–]?(?:
  const x=s.match(/(?:(\d+)\s*x\s*)?(\d+(?:,\d+)?)(?:\s*[-–]\s*\d+(?:,\d+)?)?\s*[-–]?\s*(kg|g|ml|cl|l|liter|i)\b/);
  if(x){const v=+x[2].replace(',','.')*(+x[1]||1),u=x[3],k=u==='g'||u==='ml'?v/1000:u==='cl'?v/100:v;if(k>0)return [Math.round(p/k*100)/100,u==='kg'||u==='g'?'kg':'l']}
  if(/kg[- ]?preis|je kg|^kg$/.test(s))return [p,'kg'];
- const n=s.match(/(\d+)\s*(?:er|stück|stk)/);if(n)return [Math.round(p/+n[1]*100)/100,'Stück'];
+ const n=s.match(/(\d+)\s*-?\s*(?:er\b|stück|stk|st\b)/);if(n)return [Math.round(p/+n[1]*100)/100,'Stück'];
  return /stück|bund|kopf/.test(s)?[p,'Stück']:null}
-function offer(m,name,q,p,b,v,e,ap){name=txt(name);q=txt(q);if(!name||!(p>0))return;const g=base(txt(b),q,p);const o={m,n:name.slice(0,90),q:q.slice(0,60),p,v,b:e};if(g){o.g=g[0];o.e=g[1]}if(ap>0&&ap<p)o.a=ap;
- const kg=g&&g[1]!=='Stück'&&g[0]?p/g[0]*1000:0;const clean=name.replace(/^[A-ZÄÖÜ0-9'’&.\- ]{3,}(?=\s[A-ZÄÖÜ][a-zäöü])/,'').trim();
- const hit=new Map();for(const nm of new Set([name,clean]))for(const [id,x] of match({type:'PRODUCT',name:nm,q:kg?Math.round(kg):0,cats:[],price:p},ING))if(!hit.has(id))hit.set(id,x);if(hit.size)o.z=Object.fromEntries(hit);return o}
+function offer(m,name,q,p,b,v,e,ap){name=txt(name);q=txt(q);if(!name||!(p>0)||/rabatt|%/i.test(q)||/feuerwerk|pflanze|strauß|klee\b|rose\b|lilie|übertopf|terrarium/i.test(name))return;const g=base(txt(b),q,p);const o={m,n:name.slice(0,90),q:q.slice(0,60),p,v,b:e};if(g){o.g=g[0];o.e=g[1]}if(ap>0&&ap<p)o.a=ap;
+ if(!g)return;const clean=name.replace(/^[A-ZÄÖÜ0-9'’&.\- ]{3,}(?=\s[A-ZÄÖÜ][a-zäöü])/,'').trim();
+ const z=matchOffer(clean);if(z.length)o.z=z;else if(g[1]==='Stück'&&m==='aldi')return;return o}
 
 const M={
 async kaufland(){const h=await page('https://filiale.kaufland.de/angebote/uebersicht.html');const i=h.indexOf('{"component":"OfferTemplate"');if(i<0)throw Error('Datenblock fehlt');
@@ -44,9 +45,7 @@ async aldi(){const r=[];for(const u of ['angebote.html','angebote-vorschau.html'
    for(const pr of x.promotionPrices?.length?x.promotionPrices:[]){const g=pr.basePrice?.[0];r.push(offer('aldi',[x.brandName,x.name].filter(Boolean).join(' '),x.salesUnit||'',pr.priceValue,g?`1 ${g.basePriceScale} = ${g.basePriceValue}`:'',pr.validFromLocalDate,pr.validUntilLocalDate))}}}return r},
 async penny(){const h=await page('https://www.penny.de/angebote'),r=[];for(const s of [mon,next]){const [y,w]=week(s),k=y+'-'+String(w).padStart(2,'0');const cats=[...new Set([...h.matchAll(new RegExp(k+'/([a-z0-9-]+)','g'))].map(m=>m[1]))].filter(c=>!/haushalt|sport|multimedia|drogerie|pflanzen|feuerwerk|kochen-und-backen|wohnen/.test(c));
   for(const c of cats){let j;try{j=JSON.parse(await page(`https://www.penny.de/.rest/offers/by-category/${k}/${c}`))}catch(e){if(/robots/.test(e.message))throw e;continue}
-   const sat=/^framstag/.test(c);for(const t of j.offerTiles||[]){if(!t.title||!/^\d/.test(t.price||''))continue;const app=/²/.test(t.price),nb=num((t.basePrice||'').replace(/\(.*/,''));const p=app&&nb?nb:num(t.price);r.push(offer('penny',t.title,t.quantity,p,(t.basePrice||'').match(/\(.*/)?.[0]||'',sat?add(s,4):s,add(s,5),app?num(t.price):0))}}}return r},
-async rewe(){const h=await page('https://www.rewe.de/angebote/nationale-angebote/'),r=[],seen=new Set();for(const b of h.split('class="sos-offer"').slice(1)){const w=b.match(/data-offer-week="(\d{4})\/(\d+)"/),n=b.match(/data-offer-title="([^"]*)"/),p=b.match(/cor-offer-price__tag-price">([^<]*)</),id=b.match(/data-offer-nan="(\d+)"/)?.[1]+w?.[0],c=b.match(/data-category="([^"]*)"/)?.[1]||'';if(!w||!n||!p||seen.has(id)||/drogerie|tier|freizeit|haushalt/.test(c))continue;seen.add(id);
-  const s=[mon,next].find(x=>{const [y,k]=week(x);return y===+w[1]&&k===+w[2]});if(!s)continue;const ad=[...b.matchAll(/cor-offer-information__additional">([^<]*)</g)].map(m=>txt(m[1]));r.push(offer('rewe',n[1],ad.filter(x=>!/=/.test(x)).join(' '),num(txt(p[1])),ad.join(' '),s,add(s,5)))}return r},
+   const sat=/^framstag/.test(c);for(const t of j.offerTiles||[]){if(!t.title||!/^\d/.test(t.price||'')||/%/.test(t.price))continue;const app=/²/.test(t.price),nb=num((t.basePrice||'').replace(/\(.*/,''));const p=app&&nb?nb:num(t.price);r.push(offer('penny',t.title,t.quantity,p,(t.basePrice||'').match(/\(.*/)?.[0]||'',sat?add(s,4):s,add(s,5),app?num(t.price):0))}}}return r},
 async norma(){const h=await page('https://www.norma-online.de/de/angebote/'),r=[],seen=new Set();const urls=[...new Set([...h.matchAll(/href="(\/de\/angebote\/ab-[^"\/]+\/[^"\/?]+-t-\d+\/)/g)].map(m=>m[1]))].filter(u=>!/naechte|kuschel|kfz|feuerwerk|startschuss|mode|werkzeug|haushalt|garten/.test(u)).slice(0,30);
   for(const u of urls){const d=u.match(/ab-[a-z]+,-(\d\d)\.(\d\d)\.(\d\d)/);if(!d)continue;const s=`20${d[3]}-${d[2]}-${d[1]}`;let x;try{x=await page('https://www.norma-online.de'+u)}catch(e){if(/robots/.test(e.message))throw e;continue}
    const e=add(s,5-(new Date(s+'T12:00:00Z').getUTCDay()+6)%7);

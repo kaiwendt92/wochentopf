@@ -6,18 +6,22 @@ const nf=v=>(Math.round(v*100)/100).toLocaleString('de-DE');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=(s,o={weekday:'long',day:'numeric',month:'short'})=>{const [y,m,d]=s.split('-');return new Date(+y,m-1,+d).toLocaleDateString('de-DE',o)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const DEF={budget:50,portions:2,diet:'alles',noPork:false,allergies:[],dislikes:[],maxTime:0,oven:true,blender:true,cuisines:[],goals:[],markets:['aldi','lidl'],lunch:false,prof:null};
+const DEF={budget:50,portions:2,diet:'alles',noPork:false,allergies:[],dislikes:[],maxTime:0,oven:true,blender:true,app:false,cuisines:[],goals:[],markets:['aldi','lidl'],lunch:false,prof:null};
 const PROF={on:true,kcal:2200,p:120,c:240,f:75,share:40};
 /* Ältere gespeicherte Einstellungen kennen nur einen Markttyp */
 const fix=s=>{const r={...DEF,...s};if(!s?.markets)r.markets={supermarkt:['rewe','edeka'],bio:['bio']}[s?.store]||DEF.markets;r.markets=r.markets.filter(m=>MARKETS[m]);if(!r.markets.length)r.markets=DEF.markets;delete r.store;return r};
-let DATA={},STAND='',byShop=false;
+let DATA={},OFFER={o:[],maerkte:{},stand:''},byShop=true,oq='Joghurt',ow=null,omine=false,oapp=false;
+const INFO={lidl:['Nur Bildseiten, daher von Hand gelesen und nicht vollständig.','https://www.lidl.de/c/online-prospekte/s10005610'],aldisued:['Lebensmittel im Prospekt ohne auslesbare Preise.','https://www.aldi-sued.de/angebote'],rewe:['Lehnt automatische Abrufe ab.','https://www.rewe.de/angebote/nationale-angebote/'],edeka:['Angebote gibt es nur je Filiale.','https://www.edeka.de/'],netto:['Angebote gibt es nur je Filiale.','https://www.netto-online.de/filialangebote'],kaufland:['Je nach Filiale können Angebote abweichen.','https://filiale.kaufland.de/angebote/uebersicht.html'],aldi:['','https://www.aldi-nord.de/angebote.html'],penny:['Je nach Region können Angebote abweichen.','https://www.penny.de/angebote'],norma:['','https://www.norma-online.de/de/angebote/']};
 const DIET={alles:'Ich esse alles',veggie:'Vegetarisch',vegan:'Vegan',fisch:'Pescetarisch'};
 const GOAL={schnell:'Schnell gekocht',protein:'Viel Eiweiß',leicht:'Weniger Kalorien',fleischarm:'Wenig Fleisch'};
 let S={...DEF},P=null,I={},H={},view='wiz',step=0,W=null,q='',qd='',qh='',rf='alle',touched=false,cook=null,tick=null;
 /* I: Einzelwerte {art-id:{k,id,v}} für Haken, Preise, Favoriten, eigene Artikel. H: frühere Pläne */
 const vals=k=>Object.values(I).filter(x=>x.k===k);
 const nums=k=>Object.fromEntries(vals(k).filter(x=>Number.isFinite(x.v)).map(x=>[x.id,x.v]));
-const own=()=>({any:nums('price'),mine:nums('mp'),data:DATA});
+const offP=o=>S.app&&o.a?o.a:o.p;
+/* Angebote, die an mindestens einem der Tage gelten, nach Zutat */
+function offers(days){const r={};if(!days.length)return r;const a=[...days].sort(),t=iso(new Date()),from=a[0]<t?t:a[0],to=a.at(-1);for(const o of OFFER.o)if(o.z&&o.v<=to&&o.b>=from)for(const id of o.z){const size=o.e==='Stück'?o.p/o.g*ING[id].g:o.p/o.g*1000;(r[id]??=[]).push({...o,p:offP(o),size})}return r}
+const own=(days=P?.slots.map(x=>x.d)||[])=>({any:nums('price'),mine:nums('mp'),data:DATA,off:offers(days)});
 const favs=()=>vals('fav').map(x=>x.id);
 /* Speicher: sofort im Browser, dazu in der Datenbank der Seite */
 let db=null,ready=false;const queue=new Map(),busy=new Set();
@@ -83,7 +87,7 @@ function wizard(){if(!W)startW();const slots=W.days.length*(W.lunch?2:1),fit=REC
   <div><h3>Zeitraum</h3><div class="chips">${chip('scope','this','Rest dieser Woche',W.scope==='this')}${chip('scope','next','Nächste Woche',W.scope==='next')}</div><div class="chips" style="margin-top:8px">${dates(W.scope).map(d=>chip('day',d,day(d,{weekday:'short',day:'numeric'}),W.days.includes(d))).join('')}</div></div>
   <div><h3>Mahlzeiten am Tag</h3><div class="chips">${chip('lunch','0','Eine warme Mahlzeit',!W.lunch)}${chip('lunch','1','Mittag und Abend',W.lunch)}</div></div>
   <div><h3>Portionen je Gericht</h3><div class="chips">${[1,2,3,4,5,6].map(n=>chip('por',n,n,W.portions===n)).join('')}</div></div>
-  <div><h3>Wo kaufst du normalerweise ein?</h3><div class="chips">${Object.entries(MARKETS).map(([k,v])=>chip('mkt',k,v[0],W.markets.includes(k))).join('')}</div><p class="dim" style="margin-top:8px">Für jede Zutat zählt der günstigste bekannte Preis aus diesen Märkten.</p></div>`,
+  <div><h3>Wo kaufst du normalerweise ein?</h3><div class="chips">${Object.entries(MARKETS).map(([k,v])=>chip('mkt',k,v[0],W.markets.includes(k))).join('')}</div><p class="dim" style="margin-top:8px">Für jede Zutat zählt das günstigste Prospektangebot aus diesen Märkten.</p></div>`,
  ()=>`<h1>Wie isst du?</h1><div><h3>Ernährung</h3><div class="chips">${Object.entries(DIET).map(([k,v])=>chip('diet',k,v,W.diet===k)).join('')}${chip('pork','1','Kein Schwein',W.noPork)}</div></div>
   <div><h3>Allergien und Unverträglichkeiten</h3><div class="chips">${Object.entries(ALLERG).map(([k,v])=>chip('alg',k,v,W.allergies.includes(k))).join('')}</div><p class="dim" style="margin-top:8px">Gefiltert wird nach typischen Zutaten. Prüfe bei Allergien immer die Packung, auch auf Spuren.</p></div>
   <div><h3>Mag ich nicht</h3><input id="qd" type="search" placeholder="Zutat suchen" aria-label="Zutat suchen, die du nicht magst" value="${esc(qd)}"><div class="chips pick" id="ld">${pickList('dis',W.dislikes,qd)}</div></div>`,
@@ -108,36 +112,54 @@ function planView(){if(!P)return `<h1>Noch kein Plan</h1><p style="margin:12px 0
  ${rest?'<p><b>Dieser Plan ist vorbei.</b> Zeit für einen neuen.</p>':''}
  <div class="row sp" style="align-items:end"><p><span class="num big">${eur(c)}</span> von ${eur(b)}</p><b>${over?eur(c-b)+' drüber':eur(b-c)+' übrig'}</b></div><div class="meter"><i style="width:${Math.min(100,c/b*100||0)}%"></i></div>
  ${over?`<p><b>Dieser Plan liegt über deinem Budget.</b> Mische neu, tausche oder streiche ein Gericht. Bleibt es dabei, ist das Budget für deine Vorgaben zu knapp.</p>`:''}
- <p class="dim">${n} ${n===1?'Gericht':'Gerichte'} für ${P.s.portions} ${P.s.portions===1?'Person':'Personen'}. Preise für ganze Packungen.</p>
+ <p class="dim">${n} ${n===1?'Gericht':'Gerichte'} für ${P.s.portions} ${P.s.portions===1?'Person':'Personen'}. Angebote zählen mit dem Prospektpreis, alles andere mit einem Richtpreis.</p>
  ${goalBox()}
  <div class="row">${btn('go','list','Zur Einkaufsliste')}${btn('sec','mix','Neu mischen')}${btn('sec','new','Von vorn planen')}</div></div>
  <div class="grid">${P.slots.map((x,i)=>{const lab=day(x.d,{weekday:'long',day:'numeric',month:'numeric'})+(P.s.lunch?x.lunch?', mittags':', abends':'');if(!x.id)return `<article class="meal"><div class="open"><span class="day">${lab}</span><h3>Kein Kochen geplant</h3></div><div class="act">${btn('','swap','Gericht wählen',`data-v="${i}"`)}</div></article>`;const r=RBY[x.id],my=mine(x.id,P.s);
   return `<article class="meal">${btn('open','rec',`<span class="day">${lab}</span><h3>${r.n}</h3><span class="dim">${r.t} Min., ${my.kcal} kcal, ${my.p} g Eiweiß${my.x!==1?`<br>Deine Portion: ${nf(my.x)}-fach`:''}</span>`,`data-v="${r.i}"`)}<div class="pic">${plate(r.i)}</div><div class="act">${btn('','swap','Tauschen',`data-v="${i}"`)}${btn('','lock',x.lock?'Bleibt':'Behalten',`data-v="${i}" aria-pressed="${!!x.lock}"`)}${btn('','drop','Streichen',`data-v="${i}"`)}</div></article>`}).join('')}</div>
  ${hist.length?`<h2 style="margin:32px 0 12px">Frühere Pläne</h2><div class="box">${hist.slice(0,12).map(h=>`<div class="row sp" style="padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1 1 200px"><b>${h.slots.length?'ab '+day(h.slots[0].d,{day:'numeric',month:'long'}):'Plan'}</b><p class="dim">${pids(h).map(i=>RBY[i].n).join(', ')}</p></div>${btn('sec','again','Nochmal kochen',`data-v="${esc(h.id)}"`)}</div>`).join('')}</div>`:''}`}
 
-function rows(){const n=needs(pids(P),P.s),o=own();return Object.keys(n).map(id=>{const g=ING[id],k=packs(id,n[id]),h=P.have.includes(id),qt=quote(id,P.s,o);return {id,g,need:n[id],k,h,qt,pr:g.a===6||h?0:k*qt.p,on:I['chk-'+id]?.v===P.id}})}
-const packTxt=x=>{const g=x.g;return g.u==='g'||g.u==='ml'?`${x.k} × ${amt(g.id,g.pack)}`:g.pack===1?`${x.k} ${g.u}`:`${x.k} × ${g.pack}er-Packung`};
-const mon=d=>d?day(d.slice(0,10),{month:'short',year:'numeric'}):'';
-const srcTxt=q=>q.src==='own'?`<b>${MARKETS[q.m][0]}</b>, dein Preis`:q.src==='data'?`<b>${MARKETS[q.m][0]}</b>, Preis von ${mon(q.d)}`:q.src==='any'?'dein Preis':'Preis geschätzt';
-/* Was derselbe Korb in jedem einzelnen Markt kosten würde */
-function compare(buy){const o=own();return Object.keys(MARKETS).map(m=>{let c=0,k=0;for(const x of buy){const q=priceAt(x.id,m,o);c+=x.k*q.p;if(q.m)k++}return {m,c,k}}).sort((a,b)=>a.c-b.c)}
-function cmpBox(buy){if(!buy.length)return '';const l=compare(buy),mx=Math.max(...l.map(x=>x.c)),kn=buy.filter(x=>x.qt.m).length;return `<section class="box" style="margin-bottom:16px"><h2>Preisvergleich</h2><p style="margin:6px 0 12px">Dein Einkauf, wenn du alles in einem Markt holst. Tippe auf Märkte, um sie für diese Liste an- oder abzuwählen.</p>${l.map(x=>`<button class="cmp" data-a="lmkt" data-v="${x.m}" aria-pressed="${P.s.markets.includes(x.m)}"><b class="tick">${P.s.markets.includes(x.m)?'✓':''}</b><span><span class="row sp"><b>${MARKETS[x.m][0]}</b><b class="pr">${eur(x.c)}</b></span><span class="meter"><i style="width:${x.c/mx*100}%"></i></span><small class="dim">${x.k} von ${buy.length} Preisen belegt, Rest geschätzt</small></span></button>`).join('')}<p class="dim" style="margin-top:10px">Je weniger Preise belegt sind, desto ungenauer ist die Summe. In deiner Liste haben ${kn} von ${buy.length} Artikeln einen belegten Preis.${STAND?` Quelle: <a href="https://prices.openfoodfacts.org">Open Prices</a> von Open Food Facts (ODbL), abgerufen am ${day(STAND,{day:'numeric',month:'long'})}.`:''}</p></section>`}
-function listView(){if(!P)return planView();const R=rows(),buy=R.filter(x=>x.g.a!==6&&!x.h),c=total(),done=buy.filter(x=>x.on),oi=vals('own');
+function rows(){const n=needs(pids(P),P.s),o=own();return Object.keys(n).map(id=>{const g=ING[id],h=P.have.includes(id),qt=buy(id,n[id],P.s,o);return {id,g,need:n[id],h,qt,k:qt.k,pr:g.a===6||h?0:qt.total,on:I['chk-'+id]?.v===P.id}})}
+const packTxt=x=>{const g=x.g;if(x.qt.src==='off')return `${x.k} × ${x.qt.o.q.replace(/^(je|z\. ?B\.) /,'')||'Stück'}`;return g.u==='g'||g.u==='ml'?`${x.k} × ${amt(g.id,g.pack)}`:g.pack===1?`${x.k} ${g.u}`:`${x.k} × ${g.pack}er-Packung`};
+const wd=d=>day(d,{weekday:'short',day:'numeric',month:'numeric'});
+const span=o=>`${wd(o.v)} bis ${wd(o.b)}`;
+const srcTxt=q=>q.src==='off'?`<b>Angebot ${MARKETS[q.m][0]}:</b> ${esc(q.o.n)}, ${wd(q.o.v)} bis ${wd(q.o.b)}`:q.src==='own'?`<b>${MARKETS[q.m][0]}</b>, dein Preis`:q.src==='any'?'dein Preis':'Kein Angebot, üblicher Preis geschätzt';
+/* Welche Märkte haben Angebote für diese Liste? */
+function dealBox(R){const o=own(),l=Object.keys(MARKETS).map(m=>{const s={...P.s,markets:[m]};const h=R.filter(x=>x.g.a!==6&&!x.h).map(x=>[x,buy(x.id,x.need,s,o)]).filter(x=>x[1].src==='off');return {m,h}}).filter(x=>x.h.length).sort((a,b)=>b.h.length-a.h.length);
+ return `<section class="box" style="margin-bottom:16px"><h2>Wer hat Angebote für deine Liste?</h2>${l.length?`<p style="margin:6px 0 10px">Tippe auf einen Markt, um ihn mit einzuplanen oder wegzulassen.</p>${l.map(x=>`<button class="cmp" data-a="lmkt" data-v="${x.m}" aria-pressed="${P.s.markets.includes(x.m)}"><b class="tick">${P.s.markets.includes(x.m)?'✓':''}</b><span><b>${MARKETS[x.m][0]}: ${x.h.length} ${x.h.length===1?'Angebot':'Angebote'}</b><br><small class="dim">${x.h.map(([y,q])=>`${y.g.n.replace(/ \(.*/,'')} ${eur(q.p)}`).join(', ')}</small></span></button>`).join('')}`:'<p style="margin-top:6px">Für diese Tage liegen noch keine passenden Angebote vor. Die Prospekte der nächsten Woche erscheinen meist ab Freitag.</p>'}</section>`}
+/* Angebotssuche */
+function wk(){const t=new Date(),d=(t.getDay()+6)%7;if(ow==null)ow=d>=4?1:0;const a=x=>iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-d+x));return ow?[a(7),a(13)]:[iso(t),a(6)]}
+const SYN=[['möhre','karotte'],['hackfleisch','hack'],['brokkoli','broccoli'],['frühlingszwiebel','lauchzwiebel'],['lachs','lachsfilet'],['nudeln','pasta','spaghetti'],['kaffee','caffè','caffe','crema']];
+function find(){const [a,b]=wk(),q=oq.trim().toLowerCase();if(q.length<2)return [];const st=q.replace(/(?<=.{4})(en|n|s)$/,''),w=[...new Set([st,...SYN.filter(x=>x.some(y=>y.startsWith(st)||st.startsWith(y))).flat()])];
+ return OFFER.o.filter(o=>MARKETS[o.m]&&o.v<=b&&o.b>=a&&(!omine||S.markets.includes(o.m))&&w.some(x=>o.n.toLowerCase().includes(x))).map(o=>{const p=offP(o);return {...o,pp:p,gg:o.g*p/o.p}})}
+const per=o=>`${eur(o.gg)} je ${o.e==='l'?'Liter':o.e}`;
+function offRes(){const l=find(),us={};for(const o of l)us[o.e]=(us[o.e]||0)+1;const u=Object.keys(us).sort((a,b)=>us[b]-us[a])[0];l.sort((a,b)=>(a.e!==u)-(b.e!==u)||a.gg-b.gg);
+ if(!OFFER.o.length)return '<p>Die Angebote konnten nicht geladen werden.</p>';if(oq.trim().length<2)return '<p>Gib ein Produkt ein.</p>';
+ const have=Object.keys(OFFER.maerkte).filter(m=>MARKETS[m]&&(ow?OFFER.maerkte[m].next:true)&&(!omine||S.markets.includes(m)));
+ if(!l.length)return `<div class="box"><h2>Kein Angebot für „${esc(oq.trim())}“</h2><p style="margin-top:6px">Durchsucht: ${have.map(m=>MARKETS[m][0]).join(', ')||'keine Prospekte'}.</p></div>`;
+ const w=l[0],best=[];for(const o of l)if(o.e===w.e&&!best.some(x=>x.m===o.m))best.push(o);const mx=Math.max(...best.map(o=>o.gg)),no=have.filter(m=>!best.some(o=>o.m===m));
+ return `<section class="win"><p>Am günstigsten ${ow?'nächste':'diese'} Woche</p><h2>${MARKETS[w.m][0]}</h2><p class="num wp">${eur(w.pp)}</p><p><b>${esc(w.n)}</b>, ${esc(w.q)}<br>${per(w)}, gültig ${span(w)}${w.a&&S.app?', nur mit App oder Karte':''}</p></section>
+ <section class="box"><h3>Bestes Angebot je Markt</h3>${best.map(o=>`<div class="bm"><span class="row sp"><b>${MARKETS[o.m][0]}</b><b class="pr">${per(o)}</b></span><span class="meter"><i style="width:${o.gg/mx*100}%"></i></span><small class="dim">${esc(o.n)}, ${esc(o.q)} für ${eur(o.pp)}</small></div>`).join('')}${no.length?`<p class="dim" style="margin-top:8px">Kein Treffer: ${no.map(m=>MARKETS[m][0]).join(', ')}.</p>`:''}</section>
+ <section class="box"><h3>Alle ${l.length} Treffer</h3>${l.slice(0,60).map(o=>`<div class="of"><span><b>${esc(o.n)}</b><br><small class="dim">${MARKETS[o.m][0]}, ${esc(o.q)}, ${span(o)}${o.a&&!S.app?`<br>mit App oder Karte ${eur(o.a)}`:''}</small></span><span class="pr">${eur(o.pp)}<br><small class="dim">${per(o)}</small></span></div>`).join('')}</section>`}
+function offView(){wk();const s=OFFER.stand?new Date(OFFER.stand):null;return `<div class="top"><h1>Wo ist es im Angebot?</h1><input id="oq" type="search" placeholder="z. B. Joghurt" aria-label="Produkt suchen" value="${esc(oq)}"><div class="chips">${['Joghurt','Butter','Käse','Hackfleisch','Hähnchen','Kartoffeln','Tomaten','Kaffee'].map(x=>chip('oqs',x,x,oq===x)).join('')}</div>
+ <div class="chips">${chip('ow','0','Diese Woche',!ow)}${chip('ow','1','Nächste Woche',ow)}</div><div class="chips">${chip('omine','1','Nur meine Märkte',omine)}${chip('oapp','1','App-Preise nutzen',S.app)}</div></div><div id="or" class="ors">${offRes()}</div>
+ <section class="box" style="margin-top:16px"><h3>Welche Prospekte sind dabei?</h3><p class="dim" style="margin:4px 0 8px">${s?`Stand ${s.toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr. `:''}Verglichen wird der Preis je Kilo, Liter oder Stück.</p>${Object.keys(INFO).sort((a,b)=>!!OFFER.maerkte[b]-!!OFFER.maerkte[a]).map(m=>{const x=OFFER.maerkte[m];return `<div class="of"><span><b>${MARKETS[m][0]}</b><br><small class="dim">${x?`${x.n} Angebote${x.ok?'':', letzter Abruf fehlgeschlagen'}. `:'Nicht dabei. '}${INFO[m][0]}</small></span><a href="${INFO[m][1]}">Prospekt</a></div>`}).join('')}<p class="dim" style="margin-top:8px">Richtpreise für Zutaten ohne Angebot stammen teils aus <a href="https://prices.openfoodfacts.org">Open Prices</a> von Open Food Facts (ODbL). Alle Angaben ohne Gewähr, es gilt der Preis im Markt.</p></section>`}
+function listView(){if(!P)return planView();const R=rows(),lst=R.filter(x=>x.g.a!==6&&!x.h),c=total(),done=lst.filter(x=>x.on),oi=vals('own');
  const line=x=>`<div class="it ${x.on?'on':''}">${btn('ck','chk',`<b>${x.on?'✓':''}</b>`,`data-v="${x.id}" role="checkbox" aria-checked="${x.on}" aria-label="${x.g.n}"`)}${btn('nm','ing',`${x.g.n}<small>${packTxt(x)}, gebraucht ${amt(x.id,x.need)}<br>${srcTxt(x.qt)}</small>`,`data-v="${x.id}"`)}<span class="pr">${eur(x.pr)}</span></div>`;
- return `<div class="top"><h1>Einkaufsliste</h1><div class="row sp" style="align-items:end"><p><span class="num big">${eur(c)}</span> von ${eur(P.s.budget)}</p><b>${done.length} von ${buy.length} im Wagen</b></div><div class="meter"><i style="width:${buy.length?done.length/buy.length*100:0}%"></i></div><p class="dim">Tippe auf einen Artikel, um Preise je Markt zu sehen oder einzutragen.</p><div class="chips">${chip('grp','0','Nach Regal',!byShop)}${chip('grp','1','Nach Markt',byShop)}</div></div>
- <div class="grid" style="align-items:start">${(byShop?[...P.s.markets.map(m=>[MARKETS[m][0],x=>x.qt.m===m]),['Egal in welchem Markt',x=>!x.qt.m]]:AISLES.map((a,i)=>[a,x=>x.g.a===i])).map(([a,fn])=>{const l=buy.filter(fn).sort((x,y)=>x.on-y.on||x.g.a-y.g.a||x.g.n.localeCompare(y.g.n,'de'));return l.length?`<section class="box ais"><h3 class="row sp">${a}${byShop?`<span class="pr">${eur(l.reduce((s,x)=>s+x.pr,0))}</span>`:''}</h3>${l.map(line).join('')}</section>`:''}).join('')}
+ return `<div class="top"><h1>Einkaufsliste</h1><div class="row sp" style="align-items:end"><p><span class="num big">${eur(c)}</span> von ${eur(P.s.budget)}</p><b>${done.length} von ${lst.length} im Wagen</b></div><div class="meter"><i style="width:${lst.length?done.length/lst.length*100:0}%"></i></div><p class="dim">Tippe auf einen Artikel, um alle Angebote dafür zu sehen.</p><div class="chips">${chip('grp','0','Nach Regal',!byShop)}${chip('grp','1','Nach Markt',byShop)}</div></div>
+ <div class="grid" style="align-items:start">${(byShop?[...P.s.markets.map(m=>[MARKETS[m][0],x=>x.qt.m===m]),['Kein Angebot, egal wo',x=>!x.qt.m]]:AISLES.map((a,i)=>[a,x=>x.g.a===i])).map(([a,fn])=>{const l=lst.filter(fn).sort((x,y)=>x.on-y.on||x.g.a-y.g.a||x.g.n.localeCompare(y.g.n,'de'));return l.length?`<section class="box ais"><h3 class="row sp">${a}${byShop?`<span class="pr">${eur(l.reduce((s,x)=>s+x.pr,0))}</span>`:''}</h3>${l.map(line).join('')}</section>`:''}).join('')}
  <section class="box ais"><h3>Eigene Artikel</h3>${oi.map(x=>`<div class="it ${x.v.on?'on':''}">${btn('ck','ownchk',`<b>${x.v.on?'✓':''}</b>`,`data-v="${esc(x.id)}" role="checkbox" aria-checked="${!!x.v.on}" aria-label="${esc(x.v.n)}"`)}<span class="nm">${esc(x.v.n)}</span>${btn('lnk','owndel','Löschen',`data-v="${esc(x.id)}"`)}</div>`).join('')}<form id="ownf" class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="ownn" placeholder="z. B. Kaffee" aria-label="Eigener Artikel" maxlength="60" autocomplete="off"><button class="sec" style="min-height:48px">Dazu</button></form></section>
  ${R.some(x=>x.h)?`<section class="box ais"><h3>Haben wir schon</h3>${R.filter(x=>x.h).map(x=>`<div class="row sp"><span>${x.g.n}, ${amt(x.id,x.need)}</span>${btn('lnk','unhave','Doch kaufen',`data-v="${x.id}"`)}</div>`).join('')}</section>`:''}
  <section class="box ais"><h3>Im Vorrat prüfen</h3><p class="dim">Nicht im Betrag enthalten.</p><p style="margin-top:6px">${R.filter(x=>x.g.a===6).map(x=>x.g.n).sort((a,b)=>a.localeCompare(b,'de')).join(', ')}</p></section></div>
- <div style="margin-top:16px">${cmpBox(buy)}</div><div class="row">${btn('go','copy','Liste kopieren')}${done.length?btn('sec','unchk','Haken entfernen'):''}</div>`}
+ <div style="margin-top:16px">${dealBox(R)}</div><div class="row">${btn('go','copy','Liste kopieren')}${done.length?btn('sec','unchk','Haken entfernen'):''}</div>`}
 
 const recs=()=>{const t=q.trim().toLowerCase(),f=favs();return REC.filter(r=>(!t||r.n.toLowerCase().includes(t)||Object.keys(r.z).some(x=>ING[x].n.toLowerCase().includes(t)))&&(rf==='alle'||rf==='fav'&&f.includes(r.i)||rf==='fit'&&matches(r,S)||rf===r.k))};
 const recGrid=()=>recs().map(r=>`<article class="meal">${btn('open','rec',`<h3>${r.n}</h3><span class="dim">${r.t} Min., ${r.nut.kcal} kcal</span><span class="dim">${CUISINE[r.k]}${r.vegan?', vegan':r.veg?', vegetarisch':''}${favs().includes(r.i)?', Favorit':''}</span>`,`data-v="${r.i}"`)}<div class="pic">${plate(r.i)}</div></article>`).join('')||'<p>Kein Rezept gefunden.</p>';
 const recView=()=>`<div class="top"><h1>Rezepte</h1><input id="q" type="search" placeholder="Gericht oder Zutat suchen" aria-label="Rezepte durchsuchen" value="${esc(q)}"><div class="chips">${chip('rf','alle','Alle',rf==='alle')}${chip('rf','fit','Passt zu mir',rf==='fit')}${chip('rf','fav','Favoriten',rf==='fav')}${Object.entries(CUISINE).map(([k,v])=>chip('rf',k,v,rf===k)).join('')}</div></div><div class="grid" id="rg">${recGrid()}</div>`;
 
-const NAV={wiz:'Start',plan:'Plan',liste:'Einkauf',rezepte:'Rezepte'};
+const NAV={wiz:'Start',plan:'Plan',liste:'Einkauf',angebote:'Angebote',rezepte:'Rezepte'};
 function render(){const wz=view==='wiz';nav.hidden=wz&&!P;nav.innerHTML=Object.entries(NAV).map(([k,v])=>`<button data-a="nav" data-v="${k}" ${view===k?'aria-current="page"':''}>${v}</button>`).join('');
- app.innerHTML=({wiz:wizard,plan:planView,liste:listView,rezepte:recView})[view]()}
+ app.innerHTML=({wiz:wizard,plan:planView,liste:listView,angebote:offView,rezepte:recView})[view]()}
 const go=v=>{view=v;render();scrollTo(0,0)};
 
 /* Dialoge */
@@ -159,15 +181,16 @@ function showT(){const e=$('#tm');if(!e||!cook)return;if(!cook.end){e.textConten
 function swap(i){const x=P.slots[i],ids=pids({slots:P.slots.filter((_,j)=>j!==i)}),o=own(),now=total(),f=favs();
  const alt=REC.filter(r=>matches(r,P.s)&&!P.slots.some(y=>y.id===r.i)).map(r=>({r,d:cost([...ids,r.i],P.s,P.have,o)-now,s:taste(r,P.s,P.have,f)})).sort((a,b)=>(b.s-b.d*.8-(now+b.d>P.s.budget?20:0))-(a.s-a.d*.8-(now+a.d>P.s.budget?20:0))).slice(0,12);
  show(`<div class="rb"><h2>${x.id?RBY[x.id].n+' tauschen':'Gericht wählen'}</h2><p class="dim">Der Betrag zeigt, wie sich dein Einkauf ändert.</p><div>${alt.map(a=>`<button class="alt" data-a="swapto" data-v="${i}" data-p="${a.r.i}"><span>${plate(a.r.i)}</span><span><b>${a.r.n}</b><br><span class="dim">${a.r.t} Min., ${mine(a.r.i,P.s).kcal} kcal, ${mine(a.r.i,P.s).p} g Eiweiß${now+a.d>P.s.budget+.004?', über Budget':''}</span></span><b class="pr">${a.d>=.005?'+':''}${eur(Math.abs(a.d)<.005?0:a.d)}</b></button>`).join('')||'<p>Kein weiteres Rezept passt zu deinen Vorgaben.</p>'}</div>${close}</div>`)}
-function ingSheet(id){const x=rows().find(y=>y.id===id);if(!x)return;const o=own(),l=Object.keys(MARKETS).map(m=>({...priceAt(id,m,o),mk:m})),kn=l.filter(q=>q.m).sort((a,b)=>a.p-b.p),any=o.any[id];
- show(`<div class="rb"><h2>${x.g.n}</h2><p>Für ${[...new Set(pids(P).filter(i=>id in RBY[i].z).map(i=>RBY[i].n))].join(', ')}.</p>
- <div><h3>Bekannte Preise${x.g.pack>1?` für ${amt(id,x.g.pack)}`:''}</h3>${kn.length?`<table style="margin-top:8px">${kn.map(q=>`<tr><td><b>${MARKETS[q.m][0]}</b><br><span class="dim">${q.src==='own'?'von dir eingetragen':`${esc(q.n||'lose Ware')}, ${mon(q.d)}`}</span></td><td>${eur(q.p)}${q.src==='own'?'<br>'+btn('lnk','prdel','Löschen',`data-v="${q.m}.${id}"`):''}</td></tr>`).join('')}</table>`:`<p class="dim">Noch kein belegter Preis. Geschätzt: ${eur(x.qt.p)}.</p>`}${any!=null?`<p class="row">Früher eingetragen: ${eur(any)} ${btn('lnk','prdel','Löschen',`data-v="any.${id}"`)}</p>`:''}</div>
- <form id="pf" data-v="${id}"><h3>Preis eintragen</h3><div class="flds" style="margin-top:8px"><select id="pm" aria-label="Markt">${Object.entries(MARKETS).map(([k,v])=>`<option value="${k}" ${P.s.markets[0]===k?'selected':''}>${v[0]}</option>`).join('')}</select><input id="pp" inputmode="decimal" placeholder="${x.qt.p.toFixed(2).replace('.',',')}" aria-label="Preis in Euro"></div><button class="go" style="margin-top:10px">Speichern</button></form>
+function ingSheet(id){const x=rows().find(y=>y.id===id);if(!x)return;const o=own(),l=(o.off[id]||[]).sort((a,b)=>a.p/a.size-b.p/b.size),mn=Object.keys(MARKETS).filter(m=>o.mine[m+'.'+id]!=null),any=o.any[id];
+ show(`<div class="rb"><h2>${x.g.n}</h2><p>Für ${[...new Set(pids(P).filter(i=>id in RBY[i].z).map(i=>RBY[i].n))].join(', ')}. Gebraucht: ${amt(id,x.need)}.</p>
+ <div><h3>Angebote für deinen Zeitraum</h3>${l.length?l.map(q=>`<div class="of"><span><b>${MARKETS[q.m][0]}</b>${P.s.markets.includes(q.m)?'':' (nicht ausgewählt)'}<br><small class="dim">${esc(q.n)}, ${esc(q.q)}, ${span(q)}</small></span><span class="pr">${eur(q.p)}<br><small class="dim">${eur(q.e==='Stück'?q.p/(q.size/ING[id].g):q.p/q.size*1000)} je ${q.e==='l'?'Liter':q.e}</small></span></div>`).join(''):`<p class="dim">Kein Angebot gefunden. Gerechnet wird mit ${eur(x.qt.p)} als Richtpreis.</p>`}</div>
+ ${mn.length||any!=null?`<div><h3>Von dir eingetragen</h3>${mn.map(m=>`<p class="row sp">${MARKETS[m][0]}: ${eur(o.mine[m+'.'+id])} ${btn('lnk','prdel','Löschen',`data-v="${m}.${id}"`)}</p>`).join('')}${any!=null?`<p class="row sp">Ohne Markt: ${eur(any)} ${btn('lnk','prdel','Löschen',`data-v="any.${id}"`)}</p>`:''}</div>`:''}
+ <form id="pf" data-v="${id}"><h3>Preis eintragen${x.g.pack>1?` für ${amt(id,x.g.pack)}`:''}</h3><div class="flds" style="margin-top:8px"><select id="pm" aria-label="Markt">${Object.entries(MARKETS).map(([k,v])=>`<option value="${k}" ${P.s.markets[0]===k?'selected':''}>${v[0]}</option>`).join('')}</select><input id="pp" inputmode="decimal" placeholder="1,99" aria-label="Preis in Euro"></div><button class="go" style="margin-top:10px">Speichern</button></form>
  <div class="row">${btn('sec','have','Haben wir schon',`data-v="${id}"`)}${close}</div></div>`)}
 
 function create(){touched=true;const {scope,days,have,...s}=structuredClone(W);
  const slots=[...days].sort().flatMap(d=>s.lunch?[{d,lunch:true},{d}]:[{d}]);
- const ids=makePlan(slots,s,{have,own:own(),favs:favs(),avoid:P?pids(P):[]});if(!ids)return;
+ const ids=makePlan(slots,s,{have,own:own(days),favs:favs(),avoid:P?pids(P):[]});if(!ids)return;
  if(P){H[P.id]=P;put('plans/'+P.id,P)}S=s;saveS();
  P={id:uid(),at:Date.now(),s,have,slots:slots.map((x,i)=>({...x,id:ids[i]}))};saveP();W=null;go('plan')}
 
@@ -185,7 +208,7 @@ const A={
  cook:(v,p)=>{cook={id:v,n:0,p};cookView()},cs:v=>{cook.n+= +v;cookView()},timer:v=>{cook.end=Date.now()+v*6e4;clearInterval(tick);tick=setInterval(showT,500);showT()},close:()=>dlg.close(),
  chk:v=>{setI('chk',v,I['chk-'+v]?.v===P.id?null:P.id);render()},unchk:()=>{for(const x of vals('chk'))setI('chk',x.id,null);render()},ing:v=>ingSheet(v),prdel:v=>{const [m,id]=v.split('.');setI(m==='any'?'price':'mp',m==='any'?id:v,null);render();ingSheet(id)},
  ownchk:v=>{const x=I['own-'+v];setI('own',v,{...x.v,on:!x.v.on});render()},owndel:v=>{setI('own',v,null);render()},
- rf:v=>{rf=v;render()},
+ rf:v=>{rf=v;render()},oqs:v=>{oq=v;render()},ow:v=>{ow=+v;render()},omine:()=>{omine=!omine;render()},oapp:()=>{S.app=!S.app;saveS();render()},
  copy:async()=>{const b=rows().filter(x=>x.g.a!==6&&!x.h);const t=AISLES.map((a,i)=>{const l=b.filter(x=>x.g.a===i);return l.length?a+'\n'+l.map(x=>`- ${x.g.n}: ${packTxt(x)}`).join('\n'):''}).filter(Boolean).concat(vals('own').length?['Außerdem\n'+vals('own').map(x=>'- '+x.v.n).join('\n')]:[]).join('\n\n');try{await navigator.clipboard.writeText(t);toast('Liste kopiert.')}catch{toast('Kopieren wurde vom Browser blockiert.')}}
 };
 document.addEventListener('click',e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(view==='wiz')touched=true;const {a,v,p}=b.dataset,pk=b.closest('.pick')?.scrollTop;A[a]?.(v,p);
@@ -194,6 +217,7 @@ document.addEventListener('input',e=>{const t=e.target,v=t.value;if(view==='wiz'
  if(t.id==='budget'){const n=parseInt(v.replace(/\D/g,''))||0;W.budget=Math.min(999,n);$('#per').textContent=perTxt()}
  if(t.id.startsWith('k_')){W.prof[t.id.slice(2)]=Math.min(9999,parseInt(v.replace(/\D/g,''))||0);$('#mk').innerHTML=macroTxt();$('#tg').textContent=tgTxt()}
  if(t.id==='qd'){qd=v;$('#ld').innerHTML=pickList('dis',W.dislikes,qd)}if(t.id==='qh'){qh=v;$('#lh').innerHTML=pickList('have',W.have,qh)}
+ if(t.id==='oq'){oq=v;$('#or').innerHTML=offRes()}
  if(t.id==='q'){q=v;$('#rg').innerHTML=recGrid()}});
 document.addEventListener('change',e=>{if(e.target.id==='budget'){W.budget=Math.max(5,W.budget);e.target.value=W.budget;$('#per').textContent=perTxt()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='ownf'){const n=$('#ownn').value.trim();if(n){setI('own',uid(),{n,on:false});render();$('#ownn').focus()}}
@@ -201,9 +225,10 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='ownf
 dlg.addEventListener('close',()=>{clearInterval(tick);cook=null});
 
 function start(d){try{const l=JSON.parse(localStorage.getItem('wochentopf')||'null');if(l){S=fix(l.S);P=okPlan(l.P);I=l.I||{};H=Object.fromEntries(Object.entries(l.H||{}).map(([k,v])=>[k,okPlan(v)]).filter(x=>x[1]))}}catch{}
- view=P?'plan':'wiz';if(d?.view){view=d.view;if(d.W){W=d.W;step=d.step|0;touched=true}}render();connect();loadPrices()}
-/* preise.json erneuert der GitHub-Workflow zweimal pro Woche */
-async function loadPrices(){try{const r=await fetch('preise.json');if(!r.ok)return;const j=await r.json();const d={};for(const id in j.p)if(ING[id])for(const m in j.p[id]){const x=j.p[id][m];if(MARKETS[m]&&x[0]>0&&/^\d{4}-\d\d-\d\d/.test(x[1]))(d[id]??={})[m]=[+x[0],String(x[1]),String(x[2]||'')]}DATA=d;STAND=/^\d{4}-\d\d-\d\d$/.test(j.stand)?j.stand:'';refresh()}catch{}}
+ view=P?'plan':'wiz';if(d?.view){view=d.view;if(d.W){W=d.W;step=d.step|0;touched=true}}render();connect();loadPrices();loadOffers()}
+/* preise.json und angebote.json erneuert der GitHub-Workflow */
+async function loadPrices(){try{const r=await fetch('preise.json');if(!r.ok)return;const j=await r.json();const d={};for(const id in j.p)if(ING[id])for(const m in j.p[id]){const x=j.p[id][m];if(MARKETS[m]&&x[0]>0&&/^\d{4}-\d\d-\d\d/.test(x[1]))(d[id]??={})[m]=[+x[0],String(x[1]),String(x[2]||'')]}DATA=d;refresh()}catch{}}
+async function loadOffers(){try{const r=await fetch('angebote.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json(),D=/^\d{4}-\d\d-\d\d$/;OFFER={stand:String(j.stand||''),maerkte:j.maerkte||{},o:(j.o||[]).filter(o=>MARKETS[o.m]&&o.p>0&&o.g>0&&D.test(o.v)&&D.test(o.b)).map(o=>({...o,n:String(o.n),q:String(o.q||''),e:['kg','l'].includes(o.e)?o.e:'Stück',z:(o.z||[]).filter(i=>ING[i])}))};refresh()}catch{}}
 window.claude?.hot?.snapshot?.(()=>({view,W,step}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
 }
