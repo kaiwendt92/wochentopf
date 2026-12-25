@@ -38,8 +38,8 @@
     "Blumenkohl"
    ],
    "netto": [
-    1.49,
-    "2026-08-29",
+    1.29,
+    "2026-07-14",
     "Blumenkohl"
    ]
   },
@@ -149,17 +149,17 @@
    "aldi": [
     1.75,
     "2026-04-08",
-    "Erdnuss Creme Crunchy"
+    "Erdnuss Creme creamy"
    ],
    "edeka": [
     1.75,
     "2026-11-11",
-    "Erdnusscreme creamy"
+    "Erdnuss-Creme"
    ],
    "kaufland": [
     1.69,
     "2026-12-18",
-    "American Style Erdnusscreme crunchy"
+    "American Style Erdnusscreme Creamy"
    ],
    "lidl": [
     1.79,
@@ -173,6 +173,11 @@
    ]
   },
   "feta": {
+   "aldi": [
+    1.49,
+    "2026-04-18",
+    "Hirtenkäse"
+   ],
    "edeka": [
     1.51,
     "2025-12-29",
@@ -241,11 +246,6 @@
     "2026-05-29",
     "Edeka Brechbohnen"
    ],
-   "netto": [
-    0.98,
-    "2026-08-29",
-    "Brechbohnen"
-   ],
    "rewe": [
     1.24,
     "2026-09-12",
@@ -257,6 +257,11 @@
     0.79,
     "2026-08-14",
     "Gurke Stk"
+   ],
+   "kaufland": [
+    0.79,
+    "2026-06-06",
+    "Salatgurken St"
    ],
    "lidl": [
     0.79,
@@ -299,6 +304,11 @@
    ]
   },
   "ingwer": {
+   "aldi": [
+    0.49,
+    "2026-04-18",
+    "Ingwer Bio"
+   ],
    "lidl": [
     0.49,
     "2026-06-19",
@@ -357,6 +367,11 @@
    ]
   },
   "kidney": {
+   "aldi": [
+    0.69,
+    "2026-04-18",
+    "Kidneybohnen"
+   ],
    "kaufland": [
     0.55,
     "2026-03-19",
@@ -366,11 +381,6 @@
     0.95,
     "2026-02-28",
     "Kidney Bohnen"
-   ],
-   "rewe": [
-    1.19,
-    "2026-03-07",
-    "Kidney-Bohnen"
    ]
   },
   "knoblauch": {
@@ -388,7 +398,7 @@
    ],
    "rewe": [
     1.19,
-    "2026-10-23",
+    "2026-09-18",
     "Kokosmilch"
    ]
   },
@@ -411,6 +421,23 @@
     1.45,
     "2026-05-27",
     "Rote Linsen"
+   ]
+  },
+  "magerquark": {
+   "aldi": [
+    1.58,
+    "2026-12-18",
+    "Speisequark 40 % Fett"
+   ],
+   "edeka": [
+    1.38,
+    "2026-01-24",
+    "Speisequark, 40% Fett i.Tr."
+   ],
+   "netto": [
+    1.38,
+    "2026-10-24",
+    "Speisequark 20% Fett"
    ]
   },
   "mais": {
@@ -545,7 +572,7 @@
    ],
    "edeka": [
     0.79,
-    "2026-04-21",
+    "2026-06-18",
     "Nudeln - Farfalle"
    ],
    "lidl": [
@@ -574,11 +601,6 @@
     0.99,
     "2026-09-07",
     "Pesto alla Genovese"
-   ],
-   "rewe": [
-    0.99,
-    "2026-10-23",
-    "Pesto Alla Genovese"
    ]
   },
   "raeuchertofu": {
@@ -586,6 +608,11 @@
     1.27,
     "2026-05-02",
     "Bio-Tofu Geräuchert"
+   ],
+   "rewe": [
+    1.31,
+    "2026-09-28",
+    "Räuchertofu"
    ]
   },
   "reibekaese": {
@@ -617,6 +644,13 @@
     8.11,
     "2026-09-19",
     "Hackfleisch Rind zum Braten"
+   ]
+  },
+  "risotto": {
+   "rewe": [
+    1.99,
+    "2026-10-02",
+    "Risotto Reis"
    ]
   },
   "sahne": {
@@ -672,6 +706,13 @@
     0.99,
     "2026-11-23",
     "Soja Natur Joghurt"
+   ]
+  },
+  "sojaschnetzel": {
+   "rewe": [
+    1.85,
+    "2026-12-17",
+    "Soja Schnetzel"
    ]
   },
   "spaetzle": {
