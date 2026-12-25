@@ -19,8 +19,8 @@ let S={...DEF},P=null,I={},H={},view='wiz',step=0,W=null,q='',qd='',qh='',rf='al
 const vals=k=>Object.values(I).filter(x=>x.k===k);
 const nums=k=>Object.fromEntries(vals(k).filter(x=>Number.isFinite(x.v)).map(x=>[x.id,x.v]));
 const offP=o=>S.app&&o.a?o.a:o.p;
-/* Angebote, die an mindestens einem der Tage gelten, nach Zutat */
-function offers(days){const r={};if(!days.length)return r;const a=[...days].sort(),t=iso(new Date()),from=a[0]<t?t:a[0],to=a.at(-1);for(const o of OFFER.o)if(o.z&&o.v<=to&&o.b>=from)for(const id of o.z){const size=o.e==='Stück'?o.p/o.g*ING[id].g:o.p/o.g*1000;(r[id]??=[]).push({...o,p:offP(o),size})}return r}
+/* Angebote nach Zutat, die spätestens zwei Tage nach dem ersten Kochtag starten und dann noch gelten */
+function offers(days){const r={};if(!days.length)return r;const a=[...days].sort(),t=iso(new Date()),from=a[0]<t?t:a[0],dd=from.split('-'),lim=iso(new Date(+dd[0],dd[1]-1,+dd[2]+2)),to=lim<a.at(-1)?lim:a.at(-1);for(const o of OFFER.o)if(o.z&&o.v<=to&&o.b>=from)for(const id of o.z){const size=o.e==='Stück'?o.p/o.g*ING[id].g:o.p/o.g*1000;(r[id]??=[]).push({...o,p:offP(o),size})}return r}
 const own=(days=P?.slots.map(x=>x.d)||[])=>({any:nums('price'),mine:nums('mp'),data:DATA,off:offers(days)});
 const favs=()=>vals('fav').map(x=>x.id);
 /* Speicher: sofort im Browser, dazu in der Datenbank der Seite */
@@ -122,8 +122,8 @@ function planView(){if(!P)return `<h1>Noch kein Plan</h1><p style="margin:12px 0
 function rows(){const n=needs(pids(P),P.s),o=own();return Object.keys(n).map(id=>{const g=ING[id],h=P.have.includes(id),qt=buy(id,n[id],P.s,o);return {id,g,need:n[id],h,qt,k:qt.k,pr:g.a===6||h?0:qt.total,on:I['chk-'+id]?.v===P.id}})}
 const packTxt=x=>{const g=x.g;if(x.qt.src==='off')return `${x.k} × ${x.qt.o.q.replace(/^(je|z\. ?B\.) /,'')||'Stück'}`;return g.u==='g'||g.u==='ml'?`${x.k} × ${amt(g.id,g.pack)}`:g.pack===1?`${x.k} ${g.u}`:`${x.k} × ${g.pack}er-Packung`};
 const wd=d=>day(d,{weekday:'short',day:'numeric',month:'numeric'});
-const span=o=>`${wd(o.v)} bis ${wd(o.b)}`;
-const srcTxt=q=>q.src==='off'?`<b>Angebot ${MARKETS[q.m][0]}:</b> ${esc(q.o.n)}, ${wd(q.o.v)} bis ${wd(q.o.b)}`:q.src==='own'?`<b>${MARKETS[q.m][0]}</b>, dein Preis`:q.src==='any'?'dein Preis':'Kein Angebot, üblicher Preis geschätzt';
+const span=o=>o.v===o.b?`nur ${wd(o.v)}`:`${wd(o.v)} bis ${wd(o.b)}`;
+const srcTxt=q=>q.src==='off'?`<b>Angebot ${MARKETS[q.m][0]}:</b> ${esc(q.o.n)}, ${span(q.o)}`:q.src==='own'?`<b>${MARKETS[q.m][0]}</b>, dein Preis`:q.src==='any'?'dein Preis':'Kein Angebot, üblicher Preis geschätzt';
 /* Welche Märkte haben Angebote für diese Liste? */
 function dealBox(R){const o=own(),l=Object.keys(MARKETS).map(m=>{const s={...P.s,markets:[m]};const h=R.filter(x=>x.g.a!==6&&!x.h).map(x=>[x,buy(x.id,x.need,s,o)]).filter(x=>x[1].src==='off');return {m,h}}).filter(x=>x.h.length).sort((a,b)=>b.h.length-a.h.length);
  return `<section class="box" style="margin-bottom:16px"><h2>Wer hat Angebote für deine Liste?</h2>${l.length?`<p style="margin:6px 0 10px">Tippe auf einen Markt, um ihn mit einzuplanen oder wegzulassen.</p>${l.map(x=>`<button class="cmp" data-a="lmkt" data-v="${x.m}" aria-pressed="${P.s.markets.includes(x.m)}"><b class="tick">${P.s.markets.includes(x.m)?'✓':''}</b><span><b>${MARKETS[x.m][0]}: ${x.h.length} ${x.h.length===1?'Angebot':'Angebote'}</b><br><small class="dim">${x.h.map(([y,q])=>`${y.g.n.replace(/ \(.*/,'')} ${eur(q.p)}`).join(', ')}</small></span></button>`).join('')}`:'<p style="margin-top:6px">Für diese Tage liegen noch keine passenden Angebote vor. Die Prospekte der nächsten Woche erscheinen meist ab Freitag.</p>'}</section>`}
