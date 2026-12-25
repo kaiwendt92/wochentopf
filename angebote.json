@@ -1,4 +1,4 @@
-{"stand":"2026-12-25T21:19:28.853Z","maerkte":{"kaufland":{"ok":true,"stand":"2026-12-25","n":375,"next":true},"aldisued":{"ok":true,"stand":"2026-12-25","n":115,"next":true},"edeka":{"ok":true,"stand":"2026-12-25","n":4,"next":false},"penny":{"ok":true,"stand":"2026-12-25","n":140,"next":true},"norma":{"ok":true,"stand":"2026-12-25","n":92,"next":true},"lidl":{"ok":true,"hand":true,"stand":"2026-12-25","n":42,"next":true}},"o":[
+{"stand":"2026-12-25T21:23:45.354Z","maerkte":{"kaufland":{"ok":true,"stand":"2026-12-25","n":375,"next":true},"aldisued":{"ok":true,"stand":"2026-12-25","n":115,"next":true},"edeka":{"ok":true,"stand":"2026-12-25","n":4,"next":false},"penny":{"ok":true,"stand":"2026-12-25","n":140,"next":true},"norma":{"ok":true,"stand":"2026-12-25","n":92,"next":true},"lidl":{"ok":true,"hand":true,"stand":"2026-12-25","n":42,"next":true}},"o":[
 {"m":"kaufland","n":"Span. Zitronen XXL","q":"je 1-kg-Netz","p":1.99,"v":"2026-12-28","b":"2027-01-02","g":1.99,"e":"kg","z":["zitrone"]},
 {"m":"kaufland","n":"Span./ital. Clementinen","q":"je 1-kg-Netz","p":1.79,"v":"2026-12-28","b":"2027-01-02","g":1.79,"e":"kg"},
 {"m":"kaufland","n":"Türk. Granatapfel, lose","q":"je Stück","p":0.99,"v":"2026-12-28","b":"2027-01-02","g":0.99,"e":"Stück"},
@@ -330,7 +330,7 @@
 {"m":"kaufland","n":"PINK LADY Ital./franz. Tafeläpfel","q":"je 900-g-Packg.","p":2.49,"v":"2027-01-02","b":"2027-01-02","g":2.77,"e":"kg"},
 {"m":"kaufland","n":"Ital./griech. Kiwis","q":"je 1-kg-Packg.","p":2.49,"v":"2027-01-02","b":"2027-01-02","g":2.49,"e":"kg"},
 {"m":"kaufland","n":"Dtsch. Möhren","q":"je 2-kg-Beutel","p":1.49,"v":"2027-01-02","b":"2027-01-02","g":0.75,"e":"kg","z":["moehre"]},
-{"m":"kaufland","n":"K-CLASSIC Putenbrust","q":"je 100-g-Packg.","p":1.29,"v":"2027-01-02","b":"2027-01-02","g":12.9,"e":"kg","z":["putenbrust"]},
+{"m":"kaufland","n":"K-CLASSIC Putenbrust","q":"je 100-g-Packg.","p":1.29,"v":"2027-01-02","b":"2027-01-02","g":12.9,"e":"kg"},
 {"m":"kaufland","n":"K-CLASSIC Schwarzwälder Schinken g. g. A.","q":"je 200-g-Packg.","p":1.99,"v":"2027-01-02","b":"2027-01-02","g":9.95,"e":"kg"},
 {"m":"kaufland","n":"SNACK IT Kabanossi","q":"je 120-g-Packg.","p":1.49,"v":"2027-01-02","b":"2027-01-02","g":12.42,"e":"kg"},
 {"m":"kaufland","n":"VOELKEL Demeter Ingwer-Shot","q":"je 95-ml-Fl.","p":5,"v":"2027-01-02","b":"2027-01-02","g":13.16,"e":"l"},

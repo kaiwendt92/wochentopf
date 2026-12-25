@@ -3,11 +3,6 @@
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
-   "aldi": [
-    0.89,
-    "2026-08-06",
-    "Auberginen Stk"
-   ],
    "edeka": [
     0.69,
     "2026-05-05",
@@ -16,8 +11,8 @@
   },
   "avocado": {
    "aldi": [
-    1.49,
-    "2026-08-06",
+    1.39,
+    "2026-07-22",
     "Avocado Premium"
    ],
    "lidl": [
@@ -38,8 +33,8 @@
     "Blumenkohl"
    ],
    "netto": [
-    1.29,
-    "2026-07-14",
+    1.49,
+    "2026-08-29",
     "Blumenkohl"
    ]
   },
@@ -57,8 +52,8 @@
   },
   "brokkoli": {
    "aldi": [
-    1.11,
-    "2026-02-28",
+    1.79,
+    "2026-04-18",
     "Brokkoli"
    ],
    "edeka": [
@@ -246,6 +241,11 @@
     "2026-05-29",
     "Edeka Brechbohnen"
    ],
+   "netto": [
+    0.98,
+    "2026-08-29",
+    "Brechbohnen"
+   ],
    "rewe": [
     1.24,
     "2026-09-12",
@@ -259,8 +259,8 @@
     "Gurke Stk"
    ],
    "kaufland": [
-    0.79,
-    "2026-06-06",
+    0.69,
+    "2026-05-16",
     "Salatgurken St"
    ],
    "lidl": [
@@ -334,7 +334,7 @@
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt Natur 3,5 % Fett"
+    "Joghurt mild 1,5% Fett"
    ],
    "rewe": [
     0.9,
@@ -381,6 +381,11 @@
     0.95,
     "2026-02-28",
     "Kidney Bohnen"
+   ],
+   "rewe": [
+    1.19,
+    "2026-03-07",
+    "Kidney-Bohnen"
    ]
   },
   "knoblauch": {
@@ -398,7 +403,7 @@
    ],
    "rewe": [
     1.19,
-    "2026-09-18",
+    "2026-10-23",
     "Kokosmilch"
    ]
   },
@@ -438,6 +443,11 @@
     1.38,
     "2026-10-24",
     "Speisequark 20% Fett"
+   ],
+   "rewe": [
+    1.98,
+    "2026-08-29",
+    "Speisequark Magerstufe"
    ]
   },
   "mais": {
@@ -535,8 +545,8 @@
     "Mozzarella"
    ],
    "edeka": [
-    0.78,
-    "2026-06-02",
+    1.59,
+    "2026-02-06",
     "Mozzarella"
    ]
   },
@@ -597,10 +607,10 @@
     "2026-12-15",
     "Pesto alla Genovese"
    ],
-   "lidl": [
+   "rewe": [
     0.99,
-    "2026-09-07",
-    "Pesto alla Genovese"
+    "2026-10-23",
+    "Pesto Alla Genovese"
    ]
   },
   "raeuchertofu": {
@@ -616,11 +626,6 @@
    ]
   },
   "reibekaese": {
-   "netto": [
-    1.5,
-    "2026-09-07",
-    "Emmentaler gerieben XXL"
-   ],
    "penny": [
     1.79,
     "2026-03-09",
@@ -770,9 +775,9 @@
     "Thunfisch"
    ],
    "rewe": [
-    1.29,
+    2.59,
     "2026-12-05",
-    "Thunfisch Filets in eigenem Saft"
+    "Thunfisch Filets"
    ]
   },
   "tofu": {
