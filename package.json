@@ -1,0 +1,14 @@
+{
+  "name": "wochentopf",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "python3 -m http.server 8123",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "playwright test",
+    "test:all": "npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0"
+  }
+}

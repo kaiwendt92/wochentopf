@@ -35,6 +35,12 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt.
 
 Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen.
 
+## Tests
+
+`npm ci`, dann `npm test` für Planung, Rezepte und Angebotsdaten oder `npm run test:e2e` für die Bedienung auf Handy- und Rechnergröße (einmalig vorher `npx playwright install chromium`). GitHub führt beides bei jeder Änderung aus. Neue Angebote werden nur übernommen, wenn die Datenprüfung besteht.
+
+Ablauf und Rollen für die Arbeit mit Claude Code stehen in `CLAUDE.md` und `.claude/agents/`.
+
 ## Angebote
 
 Der Workflow liest montags, mittwochs und von Donnerstag bis Sonntag die öffentlichen Angebotsseiten von Aldi Süd, Kaufland, Penny, Norma und einer Edeka-Filiale und schreibt `angebote.json`: Name, Menge, Preis, Grundpreis, Gültigkeit. Er beachtet robots.txt, umgeht keine Sperren und übernimmt weder Bilder noch Werbetexte. Angebote aus Prospektbildern (Lidl) stehen in `angebote-hand.json` und laufen automatisch ab.

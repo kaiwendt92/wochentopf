@@ -23,6 +23,7 @@ jobs:
           EDEKA_MARKT: ${{ secrets.EDEKA_MARKT }}
       - run: node tools/preise.mjs
         continue-on-error: true
+      - run: node --test tests/unit/angebote.test.mjs
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
