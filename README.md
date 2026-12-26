@@ -33,6 +33,7 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt.
 | `konto.js`, `konfig.js` | Konto, Haushalt und Abgleich, nur mit eingetragener Verbindung aktiv |
 | `vendor/` | supabase-js, unverändert und nur bei Konfiguration geladen |
 | `supabase/` | Datenbank für Haushalte |
+| `_headers` | Schutzregeln für Cloudflare Pages |
 | `preise.json` | Echte Marktpreise, automatisch erzeugt |
 | `tools/` | Abruf und Zuordnung der Preise |
 

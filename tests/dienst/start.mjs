@@ -1,7 +1,7 @@
 // Nachgebauter Supabase-Dienst für die Oberflächentests: Anmeldung, Data API und Realtime auf einem lokalen Port.
 // Alle Daten, Rechte und Funktionen kommen aus der echten Migration in einem lokalen Postgres, nichts davon ist nachgestellt.
-import http from 'node:http';import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';import { starten } from '../db/cluster.mjs';
-const PORT = +process.env.DIENST_PORT || 8124, KEY = 'oeffentlich-test', GEHEIM = randomBytes(16);
+import http from 'node:http';import fs from 'node:fs';import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';import { starten } from '../db/cluster.mjs';
+const PORT = +process.env.DIENST_PORT || 8124, KEY = 'sb_publishable_test', GEHEIM = randomBytes(16);
 const cluster = starten(); process.env.TEST_DATABASE_URL = cluster.url;
 const db = await import('../db/db.mjs'), { lit } = db;
 let zu = false;
@@ -108,7 +108,16 @@ const test = {
   trennen: b => { stumm = !!b.stumm; for (const s of leitungen) s.destroy(); return {} }, stumm: b => { stumm = !!b.stumm; return {} }
 };
 
+/* Die App selbst unter /app/, mit den Schutzregeln aus _headers wie bei Cloudflare Pages */
+const wurzel = new URL('../../', import.meta.url), regeln = Object.fromEntries([...fs.readFileSync(new URL('_headers', wurzel), 'utf8').matchAll(/^ {2}([\w-]+): (.*)$/gm)].map(x => [x[1], x[2]]));
+const ART = { html: 'text/html', js: 'text/javascript', json: 'application/json', woff2: 'font/woff2' };
+function seite(pfad, res) {
+  const f = pfad.slice(5) || 'index.html';if (!/^[\w/.-]+$/.test(f) || f.includes('..') || !ART[f.split('.').pop()]) { res.writeHead(404);return res.end() }
+  try { const d = fs.readFileSync(new URL(f, wurzel));res.writeHead(200, { ...regeln, 'content-type': ART[f.split('.').pop()] + (f.endsWith('woff2') ? '' : ';charset=utf-8') });res.end(d) } catch { res.writeHead(404);res.end() }
+}
+
 const server = http.createServer(async (req, res) => {
+  if (req.url.startsWith('/app/')) return seite(req.url.split('?')[0], res);
   const url = new URL(req.url, 'http://x'), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': req.headers['access-control-request-headers'] || '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end() }
   let r;try {

@@ -10,6 +10,8 @@
 - **Gemeinsam:** Plan, frühere Pläne, Haken, eigene Artikel, Preise, Favoriten, Märkte, Budget und übrige Planeinstellungen.
 - **Privat:** Allergien, Abneigungen, Ernährungsform, „kein Schwein“, Kalorien- und Makroziele. Nur die Person selbst liest sie.
 - **Gemeinsame Regeln:** Eine Datenbankfunktion liefert Mitgliedern die Vereinigung ohne Namen: Allergien, Abneigungen, Ernährungsform, „kein Schwein“. Rückschlüsse auf Einzelne sind trotzdem möglich: zu zweit sofort, ab drei Personen etwa durch Vergleich vor und nach einem Beitritt, Austritt oder einer Änderung. Die App sagt das vor dem Beitritt. Ziele und Makros liefert die Funktion nicht.
+- **Eigenes Profil ohne Haushalt:** Angemeldet gelten die eigenen Allergien, Abneigungen und Ernährungsform auch ohne Haushalt, zusätzlich zur Auswahl beim Planen. Sind sie nicht abrufbar, entsteht kein neuer Plan.
+- **Content-Security-Policy:** als `_headers` für Cloudflare Pages, nicht als Meta-Tag. Im Claude-Artefakt setzt die Plattform eigene Regeln und Skripte, ein Meta-Tag könnte sie sperren.
 - **Portionen:** Im Haushalt zählt jede Portion einfach. Kalorienziele ändern nur die eigene Anzeige.
 - **Übernahme:** Beim Anlegen eines Haushalts fragt die App, ob lokale Daten übernommen werden. Beim Beitritt gilt der Stand des Haushalts. Der lokale Stand bleibt unverändert und liegt unter eigenem Schlüssel.
 - **Gleichzeitig:** Haken sind Einzelwerte, die letzte Änderung gilt. Der Plan hat eine Versionsnummer.
@@ -38,9 +40,11 @@
 
 ## Später
 
-2. Start ohne Netz, Portionen und Makros mehrerer Profile
-3. Sicherung, Export und Kontolöschung in der App
-4. Umzug zu Cloudflare Pages, Angebote in die Datenbank
+2. Datenschutzhinweis, Sicherung, Export und Kontolöschung in der App (siehe „Vor echter Nutzung“)
+3. Start ohne Netz, Portionen und Makros mehrerer Profile
+4. Angebote in die Datenbank
+
+Der Umzug zu Cloudflare Pages stand hier als letzter Punkt. Er ist jetzt Schritt 1 von „Einrichten“ und muss vor dem ersten Konto erledigt sein.
 
 ## Am echten Projekt zu prüfen
 
@@ -53,17 +57,41 @@
 
 Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) markierte waren dort nicht zu finden und können anders heißen.
 
-1. **Projekt:** Im Supabase-Dashboard ein Projekt im Free-Tarif anlegen, Region in der EU. Das Datenbankpasswort nur im Passwortmanager ablegen.
-2. **Datenbank:** Im „SQL Editor“ (?) den ganzen Inhalt von `supabase/migrations/0001_haushalte.sql` einfügen und einmal ausführen. Bei einem Fehler wird nichts übernommen.
-3. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
-4. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus.
-5. **SMTP:** Auf der SMTP-Seite unter „Authentication“ einen eigenen Mailanbieter eintragen ([Doku](https://supabase.com/docs/guides/auth/auth-smtp)). Der eingebaute Versand schickt nur an Mitglieder der eigenen Organisation und höchstens 2 Mails je Stunde. Mit eigenem SMTP sind es zunächst 30.
-6. **Mailvorlage:** Erst nach Schritt 5, weil neue Projekte im Free-Tarif Vorlagen sonst nicht ändern dürfen ([Doku](https://supabase.com/docs/guides/auth/auth-email-templates)). Unter „Authentication > Email Templates“ (?) in „Magic link or OTP“ den Link durch den Code ersetzen, etwa `Dein Code für Wochentopf: {{ .Token }}`. Dasselbe in „Confirm sign up“, das bekommen noch nicht bestätigte Adressen. Kein Link in der Mail, sonst meldet sich jemand außerhalb der App an.
-7. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“. Am besten „Create new user“ mit „Auto Confirm User“ (?) und einem langen Zufallspasswort, das niemand braucht. Dokumentiert ist nur „Send invitation“, das verschickt aber einen Link.
-8. **App verbinden:** Im Dialog „Connect“ die Project URL und den „publishable key“ (`sb_publishable_…`) kopieren und in `konfig.js` eintragen. Beide sind öffentlich. Den „secret key“ nie eintragen.
-9. **Ausprobieren:** Mit zwei Adressen anmelden, Haushalt anlegen, einladen, Haken setzen. Danach die Liste „Am echten Projekt zu prüfen“ durchgehen.
+1. **Eigene Adresse, vor dem ersten Konto:** Die App von GitHub Pages zu Cloudflare Pages umziehen. Unter `name.github.io` teilen sich alle Projekte desselben Kontos einen Browserspeicher, jede andere Seite dort könnte Anmeldung und Allergien lesen. Deshalb schaltet die App Konten auf `*.github.io` nicht ein, auch mit ausgefüllter `konfig.js` (Meldung in der Konsole).
+   - Im Cloudflare-Dashboard ein Pages-Projekt mit dem GitHub-Repository verbinden (?), Zweig `main`, kein Build-Befehl, Ausgabeordner ist das Hauptverzeichnis. Die Adresse lautet dann `projektname.pages.dev`.
+   - `_headers` liegt schon im Repo und setzt dort die Schutzregeln (Content-Security-Policy). Nach dem Umzug in den Entwicklerwerkzeugen prüfen, ob der Header ankommt.
+   - Der lokale Stand zieht nicht mit um, er bleibt unter der alten Adresse.
+2. **Projekt:** Im Supabase-Dashboard ein Projekt im Free-Tarif anlegen, Region in der EU. Das Datenbankpasswort nur im Passwortmanager ablegen.
+3. **Datenbank:** Im „SQL Editor“ (?) den ganzen Inhalt von `supabase/migrations/0001_haushalte.sql` einfügen und einmal ausführen. Bei einem Fehler wird nichts übernommen.
+4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
+5. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus.
+6. **SMTP:** Auf der SMTP-Seite unter „Authentication“ einen eigenen Mailanbieter eintragen ([Doku](https://supabase.com/docs/guides/auth/auth-smtp)). Der eingebaute Versand schickt nur an Mitglieder der eigenen Organisation und höchstens 2 Mails je Stunde. Mit eigenem SMTP sind es zunächst 30.
+7. **Mailvorlagen:** Erst nach Schritt 6, weil neue Projekte im Free-Tarif Vorlagen sonst nicht ändern dürfen ([Doku](https://supabase.com/docs/guides/auth/auth-email-templates)). Zu finden unter „Authentication > Email Templates“ (?).
+
+   | Vorlage | Was tun |
+   | --- | --- |
+   | Magic link or OTP | Link durch den Code ersetzen, etwa `Dein Code für Wochentopf: {{ .Token }}`. Das ist die normale Anmeldung. |
+   | Confirm sign up | Genauso. Geht an Adressen, die noch nicht bestätigt sind. |
+   | Invite user | Unbenutzt, solange Personen nach Schritt 8 angelegt werden. Link vorsichtshalber entfernen. |
+   | Reset password | Unbenutzt, es gibt keine Passwörter. Link entfernen, denn die Mail lässt sich mit dem öffentlichen Schlüssel für bekannte Adressen auslösen. |
+   | Change email address, Reauthentication | Die App löst beides nicht aus. Bei der Adressänderung den Link entfernen. |
+   | Sicherheitshinweise (z. B. Password changed) | Nur aktiv, wenn eingeschaltet. Aus lassen. |
+
+   In keiner Vorlage soll `{{ .ConfirmationURL }}` stehen bleiben, sonst meldet sich jemand per Link außerhalb der App an.
+8. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“. Am besten „Create new user“ mit „Auto Confirm User“ (?) und einem langen Zufallspasswort, das niemand braucht. Dokumentiert ist nur „Send invitation“, das verschickt aber einen Link.
+9. **App verbinden:** Im Dialog „Connect“ die Project URL und den „publishable key“ (`sb_publishable_…`) kopieren und in `konfig.js` eintragen. Beide sind öffentlich. Den „secret key“ nie eintragen: Die App und die Tests lehnen ihn ab. War er schon veröffentlicht, sofort in Supabase ersetzen.
+10. **Ausprobieren:** Mit zwei Adressen anmelden, Haushalt anlegen, einladen, Haken setzen. Danach die Liste „Am echten Projekt zu prüfen“ durchgehen.
 
 Zurück zur App ohne Konten: beide Werte in `konfig.js` leeren.
+
+## Vor echter Nutzung
+
+Allergien sind Gesundheitsangaben. Bevor andere Personen Konten bekommen, ist noch offen:
+
+- **Datenschutzhinweis:** Seite in der App mit Betreiber und Kontakt, gespeicherten Daten, Zweck, Supabase und Mailanbieter als Dienstleistern, Speicherort, Löschfristen und Rechten. Ob dafür Verträge zur Auftragsverarbeitung nötig sind, klärt Kai.
+- **Export und Kontolöschung:** Beides fehlt in der App. Bis dahin auf Anfrage von Hand: Daten im Dashboard ausgeben, Konto unter „Authentication > Users“ löschen. Achtung: Ist die Person allein im Haushalt, wird er dabei mit gelöscht.
+- **Fassung der Einwilligung:** Gespeichert ist nur der Zeitpunkt, nicht der Wortlaut. Ändert sich der Text, muss die Fassung mitgespeichert und neu gefragt werden. Das braucht eine Spalte in der Datenbank.
+- **Widerruf ohne Haushaltsverlust:** Das Profil lässt sich erst nach dem Austritt löschen. Wer allein ist, verliert dabei den Haushalt samt Plänen. Nötig ist ein Weg, der nur die privaten Angaben löscht. Solange Angaben fehlen, darf der Haushalt dann nicht neu planen.
 
 ## Schnittstelle der Datenbank
 

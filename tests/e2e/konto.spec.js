@@ -11,14 +11,13 @@ const ok = p => p.locator('dialog');
 /* ---- A1 ---- */
 test('A1 ohne Konfiguration: nichts Neues sichtbar, kein Abruf', async ({ page }) => {
   const abrufe = [];page.on('request', r => abrufe.push(r.url()));
-  await page.goto('/');await page.waitForLoadState('networkidle');
+  await page.route('**/konfig.js', r => r.fulfill({ contentType: 'text/javascript', body: `const KONFIG={url:'',schluessel:''};` }));await page.goto('/');await page.waitForLoadState('networkidle');
   await expect(page.locator('#kopf')).toHaveCount(0);await expect(page.locator('text=Anmelden')).toHaveCount(0);
   expect(abrufe.filter(u => /supabase|vendor|8124/.test(u))).toEqual([]);
   expect(Object.keys(await speicher(page)).filter(k => k !== 'wochentopf')).toEqual([]);
-  expect(quelle('konfig.js')).toContain("{url:'',schluessel:''}");
 });
 test('A1 mit window.claude bleibt der bisherige Speicherweg, auch wenn eine Konfiguration da ist', async ({ page }) => {
-  await page.route('**/konfig.js', r => r.fulfill({ contentType: 'text/javascript', body: `const KONFIG={url:'${DIENST}',schluessel:'oeffentlich-test'};` }));
+  await page.route('**/konfig.js', r => r.fulfill({ contentType: 'text/javascript', body: `const KONFIG={url:'${DIENST}',schluessel:'sb_publishable_test'};` }));
   await page.addInitScript(() => {
     window.ablage = {};
     window.claude = { use: async () => ({ doc: p => ({ set: async v => { window.ablage[p] = structuredClone(v) }, delete: async () => { delete window.ablage[p] } }), collection: () => ({ onSnapshot: f => setTimeout(() => f({ docs: [] })) }) }) };
@@ -49,7 +48,7 @@ test('A2 Anmeldung: falscher und abgelaufener Code, richtiger Code, Neuladen', a
 });
 test('A3 unbekannte Adresse: gleiche Anzeige, kein Konto', async ({ browser }) => {
   const mail = adresse('fremd'), p = await geraet(browser);await konto(p);await p.fill('#kmail', mail);await p.click('text=Code schicken');
-  await titel(p, 'Code eingeben');await expect(ok(p)).toContainText('freigeschaltet');await expect(p.locator('.kmeld')).toBeEmpty();
+  await titel(p, 'Code eingeben');await expect(ok(p)).toContainText('Falls ' + mail + ' freigeschaltet ist');await expect(p.locator('.kmeld')).toBeEmpty();
   await p.fill('#kotp', '123456');await p.click('#kf-code >> text=Anmelden');await expect(p.locator('.kmeld')).toContainText('stimmt nicht oder ist abgelaufen');
   expect(await sql(`select 1 from auth.users where email = '${mail}'`)).toEqual([]);
 });
@@ -248,6 +247,133 @@ test('A16 Mengen und Summen sind trotz eigener Kalorienziele gleich', async ({ b
   for (const p of [a, b]) await nav(p, 'Einkauf');expect(await a.locator('.lists').innerText()).toBe(await b.locator('.lists').innerText());
   for (const p of [a, b]) { await nav(p, 'Plan');await p.locator('[data-a=rec]').first().click() }
   expect(await a.locator('dialog table').innerText()).toBe(await b.locator('dialog table').innerText());
+});
+
+/* ---- Befunde aus QA und Security ---- */
+test('Tippen und Live-Änderungen: Haken und Warnung erscheinen, Eingabe, Cursor und Fokus bleiben', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['bolognese', 'dal']), 0);
+  for (const p of [a, b]) await nav(p, 'Einkauf');await a.locator('#ownn').pressSequentially('Kaffee');await a.keyboard.press('ArrowLeft');await a.keyboard.press('ArrowLeft');
+  const id = await haken(b).getAttribute('data-v'), bei = a.locator(`[data-a=chk][data-v=${id}]`);await haken(b).click();await expect(bei).toHaveAttribute('aria-checked', 'true', { timeout: 3000 });
+  await profil(b, { p_allergien: ['gluten'] });await expect(a.locator('main')).toContainText('Ein Gericht passt nicht mehr', { timeout: 3000 });
+  await expect(a.locator('#ownn')).toBeFocused();await expect(a.locator('#ownn')).toHaveValue('Kaffee');await a.keyboard.type('X');await expect(a.locator('#ownn')).toHaveValue('KaffXee');
+  // Ohne Fokus bleibt der Text ebenfalls stehen, und nach dem Hinzufügen ist das Feld leer
+  await a.locator('#ownn').blur();await b.locator(`[data-a=chk][data-v=${id}]`).click();await expect(bei).toHaveAttribute('aria-checked', 'false', { timeout: 3000 });await expect(a.locator('#ownn')).toHaveValue('KaffXee');
+  await a.click('text=Dazu');await expect(a.locator('.nm', { hasText: 'KaffXee' })).toBeVisible();await expect(a.locator('#ownn')).toHaveValue('');
+});
+test('ohne Haushalt gelten die eigenen Allergien weiter, auch gleich nach dem Entfernen', async ({ browser }) => {
+  const lokal = { S: {}, P: plan(['bolognese', 'dal', 'chana']), I: {}, H: {} };lokal.P.slots[0].lock = true;
+  const a = await person(browser, 'a'), b = await person(browser, 'b', { lokal, profil: { p_allergien: ['gluten'], p_ernaehrungsform: 'veggie' } }), h = await haushalt(a, b);
+  await dienst('rpc', { uid: a.uid, f: 'mitglied_entfernen', args: { p_haushalt: h, p_user: b.uid } });await b.reload();await titel(b, 'Du bist nicht mehr dabei');await zu(b);
+  await expect(b.locator('.meal', { hasText: RBY.bolognese.n })).toContainText('Passt nicht zu deinen Angaben');
+  const ids = async () => JSON.parse((await speicher(b)).wochentopf).P.slots.map(x => x.id), sicher = l => { expect(ohne(l, 'gluten')).toEqual([]);expect(l.every(i => RBY[i].veg)).toBe(true) };
+  await b.click('text=Neu mischen');await expect(b.locator('.wn')).toHaveCount(0);sicher(await ids());
+  await b.locator('[data-a=swap]').first().click();await expect(b.locator('dialog .alt').first()).toBeVisible();sicher(await b.locator('dialog .alt').evaluateAll(l => l.map(x => x.dataset.p)));await zu(b);
+  await neuerPlan(b);await expect(b.locator('.big').first()).toBeVisible();sicher(await ids());
+  // Profilangaben landen nicht im lokalen Stand
+  expect((await speicher(b)).wochentopf).not.toContain('gluten');expect(JSON.parse((await speicher(b)).wochentopf).P.s.diet).toBe('alles');
+  await b.context().route('**/rest/v1/profile*', r => r.abort());const vor = await ids();await b.click('text=Neu mischen');await expect(ok(b)).toContainText('aus deinem Profil nicht prüfen', { timeout: 15000 });await zu(b);expect(await ids()).toEqual(vor);
+  await b.reload();await b.click('text=Neu mischen');await expect(ok(b)).toContainText('aus deinem Profil nicht prüfen', { timeout: 15000 });
+});
+test('auf github.io bleiben Konten aus, mit Meldung in der Konsole', async ({ browser }) => {
+  const k = await browser.newContext(), p = await k.newPage(), log = [];p.on('console', m => log.push(m.text()));
+  await k.route('**/*', async r => { const u = new URL(r.request().url());if (u.pathname.endsWith('konfig.js')) return r.fulfill({ contentType: 'text/javascript', body: `const KONFIG={url:'${DIENST}',schluessel:'sb_publishable_test'};` });const x = await r.fetch({ url: 'http://127.0.0.1:8123' + u.pathname });return r.fulfill({ response: x }) });
+  await p.goto('http://name.github.io/');await expect(p.locator('main h1')).toBeVisible();await expect(p.locator('#kopf')).toHaveCount(0);expect(log.join()).toContain('github.io');await k.close();
+});
+test('viele kaputte Pläne blockieren „Frühere Pläne“ nicht', async ({ browser }) => {
+  const a = await person(browser, 'a', { profil: { p_allergien: ['gluten'] } }), h = await haushalt(a), s = plan(['dal']).s, unpassend = Object.values(RBY).filter(r => r.al.includes('gluten')).map(r => r.i);
+  const slots = `(select jsonb_agg(jsonb_build_object('d', '2026-12-0' || (1 + k % 7), 'id', (array[${unpassend.map(x => `'${x}'`)}])[1 + (n * 7 + k * (1 + n % 5)) % ${unpassend.length}])) from generate_series(1, 62) k)`;
+  await dienst('admin', { sql: `insert into public.dokumente (haushalt_id, pfad, inhalt) select '${h}', 'plans/p' || n, jsonb_build_object('id', 'p' || n, 'at', n, 's', '${JSON.stringify(s)}'::jsonb || jsonb_build_object('portions', 1 + n % 6), 'have', '[]'::jsonb, 'slots', ${slots}) from generate_series(1, 60) n` });
+  await setze(a, h, 'app/plan', plan(['dal']), 0);await a.reload();await expect(a.locator('[data-a=arch]')).toBeVisible();
+  const dauer = w => a.evaluate(s => { const t = performance.now();document.querySelector(s).click();return performance.now() - t }, w);
+  expect(await dauer('[data-a=arch]')).toBeLessThan(2500);await expect(a.locator('.old')).toHaveCount(10);expect(await a.locator('.old').first().locator('.mini svg').count()).toBeLessThanOrEqual(7);
+  expect(await dauer('[data-a=as][data-v=preis]')).toBeLessThan(2500);await a.click('text=Weitere anzeigen');await expect(a.locator('.old')).toHaveCount(20);
+});
+test('Abneigung „constructor“ sperrt die Planung nicht', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b', { profil: { p_abneigungen: ['constructor', 'gibtsnicht'] } }), h = await haushalt(a, b);
+  await nav(a, 'Start');await a.click('[data-a=next]');await expect(a.locator('main')).toContainText('Mag jemand nicht: nichts angegeben');await expect(a.locator('#fit')).toContainText('72 von 72');
+  for (let i = 0; i < 2; i++) await a.click('[data-a=next]');await a.click('[data-a=make]');await expect.poll(() => dok(h, 'app/plan')).toBeTruthy();
+});
+test('entfernt bei offener, unberührter App: nach etwa einer Minute ist der Plan weg', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['dal']), 0);await expect(b.locator('.meal')).toHaveCount(1);
+  await b.clock.install();await b.reload();await expect(b.locator('.meal')).toHaveCount(1);await b.clock.runFor(4000);await verbunden(b);
+  // Gezählt wird nur die kleine Minutenabfrage: Die vorgestellte Uhr lässt nebenbei auch Verbindungen ablaufen
+  const abfragen = [];b.on('request', r => { if (r.url().includes('select=haushalt_id&user_id=')) abfragen.push(r.url()) });await b.clock.runFor(61000);await b.waitForTimeout(300);expect(abfragen.length).toBeLessThanOrEqual(2);expect(abfragen.length).toBeGreaterThan(0);
+  await dienst('rpc', { uid: a.uid, f: 'mitglied_entfernen', args: { p_haushalt: h, p_user: b.uid } });await b.clock.runFor(61000);await titel(b, 'Du bist nicht mehr dabei');await expect(b.locator('.meal')).toHaveCount(0);
+});
+test('nach dem Abmelden bleibt nichts für die nächste Person: weder Adresse noch Angaben', async ({ browser }) => {
+  const lokal = { S: { allergies: ['nuss'], dislikes: ['lauch'], diet: 'vegan', noPork: true, markets: ['lidl'] }, P: null, I: {}, H: {} }, a = await person(browser, 'a', { lokal });
+  await konto(a);await a.click('text=Abmelden');await expect(ok(a)).toBeHidden();await konto(a);await expect(a.locator('#kmail')).toHaveValue('');await zu(a);
+  const mail = adresse('b');await dienst('person', { email: mail });await anmelden(a, mail);await a.click('text=Profil ausfüllen');const an = a.locator('dialog [aria-pressed=true]');
+  await expect(an).toHaveText(['Ich esse alles', 'Ohne Ziele']);await a.click('text=Angaben von diesem Gerät übernehmen');await expect(an).toHaveText(['Schalenfrüchte', 'Vegan', 'Kein Schwein', 'Lauch', 'Ohne Ziele']);
+});
+test('Schutzregeln aus _headers: Anmeldung, Haushalt und Live-Abgleich laufen ohne Verstoß', async ({ browser }) => {
+  // Der Dienst liefert die App hier selbst aus, mit den Regeln als echtem Header
+  expect(quelle('_headers')).toContain('connect-src \'self\' https://*.supabase.co wss://*.supabase.co;');
+  const a = await person(browser, 'a'), h = await haushalt(a), mail = adresse('csp'), { id } = await dienst('person', { email: mail });await dienst('profil', { uid: id, args: {} });
+  const { code } = await dienst('rpc', { uid: a.uid, f: 'einladung_erstellen', args: { p_haushalt: h } });await dienst('rpc', { uid: id, f: 'haushalt_beitreten', args: { p_code: code, p_anzeigename: 'Ben', p_einwilligung: true } });
+  const b = await geraet(browser), verstoss = [];b.on('console', m => { if (/Content Security Policy/i.test(m.text())) verstoss.push(m.text()) });const r = await b.goto(DIENST + '/app/');expect(r.headers()['content-security-policy']).toContain("default-src 'none'");
+  await anmelden(b, mail);await zu(b);await verbunden(b);await setze(a, h, 'app/plan', plan(['dal']), 0);await expect(b.locator('.meal')).toHaveCount(1, { timeout: 3000 });
+  await nav(b, 'Angebote');await expect(b.locator('#or')).not.toContainText('nicht geladen');await konto(b);await b.click('text=Profil ändern');await b.click('text=Zurück');expect(verstoss).toEqual([]);
+});
+test('Codeanforderung: Versandfehler sieht aus wie Erfolg, nur fehlende Verbindung wird gemeldet', async ({ browser }) => {
+  const p = await geraet(browser);
+  for (const [status, error_code] of [[500, 'unexpected_failure'], [429, 'over_email_send_rate_limit'], [400, 'email_address_not_authorized']]) {
+    await p.route('**/auth/v1/otp*', r => r.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*' }, json: { code: status, error_code, msg: 'Error sending magic link email' } }));
+    await konto(p);await p.fill('#kmail', 'x@example.org');await p.click('text=Code schicken');await titel(p, 'Code eingeben');await expect(ok(p)).toContainText('Falls x@example.org freigeschaltet ist');await expect(p.locator('.kmeld')).toBeEmpty();await p.unroute('**/auth/v1/otp*');await p.click('text=Andere Adresse');await zu(p);
+  }
+  await p.route('**/auth/v1/otp*', r => r.abort());await konto(p);await p.fill('#kmail', 'x@example.org');await p.click('text=Code schicken');await expect(p.locator('.kmeld')).toContainText('keine Verbindung');
+});
+test('Code schicken: Warten ist sichtbar, nach Esc geht der Dialog nicht wieder auf', async ({ browser }) => {
+  const p = await geraet(browser);let n = 0;await p.route('**/auth/v1/otp*', async r => { n++;await new Promise(w => setTimeout(w, 800));await r.continue().catch(() => {}) });
+  await konto(p);await p.fill('#kmail', 'x@example.org');await p.click('text=Code schicken');const knopf = p.locator('#kf-mail .go');await expect(knopf).toHaveText('Wird geschickt …');await expect(knopf).toHaveAttribute('aria-disabled', 'true');
+  await knopf.click({ force: true });await p.keyboard.press('Escape');await expect(ok(p)).toBeHidden();await p.waitForTimeout(1300);await expect(ok(p)).toBeHidden();expect(n).toBe(1);
+  await konto(p);await titel(p, 'Anmelden');
+});
+test('eingelöster Einladungscode verschwindet bei offenem Dialog', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b');await haushalt(a);await konto(a);await a.click('text=Einladungscode erzeugen');const code = await a.locator('#kcode').textContent();
+  await dienst('rpc', { uid: b.uid, f: 'haushalt_beitreten', args: { p_code: code, p_anzeigename: 'Ben', p_einwilligung: true } });
+  await expect(a.locator('.kl').first()).toContainText('Ben');await expect(a.locator('#kcode')).toHaveCount(0);await expect(a.locator('[data-a=k-widerruf]')).toHaveCount(0);
+});
+test('Abbrechen schließt die Anmeldung, „Start“ führt im Haushalt nie auf die ausgeblendete Profilseite', async ({ browser }) => {
+  const p = await geraet(browser);await konto(p);await p.click('text=Abbrechen');await p.waitForTimeout(300);await expect(ok(p)).toBeHidden();
+  const a = await person(browser, 'a'), h = await haushalt(a);await setze(a, h, 'app/plan', plan(['dal']), 0);await expect(a.locator('.meal')).toHaveCount(1);for (let i = 0; i < 2; i++) await nav(a, 'Start');await expect(a.locator('#budget')).toBeVisible();
+});
+test('lange Wörter brechen um', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a), lang = 'W'.repeat(60);await dienst('admin', { sql: `update public.haushalte set name = '${lang}' where id = '${h}'` });
+  await setze(a, h, 'app/plan', plan(['dal']), 0);await setze(a, h, 'items/own-a', { k: 'own', id: 'a', v: { n: lang, on: false } });await a.reload();await nav(a, 'Einkauf');const zeile = a.locator('.it', { hasText: lang });await expect(zeile).toBeVisible();
+  expect(await zeile.evaluate(e => [...e.children].every(c => c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().right <= e.getBoundingClientRect().right + 1))).toBe(true);
+  const dialog = () => a.locator('dialog').evaluate(e => e.scrollWidth - e.clientWidth);
+  await konto(a);expect(await dialog()).toBeLessThanOrEqual(0);await a.click('text=Haushalt verlassen');expect(await dialog()).toBeLessThanOrEqual(0);
+});
+test('Pflichtprofil: Hinweis steht oben im Blick', async ({ browser }) => {
+  const a = await person(browser, 'a', { profil: null });await konto(a);await a.click('text=Mit Code beitreten');const m = a.locator('.khin');await expect(m).toContainText('Fülle zuerst dein Profil aus');await expect(m).toBeInViewport();
+});
+test('falscher Code bleibt stehen, ist markiert und hat den Fokus; Fokus nach Widerrufen', async ({ browser }) => {
+  const mail = adresse('f');await dienst('person', { email: mail });const p = await geraet(browser);await konto(p);await p.fill('#kmail', mail);await p.click('text=Code schicken');await p.fill('#kotp', '4711');await p.click('#kf-code >> text=Anmelden');
+  const f = p.locator('#kotp');await expect(f).toHaveAttribute('aria-invalid', 'true');await expect(f).toHaveValue('4711');await expect(f).toBeFocused();
+  const a = await person(browser, 'a');await haushalt(a);await konto(a);await a.click('text=Einladungscode erzeugen');await a.locator('[data-a=k-widerruf]').click();await expect(a.locator('[data-a=k-code]')).toBeFocused();
+});
+test('zu strenge gemeinsame Angaben: verständlicher Text und ein Ausweg', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['bolognese', 'dal']), 0);await expect(a.locator('.meal')).toHaveCount(2);
+  await profil(b, { p_allergien: Object.keys(ALLERG), p_abneigungen: ['zwiebel', 'knoblauch', 'tomatendose', 'kartoffeln', 'reis', 'oel', 'olivenoel', 'salzpfeffer'] });
+  await a.click('[data-a=ersetz]');await expect(ok(a)).toContainText('zusammen zu streng');await a.click('[data-a=unpassend]');await expect(ok(a)).toBeHidden();await expect(a.locator('.wn')).toHaveCount(0);await expect.poll(async () => (await gerichte(h))[0]).toBe(null);
+  await nav(a, 'Start');await expect(a.locator('#fit')).toContainText('passt kein Rezept');await expect(a.locator('#fit')).not.toContainText('Lockere einen Filter');
+});
+test('Hinweis bleibt, solange die Regeln geprüft werden, auch über einem offenen Dialog', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a);await setze(a, h, 'app/plan', plan(['bolognese', 'dal']), 0);await a.locator('[data-a=swap]').first().click();await expect(a.locator('dialog .alt').first()).toBeVisible();
+  await a.context().route('**/rpc/haushalt_regeln', async r => { await new Promise(w => setTimeout(w, 5000));await r.continue() });await a.locator('dialog .alt').first().click();
+  await a.waitForTimeout(4300);await expect(a.locator('dialog #toast')).toContainText('werden geprüft');await expect(ok(a)).toBeHidden({ timeout: 5000 });await expect(a.locator('#toast')).toBeEmpty();
+});
+test('Offline-Hinweis bleibt beim Scrollen sichtbar', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a);await setze(a, h, 'app/plan', plan(['bolognese', 'dal', 'gulasch', 'chana']), 0);await nav(a, 'Einkauf');await trennen(a);await haken(a).click();
+  await expect(a.locator('#kopf')).toContainText('wartet');await a.evaluate(() => scrollTo(0, document.body.scrollHeight));await expect(a.locator('#kopf span')).toBeInViewport();
+});
+test('„Meine Fassung nehmen“ prüft neue Allergien', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['bolognese', 'dal', 'chana']), 0);await expect(a.locator('.meal')).toHaveCount(3);await expect(b.locator('.meal')).toHaveCount(3);
+  await trennen(a);await a.locator('[data-a=drop]').nth(2).click();await b.locator('[data-a=drop]').nth(0).click();await expect.poll(async () => (await dok(h, 'app/plan')).version).toBe(2);
+  await verbinden(a);await a.evaluate(() => dispatchEvent(new Event('online')));await expect(a.locator('main')).toContainText('gleichzeitig geändert', { timeout: 20000 });
+  await dienst('stumm', { stumm: true });try { await profil(b, { p_allergien: ['gluten'] });await a.click('text=Meine Fassung nehmen');await expect.poll(async () => (await dok(h, 'app/plan')).version).toBe(3) } finally { await dienst('stumm', { stumm: false }) }
+  const ids = await gerichte(h);expect(ids[0]).toBeTruthy();expect(ids[1]).toBe('dal');expect(ids[2]).toBe(null);expect(ohne(ids, 'gluten')).toEqual([]);
 });
 
 /* ---- Verschiedenes ---- */

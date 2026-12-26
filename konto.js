@@ -21,13 +21,20 @@ function sauber(pfad,v){
   return v.k==='chk'&&typeof v.v==='string'&&/^[\w-]{1,40}$/.test(v.v)?{k:'chk',id:v.id,v:v.v}:v.k==='fav'?{k:'fav',id:v.id,v:1}:null}
  if(typeof v.id!=='string'||!/^[\w-]{1,40}$/.test(v.id)||art==='plans'&&v.id!==id||!Array.isArray(v.slots)||!obj(v.s))return null;
  const p={id:v.id,at:Math.round(zahl(v.at,0,1e15,0)),s:einst(v.s),have:Array.isArray(v.have)?v.have.filter(x=>hat(ING,x)):[],
-  slots:v.slots.filter(x=>obj(x)&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&(x.id==null||hat(RBY,x.id))).slice(0,62).map(x=>({d:x.d,id:x.id??null,...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{})}))};
+  slots:v.slots.filter(x=>obj(x)&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&(x.id==null||hat(RBY,x.id))).slice(0,14).map(x=>({d:x.d,id:x.id??null,...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{})}))};
  if(Number.isFinite(v.c)&&Math.abs(v.c)<1e6)p.c=cent(v.c);return p}
 /* Kennt diese App-Version eine Allergie nicht, kann sie auch nicht richtig planen */
 const regelnOk=r=>!!r&&Array.isArray(r.allergies)&&r.allergies.every(a=>Object.hasOwn(ALLERG,a))&&Array.isArray(r.dislikes)&&['alles','fisch','veggie','vegan'].includes(r.diet)&&typeof r.noPork==='boolean';
 
+/* Öffentlich sind sb_publishable_… und der ältere JWT mit der Rolle anon. Alles andere, etwa sb_secret_… oder service_role, wird abgelehnt. */
+function schluesselOeffentlich(k){if(/^sb_publishable_[\w-]+$/.test(k))return true;try{return JSON.parse(atob(String(k).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{return false}}
+
 const KONTO=(()=>{
-const cfg=typeof KONFIG==='object'&&KONFIG||{},an=!!(cfg.url&&cfg.schluessel)&&!window.claude?.use;
+const cfg=typeof KONFIG==='object'&&KONFIG||{},wirt=typeof location==='object'?location.hostname:'';
+let an=!!(cfg.url&&cfg.schluessel)&&!window.claude?.use;const aus=t=>{an=false;console.error('Konten sind aus: '+t)};
+// Alle Projekte unter name.github.io teilen sich einen Speicher, dort könnten andere Seiten Anmeldung und Allergien lesen
+if(an&&/(^|\.)github\.io\.?$/i.test(wirt))aus('Auf github.io teilen sich alle Seiten einen Speicher. Die App braucht eine eigene Adresse, siehe docs/konten-haushalte.md.');
+if(an&&!schluesselOeffentlich(cfg.schluessel))aus('In konfig.js gehört nur der öffentliche Schlüssel (sb_publishable_…). Ein geheimer Schlüssel, der veröffentlicht war, muss in Supabase sofort ersetzt werden.');
 if(!an)return {an};
 const LIB='vendor/supabase-js-2.120.1.js',M='wochentopf-konto',C='wochentopf-haushalt:',O='wochentopf-offen:',AUTH='wochentopf-anmeldung';
 const lies=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},schreib=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},
@@ -37,7 +44,7 @@ const TEXT={netz:'Gerade keine Verbindung. Versuch es gleich noch einmal.',zugri
  angaben_ungueltig:'Eine Angabe passt nicht. Prüfe sie bitte noch einmal.',inhalt_ungueltig:'Der Eintrag ist ungültig.',profil_fehlt:'Fülle zuerst dein Profil aus.',name_ungueltig:'Der Name fehlt oder ist zu lang.',bereits_im_haushalt:'Du bist schon in einem Haushalt.',haushalt_voll:'Dieser Haushalt ist mit 10 Personen voll.',
  letztes_mitglied:'Inzwischen bist du allein im Haushalt.',mitglied_unbekannt:'Diese Person ist nicht mehr im Haushalt.',einladung_unbekannt:'Diese Einladung gilt nicht mehr.',zu_viele_einladungen:'Mehr Einladungen gehen gerade nicht: höchstens 5 offene zugleich und 20 je Stunde.',
  zu_viele_dokumente:'Der Speicher eures Haushalts ist voll. Lösche zuerst frühere Pläne oder eigene Artikel.',zu_gross:'Der Eintrag ist zu lang.',mail:'Das sieht nicht nach einer E-Mail-Adresse aus.',viel:'Gerade gab es zu viele Versuche. Warte ein paar Minuten.',unbekannt:'Das hat nicht geklappt. Versuch es später noch einmal.'};
-let app,sb=null,u=null,profil=null,hh=null,sitz=false,stoerung=false,einladungen=[];
+let app,sb=null,u=null,profil=null,profilDa=false,hh=null,sitz=false,stoerung=false,einladungen=[];
 /* hh: {id,name,mitglieder,ich,regeln,docs:Map pfad→{v,n},offen:Map pfad→{v,n,basis,g},konflikt,geladen,subs,kanal,zu} */
 
 /* ---- Verbindung ---- */
@@ -55,22 +62,22 @@ function lade(){return lib??=new Promise((ok,nein)=>{const s=document.createElem
 async function sitzung(){await lade();const {data,error}=await sb.auth.getSession();if(data?.session)return angemeldet(data.session);
  if(error){stoerung=true;leiste();return}
  if(u)abgemeldet(false)}
-async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen()}u={id:s.user.id,email:s.user.email||''};sitz=true;merkeKonto();await laden()}
+async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen();profil=null;profilDa=false}u={id:s.user.id,email:s.user.email||''};sitz=true;merkeKonto();await laden()}
 const merkeKonto=()=>schreib(M,{id:u.id,email:u.email,hid:hh?.id||null});
 function putzen(){for(const p of [C,O,M])schluessel(p).forEach(entf)}
 /* Abmelden nimmt alles vom Gerät, was zu Konto und Haushalt gehört. Der alte lokale Stand bleibt. */
-function abgemeldet(selbst){const n=hh?hh.offen.size:0;if(hh)raus();putzen();u=profil=null;sitz=false;einladungen=[];code=null;if(!selbst)schluessel(AUTH).forEach(entf);leiste();
- if(!selbst)hinweis('Du bist abgemeldet',`Die Daten deines Haushalts sind nicht mehr auf diesem Gerät.${n?` ${n===1?'Eine Änderung war':n+' Änderungen waren'} noch nicht gesendet und ${n===1?'ist':'sind'} verloren.`:''} Melde dich neu an, um weiterzumachen.`)}
+function abgemeldet(selbst){const n=hh?hh.offen.size:0;if(hh)raus();putzen();u=profil=f=null;profilDa=false;mail='';sitz=false;einladungen=[];code=null;if(!selbst)schluessel(AUTH).forEach(entf);leiste();
+ if(!selbst)hinweis('Du bist abgemeldet',`Die Daten deines Haushalts sind nicht mehr auf diesem Gerät.${n?` ${n===1?'Eine Änderung war':n+' Änderungen waren'} noch nicht gesendet und ${n===1?'ist':'sind'} verloren.`:''} Melde dich neu an, um weiterzumachen. Bis dahin gelten die Allergien aus deinem Profil nicht, prüfe deine Angaben beim Planen.`);else app.refresh()}
 
 /* ---- Haushalt öffnen und schließen ---- */
 function oeffne(id){const c=lies(C+u.id+':'+id),h={id,name:c?.name||'',mitglieder:c?.mitglieder||[],regeln:c?.regeln||null,docs:new Map(Object.entries(c?.docs||{})),offen:new Map,konflikt:c?.konflikt||null,geladen:!!c?.docs,subs:{},zu:false};
- if(c?.profil)profil=c.profil;h.ich=h.mitglieder.find(x=>x.user_id===u.id);
+ if(c?.profil){profil=c.profil;profilDa=true}h.ich=h.mitglieder.find(x=>x.user_id===u.id);
  // Ausstehendes liegt je Pfad unter eigenem Schlüssel, damit sich zwei offene Fenster nichts überschreiben
  h.pre=O+u.id+':'+id+':';for(const k of schluessel(O)){const e=k.startsWith(h.pre)&&lies(k);if(e)h.offen.set(k.slice(h.pre.length),{...e,fest:true});else entf(k)}
  return h}
 function betreten(id){hh=oeffne(id);const h=hh;merkeKonto();
  app.haus({db:{doc:p=>({set:async v=>setze(h,p,v),delete:async()=>setze(h,p,null)}),collection:c=>({onSnapshot(fn){h.subs[c]=fn;if(h.geladen)melde(h,[c])}})},
-  regeln:()=>({allergies:[...(h.regeln?.allergies||[])],dislikes:[...(h.regeln?.dislikes||[])],diet:h.regeln?.diet||'alles',noPork:!!h.regeln?.noPork}),bekannt:()=>regelnOk(h.regeln),
+  regeln:()=>({allergies:[...(h.regeln?.allergies||[])],dislikes:(h.regeln?.dislikes||[]).filter(x=>Object.hasOwn(ING,x)),diet:h.regeln?.diet||'alles',noPork:!!h.regeln?.noPork}),bekannt:()=>regelnOk(h.regeln),
   ziele:()=>{const z=profil?.ziele;return z&&z.on&&z.kcal>=1200?z:null},konflikt:()=>h.konflikt,konfliktWeg(){h.konflikt=null;sichern(h)},stoerung:()=>stoerung},!!seite);leiste()}
 function raus(){const h=hh;if(!h)return;h.zu=true;clearTimeout(h.mt);clearTimeout(h.et);if(h.kanal)sb?.removeChannel(h.kanal);hh=null;entf(C+u.id+':'+h.id);schluessel(h.pre).forEach(entf);merkeKonto();einladungen=[];app.haus(null,!!seite);leiste()}
 const sichern=h=>{if(!h.zu&&h.geladen)schreib(C+u.id+':'+h.id,{name:h.name,mitglieder:h.mitglieder,regeln:h.regeln,konflikt:h.konflikt,profil,docs:Object.fromEntries(h.docs)})};
@@ -88,14 +95,22 @@ async function einmalLaden(){if(!sb||!sitz)return;zuletzt=Date.now();try{
   stoerung=false}catch(e){stoerung=true;if(!(e instanceof Fehler))console.error(e);if(hh&&!hh.geladen)app.refresh()}
  leiste();neuZeigen();senden()}
 async function pruefen(){const wer=u?.id,[m,p]=await Promise.all([hole(sb.from('mitglieder').select('user_id,haushalt_id,anzeigename,rolle,beigetreten_am').order('beigetreten_am')),hole(sb.from('profile').select('*'))]);
- if(!u||u.id!==wer)return;const zielAlt=kanon(profil?.ziele);profil=p.data[0]||null;const ich=m.data.find(x=>x.user_id===u.id);
+ if(!u||u.id!==wer)return;const alt=kanon([profilDa,profil]);profil=p.data[0]||null;profilDa=true;const ich=m.data.find(x=>x.user_id===u.id);
  if(hh&&hh.id!==ich?.haushalt_id){const n=hh.name;raus();if(!ich)hinweis('Du bist nicht mehr dabei',`Du gehörst nicht mehr zum Haushalt „${n}“. Seine Daten sind von diesem Gerät entfernt. Dein früherer Stand auf diesem Gerät ist wieder da.`)}
  if(ich&&!hh)betreten(ich.haushalt_id);
- if(hh){hh.mitglieder=m.data;hh.ich=ich;merke(hh);if(kanon(profil?.ziele)!==zielAlt)app.refresh()}}
+ if(hh){hh.mitglieder=m.data;hh.ich=ich;merke(hh)}if(kanon([profilDa,profil])!==alt)app.refresh()}
+/* Eigene Angaben ohne Haushalt, in der Form der gemeinsamen Regeln */
+const eigeneRegeln=()=>({allergies:profil?.allergien||[],dislikes:(profil?.abneigungen||[]).filter(x=>Object.hasOwn(ING,x)),diet:profil?.ernaehrungsform||'alles',noPork:!!profil?.kein_schwein});
+const eigen=()=>!u||hh||profilDa&&!profil?null:{regeln:eigeneRegeln(),bekannt:()=>profilDa&&regelnOk(eigeneRegeln()),fehlt:()=>profilDa||stoerung};
+/* Sparsam: nur die eigene Mitgliedschaft, eine kleine Abfrage je Minute bei sichtbarer App */
+async function nochDabei(){const h=hh;if(!h||!sitz)return;try{const r=await hole(sb.from('mitglieder').select('haushalt_id').eq('user_id',u.id));if(!h.zu&&r.data[0]?.haushalt_id!==h.id)laden()}catch{}}
 async function regelnLaden(h){const r=await rpc('haushalt_regeln',{p_haushalt:h.id});if(h.zu)return;if(!h.regeln||!(r.version<h.regeln.version)){const neu=kanon(r)!==kanon(h.regeln);h.regeln=r;if(neu){merke(h);app.regelnNeu()}}return h.regeln}
 /* Vor jedem neuen Plan. Ergebnis: '' = in Ordnung, sonst der Grund, warum kein Plan entstehen darf */
-async function regelnFrisch(){const h=hh;if(!h)return 'netz';if(!sb||!sitz)return 'netz';
- try{const r=await Promise.race([regelnLaden(h),new Promise((_,n)=>setTimeout(()=>n(new Fehler('netz')),8000))]);return h.zu?'weg':regelnOk(r)?'':'version'}
+async function regelnFrisch(){const h=hh;
+ const frist=new Promise((_,n)=>setTimeout(()=>n(new Fehler('netz')),8000));
+ if(!sb||!sitz){try{await Promise.race([sitzung(),frist])}catch{}if(!u||h&&h.zu)return 'weg';if(!sitz)return 'netz'}
+ if(!h)try{await Promise.race([pruefen(),frist]);return hh?'weg':!profil||regelnOk(eigeneRegeln())?'':'version'}catch{return 'netz'}
+ try{const r=await Promise.race([regelnLaden(h),frist]);return h.zu?'weg':regelnOk(r)?'':'version'}
  catch(e){if(e.code!=='netz')laden();return e.code==='nicht_mitglied'?'weg':'netz'}}
 async function dokumente(h){const neu=new Map;h.seit=new Set;let n=0,alle=0;
  do{const r=await hole(sb.from('dokumente').select('pfad,inhalt,version',{count:'exact'}).eq('haushalt_id',h.id).order('pfad').range(n,n+999));if(h.zu)return;alle=r.count??0;for(const x of r.data)neu.set(x.pfad,{v:x.inhalt,n:x.version});if(!r.data.length)break;n+=r.data.length}while(n<alle);
@@ -115,7 +130,7 @@ function kanal(h){let vorbei=false,los,mal=0;h.wartet=new Promise(r=>los=r);setT
   const c=h.docs.get(x.new.pfad);if(c&&!c.v&&x.new.inhalt&&x.new.version<=c.n)return laden();
   if(nimm(h,x.new.pfad,x.new.inhalt??null,x.new.version)&&!h.offen.has(x.new.pfad))meldeBald(h,x.new.pfad)},w={schema:'public',table:'dokumente',filter:'haushalt_id=eq.'+h.id};
  h.kanal=sb.channel('haushalt-'+h.id).on('postgres_changes',{...w,event:'INSERT'},doc).on('postgres_changes',{...w,event:'UPDATE'},doc)
-  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'haushalte',filter:'id=eq.'+h.id},()=>{if(!h.zu)pruefen().then(()=>h.zu||regelnLaden(h)).then(neuZeigen).catch(()=>laden())})
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'haushalte',filter:'id=eq.'+h.id},()=>{if(!h.zu)pruefen().then(()=>h.zu||regelnLaden(h)).then(()=>seite==='start'&&einladungenLaden()).then(neuZeigen).catch(()=>laden())})
   .on('system',{},x=>{if(h.zu||x?.extension!=='postgres_changes'||x.status!=='ok')return;h.live=true;if(vorbei)laden();else{vorbei=true;los()}})
   .subscribe(s=>{if(h.zu)return;if(s==='SUBSCRIBED'){if(mal++)laden()}else h.live=false})}
 
@@ -156,20 +171,22 @@ function uebernimm(){const h=hh,d=lokales();if(!h||!d)return 0;const da=p=>h.doc
 let kopf;
 function leiste(){if(!kopf)return;const n=hh?.offen.size||0,unfest=hh&&[...hh.offen.values()].some(e=>!e.fest);
  const t=n&&(stoerung||!sitz)?`${n===1?'Eine Änderung wartet':n+' Änderungen warten'} auf Verbindung.${unfest?' Lass die Seite offen, dein Browser kann nichts zwischenspeichern.':''}`:hh&&stoerung?'Keine Verbindung. Der Stand kann veraltet sein.':'';
- const s=kopf.firstChild,b=kopf.lastChild,l=hh?hh.name||'Haushalt':u?'Konto':'Anmelden';if(s.textContent!==t)s.textContent=t;if(b.textContent!==l){b.textContent=l;b.setAttribute('aria-label',hh?`Haushalt ${l}, Konto öffnen`:l)}}
+ const s=kopf.firstChild,b=kopf.lastChild;kopf.classList.toggle('stau',!!t);const l=hh?hh.name||'Haushalt':u?'Konto':'Anmelden';if(s.textContent!==t)s.textContent=t;if(b.textContent!==l){b.textContent=l;b.setAttribute('aria-label',hh?`Haushalt ${l}, Konto öffnen`:l)}}
 
 /* ---- Dialog ---- */
-let seite=null,meld='',mail='',f=null,danach='start',code=null,wen=null,notiz=null,tut=false;
-const {hinweis,geh,zeig,neuZeigen}={hinweis(t,x){notiz=[t,x];geh('hinweis')},geh(s){seite=s;meld='';zeig(true)},
+let seite=null,meld='',falsch='',abbruch=false,mail='',otp='',f=null,danach='start',code=null,wen=null,notiz=null,tut=false;
+const {hinweis,geh,zeig,neuZeigen}={hinweis(t,x){notiz=[t,x];geh('hinweis')},geh(s){seite=s;meld='';falsch='';zeig(true)},
  zeig(anfang){const d=app.dlg,a=document.activeElement,drin=!anfang&&d.contains(a),sel=!drin?'':a.id?'#'+CSS.escape(a.id):a.dataset.a?`[data-a="${a.dataset.a}"]`+(a.dataset.v!=null?`[data-v="${CSS.escape(a.dataset.v)}"]`:''):'',y=d.scrollTop,py=d.querySelector('.pick')?.scrollTop;
   app.show(`<div class="rb konto">${SEITEN[seite]()}</div>`);d.setAttribute('aria-labelledby','ktitel');
-  if(anfang)d.querySelector('#ktitel').focus();else{d.scrollTop=y;if(py)d.querySelector('.pick').scrollTop=py;if(sel)d.querySelector(sel)?.focus({preventScroll:true})}},
+  if(anfang)d.querySelector('#ktitel').focus();else{d.scrollTop=y;if(py)d.querySelector('.pick').scrollTop=py;if(sel)(d.querySelector(sel)||d.querySelector('#ktitel')).focus({preventScroll:true})}},
  /* Neuer Stand vom Server: nur Seiten ohne Eingabe neu zeichnen */
  neuZeigen(){if(seite==='start'&&!tut&&u)zeig()}};
-const titel=t=>`<h2 id="ktitel" tabindex="-1">${t}</h2>`,meldung=()=>`<p class="kmeld" role="alert">${app.esc(meld)}</p>`;
+/* Aus laufenden Aktionen heraus: Wer den Dialog inzwischen geschlossen hat, bekommt ihn nicht wieder aufgedrängt */
+const weiter=s=>{if(!abbruch)geh(s)};
+const titel=t=>`<h2 id="ktitel" tabindex="-1">${t}</h2>`,meldung=()=>`<p class="kmeld" id="kmeld" role="alert">${app.esc(meld)}</p>`;
 const zu=(l='Schließen')=>app.btn('sec','close',l),zurueck=(v='start',l='Zurück')=>app.btn('sec','k-geh',l,`data-v="${v}"`);
 const datum=s=>new Date(s).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
-const feld=(id,l,x)=>`<label class="fld" for="${id}">${l}<span><input id="${id}" ${x}></span></label>`;
+const feld=(id,l,x)=>`<label class="fld" for="${id}">${l}<span><input id="${id}" ${x}${falsch===id?' aria-invalid="true" aria-describedby="kmeld"':''}></span></label>`;
 const REGELTEXT='<p>Allergien, Abneigungen, Ernährungsform und „kein Schwein“ gelten beim Planen für alle. Die anderen sehen sie als gemeinsame Regeln ohne Namen.</p><p><b>Trotzdem lässt sich erschließen, was von dir kommt:</b> zu zweit direkt, und auch zu dritt oder mehr, etwa wenn jemand dazukommt, austritt oder Angaben ändert und die Regeln danach anders aussehen. Deine Kalorien- und Makroziele sieht im Haushalt niemand.</p>';
 function profilKurz(){if(!profil)return 'Noch nicht ausgefüllt.';const a=profil.allergien.map(x=>Object.hasOwn(ALLERG,x)?ALLERG[x]:x),d=profil.abneigungen.length;return app.esc(`${a.length?'Allergien: '+a.join(', '):'Keine Allergien'}. ${app.DIET[profil.ernaehrungsform]||''}${profil.kein_schwein?', kein Schwein':''}.${d?` ${d===1?'Eine Zutat':d+' Zutaten'} magst du nicht.`:''}${profil.ziele?.on?` Ziel: ${Number(profil.ziele.kcal).toLocaleString('de-DE')} kcal am Tag.`:''}`)}
 function haushaltTeil(){const {esc,btn}=app;if(!hh)return `<section class="ks"><h3>Haushalt</h3><p>Plant zusammen: Alle im Haushalt sehen denselben Plan und dieselbe Einkaufsliste.</p><div class="row">${btn('go','k-anlegen','Haushalt anlegen')}${btn('sec','k-beitreten','Mit Code beitreten')}</div></section>`;
@@ -183,14 +200,14 @@ function haushaltTeil(){const {esc,btn}=app;if(!hh)return `<section class="ks"><
 const SEITEN={
  hinweis:()=>`${titel(app.esc(notiz[0]))}<p>${app.esc(notiz[1])}</p><div class="row">${zu('In Ordnung')}</div>`,
  mail:()=>`${titel('Anmelden')}<p>Mit einem Konto plant ihr zu Hause gemeinsam. Du brauchst kein Passwort, wir schicken dir einen Code per E-Mail.</p><form id="kf-mail" class="kf" novalidate>${feld('kmail','E-Mail-Adresse',`type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value="${app.esc(mail)}"`)}${meldung()}<div class="row"><button class="go">Code schicken</button>${zu('Abbrechen')}</div></form><p class="dim">Konten gibt es nur auf Einladung. Ohne Konto funktioniert die App wie bisher.</p>`,
- code:()=>`${titel('Code eingeben')}<p>Ist ${app.esc(mail)} freigeschaltet, kommt gleich eine E-Mail mit einem Code. Schau auch im Spam-Ordner nach.</p><form id="kf-code" class="kf" novalidate>${feld('kotp','Code aus der E-Mail','inputmode="numeric" autocomplete="one-time-code" maxlength="20" spellcheck="false"')}${meldung()}<div class="row"><button class="go">Anmelden</button>${zurueck('mail','Andere Adresse')}</div></form><p class="dim">Nichts angekommen? Einen neuen Code kannst du nach einer Minute anfordern. Kommt auch dann nichts, versuch es in einer Stunde wieder oder frag die Person, die dich eingeladen hat.</p><div class="row">${app.btn('lnk','k-nochmal','Neuen Code schicken')}</div>`,
+ code:()=>`${titel('Code eingeben')}<p>Falls ${app.esc(mail)} freigeschaltet ist, kommt gleich eine E-Mail mit einem Code. Schau auch im Spam-Ordner nach.</p><form id="kf-code" class="kf" novalidate>${feld('kotp','Code aus der E-Mail',`inputmode="numeric" autocomplete="one-time-code" maxlength="20" spellcheck="false" value="${app.esc(otp)}"`)}${meldung()}<div class="row"><button class="go">Anmelden</button>${zurueck('mail','Andere Adresse')}</div></form><p class="dim">Nichts angekommen? Einen neuen Code kannst du nach einer Minute anfordern. Kommt auch dann nichts, versuch es später noch einmal oder frag die Person, die dich eingeladen hat.</p><div class="row">${app.btn('lnk','k-nochmal','Neuen Code schicken')}</div>`,
  start:()=>`${titel('Konto und Haushalt')}<p>Angemeldet als <b>${app.esc(u.email)}</b></p>${meldung()}<section class="ks"><h3>Mein Profil</h3><p class="dim">${profilKurz()}</p><div class="row">${app.btn('sec','k-profil',profil?'Profil ändern':'Profil ausfüllen')}</div></section>${haushaltTeil()}<section class="ks"><div class="row">${app.btn('sec','k-abmelden','Abmelden')}${zu()}</div></section>`,
  profil:()=>{const {chip,esc}=app,z=f.ziele,num=(k,l,e)=>feld('kz_'+k,l,`inputmode="numeric" value="${z[k]||''}"`).replace('</span>',e+'</span>');
-  return `${titel('Mein Profil')}<p class="dim">Diese Angaben gelten für das Planen im Haushalt. Ohne Haushalt zählt weiter, was du beim Planen auswählst.</p><form id="kf-profil" class="kf" novalidate>
+  return `${titel('Mein Profil')}${danach!=='start'?`<p class="khin">Fülle zuerst dein Profil aus. Danach kannst du ${danach==='anlegen'?'den Haushalt anlegen':'dem Haushalt beitreten'}.</p>`:''}<p class="dim">Allergien, Ernährung und Abneigungen gelten beim Planen, solange du angemeldet bist, mit und ohne Haushalt.</p>${lokaleAngaben()?`<div class="row">${app.btn('sec','k-lokal','Angaben von diesem Gerät übernehmen')}</div>`:''}<form id="kf-profil" class="kf" novalidate>
   <div role="group" aria-labelledby="kp1"><h3 id="kp1">Allergien und Unverträglichkeiten</h3><div class="chips">${chip('k-keine','1','Keine',f.keine)}${Object.entries(ALLERG).map(([k,v])=>chip('k-alg',k,v,f.allergien.includes(k))).join('')}</div><p class="dim">Prüfe bei Allergien immer die Packung, auch auf Spuren.</p></div>
   <div role="group" aria-labelledby="kp2"><h3 id="kp2">Ernährung</h3><div class="chips">${Object.entries(app.DIET).map(([k,v])=>chip('k-diet',k,v,f.diet===k)).join('')}${chip('k-pork','1','Kein Schwein',f.pork)}</div></div>
   <div role="group" aria-labelledby="kp3"><h3 id="kp3">Mag ich nicht</h3><input id="kqd" type="search" placeholder="Zutat suchen" aria-label="Zutat suchen, die du nicht magst" value="${esc(f.q)}"><div class="chips pick" id="kld">${app.pickList('k-dis',f.dislikes,f.q)}</div></div>
-  <div role="group" aria-labelledby="kp4"><h3 id="kp4">Tagesziele</h3><div class="chips">${chip('k-ziel','1','Mit Zielen',z.on)}${chip('k-ziel','0','Ohne Ziele',!z.on)}</div>${z.on?`<div class="flds">${num('kcal','Kalorien','kcal')}${num('p','Eiweiß','g')}${num('c','Kohlenhydrate','g')}${num('f','Fett','g')}</div><h3>Anteil für die geplanten Mahlzeiten</h3><div class="chips">${[30,40,50,60,70,80].map(n=>chip('k-share',n,n+' %',z.share===n)).join('')}</div>`:''}<p class="dim">Ziele ändern nur, was du für dich angezeigt bekommst. Einkauf und Mengen bleiben für alle gleich.</p></div>
+  <div role="group" aria-labelledby="kp4"><h3 id="kp4">Tagesziele</h3><div class="chips">${chip('k-ziel','1','Mit Zielen',z.on)}${chip('k-ziel','0','Ohne Ziele',!z.on)}</div>${z.on?`<div class="flds">${num('kcal','Kalorien','kcal')}${num('p','Eiweiß','g')}${num('c','Kohlenhydrate','g')}${num('f','Fett','g')}</div><h3>Anteil für die geplanten Mahlzeiten</h3><div class="chips">${[30,40,50,60,70,80].map(n=>chip('k-share',n,n+' %',z.share===n)).join('')}</div>`:''}<p class="dim">Diese Ziele zählen im Haushalt und ändern nur, was du für dich angezeigt bekommst. Einkauf und Mengen bleiben für alle gleich.</p></div>
   <div class="kwer"><h3>Wer sieht das?</h3>${REGELTEXT}<p class="dim">Gespeichert wird bei Supabase. Wer diese App betreibt, kann technisch auf die Datenbank zugreifen.</p></div>
   ${profil?'':`<label class="kok"><input id="kok" type="checkbox" ${f.ok?'checked':''}><span>Ich bin einverstanden, dass Wochentopf diese Angaben, auch zu Allergien, speichert und in meinem Haushalt für gemeinsame Regeln nutzt.</span></label>`}
   ${meldung()}<div class="row"><button class="go">Profil speichern</button>${zurueck()}</div></form>${profil&&!hh?`<section class="ks"><p class="dim">Du kannst deine Einwilligung jederzeit zurückziehen. Dann wird dein Profil gelöscht.</p><div class="row">${app.btn('lnk','k-geh','Profil löschen','data-v="profilweg"')}</div></section>`:profil?'<p class="dim">Willst du deine Einwilligung zurückziehen, verlasse zuerst den Haushalt. Danach kannst du dein Profil hier löschen.</p>':''}`},
@@ -205,59 +222,63 @@ const SEITEN={
  abmelden:()=>{const n=hh?.offen.size||0;return `${titel('Trotzdem abmelden?')}<p><b>${n===1?'Eine Änderung ist':n+' Änderungen sind'} noch nicht gesendet.</b> Beim Abmelden ${n===1?'geht sie':'gehen sie'} verloren. Mit Verbindung werden Änderungen von selbst gesendet.</p>${meldung()}<div class="row">${zurueck('start','Angemeldet bleiben')}${app.btn('sec','k-abmelden2','Abmelden und verwerfen')}</div>`}
 };
 /* Eine Aktion zur Zeit, Fehler stehen verständlich im Dialog */
-async function tu(fn){if(tut)return;tut=true;meld='';const vor=seite;app.dlg.setAttribute('aria-busy','true');try{await fn()}catch(e){if(!(e instanceof Fehler))console.error(e);meld=TEXT[e.code]||TEXT.unbekannt;if(['nicht_mitglied','bereits_im_haushalt','mitglied_unbekannt','einladung_unbekannt','nur_verwaltung','letztes_mitglied'].includes(e.code))await laden()}
- finally{tut=false;app.dlg.removeAttribute('aria-busy')}if(seite===vor&&seite)zeig();else if(seite&&meld)zeig()}
-const einladungenLaden=async()=>{if(hh?.ich?.rolle==='verwaltung')einladungen=(await hole(sb.from('einladungen').select('id,erstellt_am,gueltig_bis').is('eingeloest_am',null).is('widerrufen_am',null).order('erstellt_am'))).data};
-const zielForm=()=>{const z=(profil?profil.ziele:(lies('wochentopf')||{}).S?.prof)||{},r={on:!!z.on};for(const k of ['kcal','p','c','f','share'])r[k]=Number.isFinite(z[k])?Math.round(Math.min(9999,Math.max(0,z[k]))):app.PROF[k];return r};
-function profilForm(){const s=(lies('wochentopf')||{}).S||{},p=profil?{a:profil.allergien,d:profil.abneigungen,e:profil.ernaehrungsform,k:profil.kein_schwein}:{a:s.allergies||[],d:s.dislikes||[],e:s.diet||'alles',k:!!s.noPork};
- f={allergien:[...p.a],keine:!!profil&&!p.a.length,dislikes:p.d.filter(x=>Object.hasOwn(ING,x)),diet:Object.hasOwn(app.DIET,p.e)?p.e:'alles',pork:p.k,ziele:zielForm(),ok:false,q:'',version:profil?.version||0}}
+async function tu(fn,warte='Einen Moment …'){if(tut)return;tut=true;abbruch=false;meld=falsch='';const vor=seite,b=document.activeElement?.closest('.konto button')||app.dlg.querySelector('form.kf .go');
+ if(b){b.textContent=warte;b.setAttribute('aria-disabled','true')}app.dlg.setAttribute('aria-busy','true');try{await fn()}catch(e){if(!(e instanceof Fehler))console.error(e);meld=TEXT[e.code]||TEXT.unbekannt;if(['nicht_mitglied','bereits_im_haushalt','mitglied_unbekannt','einladung_unbekannt','nur_verwaltung','letztes_mitglied'].includes(e.code))await laden()}
+ finally{tut=false;app.dlg.removeAttribute('aria-busy')}if(seite===vor&&seite){zeig();if(falsch){const e=app.dlg.querySelector('#'+falsch);e?.focus();e?.select()}}else if(seite&&meld)zeig()}
+const einladungenLaden=async()=>{if(hh?.ich?.rolle!=='verwaltung')return;einladungen=(await hole(sb.from('einladungen').select('id,erstellt_am,gueltig_bis').is('eingeloest_am',null).is('widerrufen_am',null).order('erstellt_am'))).data;if(code&&!einladungen.some(e=>e.id===code.id))code=null};
+const zielForm=z=>{z=z||{};const r={on:!!z.on};for(const k of ['kcal','p','c','f','share'])r[k]=Number.isFinite(z[k])?Math.round(Math.min(9999,Math.max(0,z[k]))):app.PROF[k];return r};
+function profilForm(){const p=profil;f={allergien:[...(p?.allergien||[])],keine:!!p&&!p.allergien.length,dislikes:(p?.abneigungen||[]).filter(x=>Object.hasOwn(ING,x)),diet:Object.hasOwn(app.DIET,p?.ernaehrungsform||'')?p.ernaehrungsform:'alles',pork:!!p?.kein_schwein,ziele:zielForm(p?.ziele),ok:false,q:'',version:p?.version||0}}
+/* Auf dem Gerät kann der Stand einer anderen Person liegen, deshalb nur auf ausdrücklichen Wunsch und nur ins leere Profil */
+function lokaleAngaben(){const s=(lies('wochentopf')||{}).S;return !profil&&s&&(s.allergies?.length||s.dislikes?.length||s.noPork||s.diet&&s.diet!=='alles'||s.prof?.on)?s:null}
+function lokalInsFormular(){const s=lokaleAngaben(),da=(o,l)=>Array.isArray(l)?l.filter(x=>typeof x==='string'&&Object.hasOwn(o,x)):[];if(!s)return;f.allergien=da(ALLERG,s.allergies);f.keine=false;f.dislikes=da(ING,s.dislikes);f.diet=Object.hasOwn(app.DIET,s.diet||'')?s.diet:'alles';f.pork=!!s.noPork;f.ziele=zielForm(s.prof);meld='Angaben eingetragen. Prüfe sie, vor allem die Allergien, und speichere dann.'}
 /* Einzige Stelle, die das Profil speichert. Die Version kommt immer aus der Datenbank und gehört zu dem Stand, mit dem das Formular geöffnet wurde. */
 async function profilSpeichern(){const r=await rpc('profil_speichern',{p_allergien:f.allergien,p_abneigungen:f.dislikes,p_ernaehrungsform:f.diet,p_kein_schwein:f.pork,p_ziele:f.ziele.on?f.ziele:null,p_einwilligung:true,p_version:f.version});
  if(r.status!=='konflikt')return '';
  // Auf einem anderen Gerät geändert oder gelöscht: nichts überschreiben, den aktuellen Stand zeigen und neu bestätigen lassen
  profil=r.profil?{...profil,...r.profil,version:r.version}:null;profilForm();
  return profil?'Dein Profil wurde inzwischen auf einem anderen Gerät geändert. Oben steht jetzt dieser Stand, deine Eingaben sind nicht gespeichert. Prüfe alles und speichere noch einmal.':'Dein Profil wurde inzwischen auf einem anderen Gerät gelöscht. Deine Eingaben sind nicht gespeichert. Fülle es neu aus, wenn du es wieder anlegen willst.'}
-const mitProfil=z=>{f={haus:'Zuhause',ich:'',code:'',ok:false};if(profil)return geh(z);danach=z;profilForm();geh('profil');meld='Fülle zuerst dein Profil aus.';zeig()};
+const mitProfil=z=>{f={haus:'Zuhause',ich:'',code:'',ok:false};if(profil)return geh(z);danach=z;profilForm();geh('profil')};
 /* Ob es ein Konto gibt, verrät die Antwort nicht */
 async function schickeCode(){const {error}=await sb.auth.signInWithOtp({email:mail,options:{shouldCreateUser:false}});
- if(error&&!['otp_disabled','signup_disabled','user_not_found','over_email_send_rate_limit','email_address_not_authorized'].includes(error.code))throw new Fehler(error.code==='validation_failed'||error.code==='email_address_invalid'?'mail':error.status===429?'viel':'netz')}
-const abschied=async()=>{abgemeldet(true);await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);schluessel(AUTH).forEach(entf);seite=null;app.dlg.close();app.toast('Du bist abgemeldet.')};
+ // Jede Antwort des Dienstes sieht gleich aus, auch Fehler beim Versand: Die gäbe es nur bei bekannten Adressen
+ if(error&&!error.status)throw new Fehler('netz')}
+const abschied=async()=>{abgemeldet(true);await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);schluessel(AUTH).forEach(entf);if(!abbruch){seite=null;app.dlg.close()}app.toast('Du bist abgemeldet.')};
 const AKTIONEN={
  konto:()=>{if(!u){return geh('mail')}geh('start');if(sitz)laden().then(einladungenLaden).then(neuZeigen).catch(()=>{});else{meld=TEXT.netz;zeig()}},
- 'k-geh':v=>geh(v),'k-nochmal':()=>tu(async()=>{await lade();await schickeCode();app.dlg.querySelector('#kotp').value='';meld='Falls die Adresse freigeschaltet ist, ist ein neuer Code unterwegs.'}),
+ 'k-geh':v=>geh(v),'k-nochmal':()=>tu(async()=>{await lade();otp='';await schickeCode();meld='Falls die Adresse freigeschaltet ist, ist ein neuer Code unterwegs. Kommt nichts, versuch es später noch einmal.'},'Wird geschickt …'),
  'k-profil':()=>{danach='start';profilForm();geh('profil')},'k-anlegen':()=>mitProfil('anlegen'),'k-beitreten':()=>mitProfil('beitreten'),
- 'k-keine':()=>{f.keine=!f.keine;if(f.keine)f.allergien=[];zeig()},'k-alg':v=>{f.allergien=f.allergien.includes(v)?f.allergien.filter(x=>x!==v):[...f.allergien,v];if(f.allergien.length)f.keine=false;zeig()},
+ 'k-lokal':()=>{lokalInsFormular();zeig()},'k-keine':()=>{f.keine=!f.keine;if(f.keine)f.allergien=[];zeig()},'k-alg':v=>{f.allergien=f.allergien.includes(v)?f.allergien.filter(x=>x!==v):[...f.allergien,v];if(f.allergien.length)f.keine=false;zeig()},
  'k-diet':v=>{f.diet=v;zeig()},'k-pork':()=>{f.pork=!f.pork;zeig()},'k-dis':v=>{f.dislikes=f.dislikes.includes(v)?f.dislikes.filter(x=>x!==v):[...f.dislikes,v];zeig()},'k-ziel':v=>{f.ziele.on=v==='1';zeig()},'k-share':v=>{f.ziele.share=+v;zeig()},
- 'k-profilweg':()=>tu(async()=>{await rpc('profil_loeschen');profil=null;geh('start');meld='Dein Profil ist gelöscht.'}),
+ 'k-profilweg':()=>tu(async()=>{await rpc('profil_loeschen');profil=null;app.refresh();weiter('start');meld='Dein Profil ist gelöscht.'}),
  'k-code':()=>tu(async()=>{code=await rpc('einladung_erstellen',{p_haushalt:hh.id});await einladungenLaden().catch(()=>{});meld='Der Einladungscode ist erzeugt.'}),
  'k-kopie':async()=>{try{await navigator.clipboard.writeText(code.code);meld='Code kopiert.'}catch{meld='Kopieren wurde vom Browser blockiert. Schreib den Code bitte ab.'}zeig()},
- 'k-widerruf':v=>tu(async()=>{await rpc('einladung_widerrufen',{p_haushalt:hh.id,p_id:v});if(code?.id===v)code=null;await einladungenLaden();meld='Die Einladung gilt nicht mehr.'}),
- 'k-entf':v=>{wen=v;geh('entfernen')},'k-entfernen':()=>tu(async()=>{await rpc('mitglied_entfernen',{p_haushalt:hh.id,p_user:wen});code=null;geh('start');await laden();await einladungenLaden();meld='Die Person ist nicht mehr im Haushalt.'}),
- 'k-uebernehmen':()=>tu(async()=>{const x=await regelnFrisch();if(x)throw new Fehler('netz');const n=uebernimm();geh('start');meld=n?'Dein Stand ist jetzt im Haushalt und wird an die anderen übertragen.':'Es war schon alles im Haushalt.'}),
- 'k-verlassen':()=>tu(async()=>{const h=hh,allein=h.mitglieder.length<2;await senden();await rpc('haushalt_verlassen',{p_haushalt:h.id,p_loeschen_bestaetigt:allein});code=null;if(!h.zu)raus();geh('start');meld=allein?'Der Haushalt ist gelöscht.':'Du hast den Haushalt verlassen.'}),
- 'k-abmelden':()=>tu(async()=>{if(hh?.offen.size)await senden();if(hh?.offen.size)geh('abmelden');else await abschied()}),'k-abmelden2':()=>tu(abschied),
+ 'k-widerruf':v=>tu(async()=>{await rpc('einladung_widerrufen',{p_haushalt:hh.id,p_id:v});if(code?.id===v)code=null;await einladungenLaden();meld='Die Einladung gilt nicht mehr.';app.dlg.querySelector('[data-a=k-code]')?.focus()}),
+ 'k-entf':v=>{wen=v;geh('entfernen')},'k-entfernen':()=>tu(async()=>{await rpc('mitglied_entfernen',{p_haushalt:hh.id,p_user:wen});code=null;weiter('start');await laden();await einladungenLaden();meld='Die Person ist nicht mehr im Haushalt.'}),
+ 'k-uebernehmen':()=>tu(async()=>{const x=await regelnFrisch();if(x)throw new Fehler('netz');const n=uebernimm();weiter('start');meld=n?'Dein Stand ist jetzt im Haushalt und wird an die anderen übertragen.':'Es war schon alles im Haushalt.'}),
+ 'k-verlassen':()=>tu(async()=>{const h=hh,allein=h.mitglieder.length<2;await senden();await rpc('haushalt_verlassen',{p_haushalt:h.id,p_loeschen_bestaetigt:allein});code=null;if(!h.zu)raus();weiter('start');meld=allein?'Der Haushalt ist gelöscht.':'Du hast den Haushalt verlassen.'}),
+ 'k-abmelden':()=>tu(async()=>{if(hh?.offen.size)await senden();if(hh?.offen.size)weiter('abmelden');else await abschied()}),'k-abmelden2':()=>tu(abschied),
  'k-laden':()=>{sitz?laden():sitzung().catch(()=>{})}
 };
 const wert=id=>app.dlg.querySelector('#'+id)?.value.trim()||'';
 const ABSENDEN={
- 'kf-mail':()=>{mail=wert('kmail');return tu(async()=>{if(!/^\S+@\S+\.\S+$/.test(mail))throw new Fehler('mail');await lade();await schickeCode();geh('code');app.dlg.querySelector('#kotp').focus()})},
- 'kf-code':()=>{const token=wert('kotp').replace(/\s/g,'');return tu(async()=>{if(!token){meld='Gib den Code aus der E-Mail ein.';return}const {data,error}=await sb.auth.verifyOtp({email:mail,token,type:'email'});
-  if(error){if(!error.status||error.status>=500||error.status===429)throw new Fehler(error.status===429?'viel':'netz');meld='Der Code stimmt nicht oder ist abgelaufen. Prüfe ihn oder fordere einen neuen an.';return}await angemeldet(data.session);await einladungenLaden().catch(()=>{});geh('start')})},
+ 'kf-mail':()=>{mail=wert('kmail');return tu(async()=>{if(!/^\S+@\S+\.\S+$/.test(mail)){falsch='kmail';throw new Fehler('mail')}await lade();await schickeCode();otp='';weiter('code');app.dlg.querySelector('#kotp')?.focus()},'Wird geschickt …')},
+ 'kf-code':()=>{otp=wert('kotp');const token=otp.replace(/\s/g,'');return tu(async()=>{if(!token){falsch='kotp';meld='Gib den Code aus der E-Mail ein.';return}const {data,error}=await sb.auth.verifyOtp({email:mail,token,type:'email'});
+  if(error){if(!error.status||error.status>=500||error.status===429)throw new Fehler(error.status===429?'viel':'netz');falsch='kotp';meld='Der Code stimmt nicht oder ist abgelaufen. Prüfe ihn oder fordere einen neuen an.';return}otp='';await angemeldet(data.session);await einladungenLaden().catch(()=>{});weiter('start')})},
  'kf-profil':()=>tu(async()=>{const z=f.ziele;if(!f.keine&&!f.allergien.length){meld='Hast du Allergien? Wähle sie aus oder tippe auf „Keine“.';return}if(z.on&&!(z.kcal>=1200)){meld='Unter 1.200 kcal am Tag plant die App nicht. So niedrige Ziele gehören in ärztliche Begleitung.';return}if(!profil&&!f.ok)throw new Fehler('einwilligung_fehlt');
   const k=await profilSpeichern();if(k){meld=k;return}await laden();
-  if(!profil)throw new Fehler('netz');f={haus:'Zuhause',ich:'',code:'',ok:false};geh(danach);if(danach==='start')meld='Dein Profil ist gespeichert.';danach='start'}),
- 'kf-anlegen':()=>{f.haus=wert('khn');f.ich=wert('kan');return tu(async()=>{await rpc('haushalt_anlegen',{p_name:f.haus,p_anzeigename:f.ich});await laden();geh(hh&&lokales()?'uebernahme':'start')})},
- 'kf-beitreten':()=>{f.code=wert('kec');f.ich=wert('kan');return tu(async()=>{if(!f.code){meld='Gib den Einladungscode ein.';return}if(!f.ok)throw new Fehler('einwilligung_fehlt');const r=await rpc('haushalt_beitreten',{p_code:f.code,p_anzeigename:f.ich,p_einwilligung:true});
-  if(r.status==='code_ungueltig'){meld='Dieser Code gilt nicht. Vielleicht ist er vertippt, abgelaufen oder schon benutzt. Bitte sonst um einen neuen.';return}if(r.status==='zu_viele_versuche'){meld='Zu viele Versuche. Probier es in einer Stunde wieder.';return}await laden();geh('start');meld='Willkommen im Haushalt.'})}
+  if(!profil)throw new Fehler('netz');f={haus:'Zuhause',ich:'',code:'',ok:false};weiter(danach);if(danach==='start')meld='Dein Profil ist gespeichert.';danach='start'}),
+ 'kf-anlegen':()=>{f.haus=wert('khn');f.ich=wert('kan');return tu(async()=>{await rpc('haushalt_anlegen',{p_name:f.haus,p_anzeigename:f.ich});await laden();weiter(hh&&lokales()?'uebernahme':'start')})},
+ 'kf-beitreten':()=>{f.code=wert('kec');f.ich=wert('kan');return tu(async()=>{if(!f.code){falsch='kec';meld='Gib den Einladungscode ein.';return}if(!f.ok)throw new Fehler('einwilligung_fehlt');const r=await rpc('haushalt_beitreten',{p_code:f.code,p_anzeigename:f.ich,p_einwilligung:true});
+  if(r.status==='code_ungueltig'){falsch='kec';meld='Dieser Code gilt nicht. Vielleicht ist er vertippt, abgelaufen oder schon benutzt. Bitte sonst um einen neuen.';return}if(r.status==='zu_viele_versuche'){meld='Zu viele Versuche. Probier es in einer Stunde wieder.';return}await laden();weiter('start');meld='Willkommen im Haushalt.'})}
 };
 
 /* ---- Start ---- */
 function start(a){app=a;Object.assign(app.A,AKTIONEN);
- kopf=document.createElement('header');kopf.id='kopf';kopf.innerHTML='<span role="status" class="dim"></span><button class="sec" data-a="konto"></button>';document.querySelector('main').before(kopf);
- document.addEventListener('submit',e=>{const g=ABSENDEN[e.target.id];if(g){e.preventDefault();g()}});
+ kopf=document.createElement('header');kopf.id='kopf';kopf.innerHTML='<span role="status" class="dim"></span><button class="sec" data-a="konto"></button>';document.querySelector('main').before(kopf);document.body.style.height='auto';
+ document.addEventListener('submit',e=>{const g=ABSENDEN[e.target.id];if(g&&!e.submitter?.dataset.a){e.preventDefault();g()}});
  document.addEventListener('input',e=>{const t=e.target;if(!f||!app.dlg.contains(t))return;if(t.id==='kqd'){f.q=t.value;app.dlg.querySelector('#kld').innerHTML=app.pickList('k-dis',f.dislikes,f.q)}if(t.id==='kok')f.ok=t.checked;if(t.id==='khn')f.haus=t.value;if(t.id==='kan')f.ich=t.value;if(t.id==='kec')f.code=t.value;
   if(t.id.startsWith('kz_'))f.ziele[t.id.slice(3)]=Math.min(9999,parseInt(t.value.replace(/\D/g,''))||0)});
- app.dlg.addEventListener('close',()=>{if(app.dlg.open)return;seite=null;code=null;app.dlg.removeAttribute('aria-labelledby')});
+ app.dlg.addEventListener('close',()=>{if(app.dlg.open)return;if(tut)abbruch=true;seite=null;otp='';code=null;app.dlg.removeAttribute('aria-labelledby')});
  // Bekannter Haushalt steht sofort da, geprüft wird gleich danach
  const m=lies(M);if(m?.id){u={id:m.id,email:m.email||''};if(m.hid)betreten(m.hid)}leiste();
  const los=()=>(sitz?laden():sitzung()).catch(()=>{stoerung=true;leiste();if(hh&&!hh.geladen)app.refresh()});
@@ -266,6 +287,6 @@ function start(a){app=a;Object.assign(app.A,AKTIONEN);
  const wieder=()=>{if(u&&document.visibilityState==='visible'&&Date.now()-zuletzt>2000)los()};
  document.addEventListener('visibilitychange',wieder);addEventListener('online',()=>{zuletzt=0;wieder()});addEventListener('pageshow',e=>{if(e.persisted)wieder()});
  addEventListener('pagehide',()=>{if(hh)sichern(hh)});
- let t=0;setInterval(()=>{if(!u)return;t++;if(!sitz){if(t%3===0)los()}else if(hh?.offen.size)senden();if(sitz&&t%4===0&&document.visibilityState==='visible'&&(stoerung||hh&&!hh.live))los()},5000)}
-return {an,start,regelnFrisch};
+ let t=0;setInterval(()=>{if(!u)return;t++;if(!sitz){if(t%3===0)los()}else{if(hh?.offen.size)senden();if(t%12===0&&document.visibilityState==='visible')nochDabei()}if(sitz&&t%4===0&&document.visibilityState==='visible'&&(stoerung||hh&&!hh.live))los()},5000)}
+return {an,start,regelnFrisch,eigen,angemeldet:()=>!!u,profilText:profilKurz};
 })();

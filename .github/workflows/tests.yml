@@ -12,7 +12,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     # Der nachgebaute Supabase-Dienst der Oberflächentests nutzt die echte Migration
     services:
       postgres:

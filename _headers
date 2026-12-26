@@ -1,0 +1,7 @@
+# Schutzregeln für Cloudflare Pages. GitHub Pages und das Claude-Artefakt werten diese Datei nicht aus.
+# Stil-Attribute stehen überall im HTML, deshalb 'unsafe-inline' nur bei style-src.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer

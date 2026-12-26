@@ -1,9 +1,33 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import { createHash } from 'node:crypto';import { read } from '../helper.mjs';
-const k = vm.runInNewContext(['data.js', 'plan.js', 'konfig.js', 'konto.js'].map(read).join('\n') + ';({sauber,kanon,pfadOk,regelnOk,KONTO,KONFIG,ING,RBY,ALLERG})', { window: {} });
+const lade = (konfig = "const KONFIG={url:'',schluessel:''};", host = '127.0.0.1') => { const log = [], x = vm.runInNewContext([read('data.js'), read('plan.js'), konfig, read('konto.js')].join('\n') + ';({sauber,kanon,pfadOk,regelnOk,schluesselOeffentlich,KONTO,KONFIG,ING,RBY,REC,ALLERG,matches,makePlan})', { window: {}, location: { hostname: host }, atob, console: { error: t => log.push(t) } });return { ...x, log } };
+const k = lade();
 const j = x => JSON.parse(JSON.stringify(x));
 const privat = { allergies: ['nuss'], dislikes: ['lauch'], diet: 'vegan', noPork: true, prof: { kcal: 2000 }, allergien: ['ei'], ziele: {}, irgendwas: 'neu' };
 
-test('ohne Konfiguration ist nichts aktiv', () => { assert.equal(k.KONTO.an, false);assert.deepEqual(j(k.KONTO), { an: false });assert.deepEqual(j(k.KONFIG), { url: '', schluessel: '' }) });
+test('ohne Konfiguration ist nichts aktiv', () => { assert.deepEqual(j(k.KONTO), { an: false });assert.deepEqual(k.log, []) });
+
+const jwt = role => ['{"alg":"HS256"}', JSON.stringify({ role, iss: 'supabase' }), 'x'].map(x => Buffer.from(x).toString('base64url')).join('.'), mit = (s, host) => lade(`const KONFIG={url:'https://x.supabase.co',schluessel:'${s}'};`, host);
+test('geheime Schlüssel werden abgelehnt, öffentliche angenommen', () => {
+  for (const s of ['sb_publishable_abc-123', jwt('anon')]) { const x = mit(s);assert.equal(x.KONTO.an, true, s);assert.deepEqual(x.log, []) }
+  for (const s of ['sb_secret_abc', jwt('service_role'), 'irgendwas', 'a.b.c']) { const x = mit(s);assert.equal(x.KONTO.an, false, s);assert.match(x.log[0], /öffentliche Schlüssel/);assert.ok(!x.log[0].includes(s)) }
+});
+
+test('konfig.js im Repo enthält keinen geheimen Schlüssel', () => {
+  const t = read('konfig.js'), { schluessel } = vm.runInNewContext(t + ';KONFIG', {});assert.ok(schluessel === '' || k.schluesselOeffentlich(schluessel));
+  for (const [x] of t.replace(/^\s*\/\/.*$/gm, '').matchAll(/sb_secret_[\w-]*|eyJ[\w-]+\.[\w-]+\.[\w-]*/g)) assert.ok(k.schluesselOeffentlich(x), 'geheimer Schlüssel in konfig.js');
+});
+
+test('auf github.io bleiben Konten aus', () => {
+  for (const h of ['kai.github.io', 'KAI.GitHub.io', 'github.io', 'kai.github.io.']) { const x = mit('sb_publishable_a', h);assert.equal(x.KONTO.an, false, h);assert.match(x.log[0], /github\.io/) }
+  for (const h of ['wochentopf.pages.dev', 'github.io.example.org', 'notgithub.io']) assert.equal(mit('sb_publishable_a', h).KONTO.an, true, h);
+});
+
+test('Abneigungen mit Namen wie „constructor“ schließen nichts aus', () => {
+  const s = { budget: 60, portions: 2, diet: 'alles', noPork: false, allergies: [], dislikes: ['constructor', 'toString'], maxTime: 0, oven: true, blender: true, cuisines: [], goals: [], markets: ['lidl'], prof: null };
+  assert.equal(k.REC.filter(r => k.matches(r, s)).length, k.REC.length);assert.ok(k.makePlan([{}], s, { have: ['constructor'] }));
+});
+
+test('Pläne haben höchstens 14 Gerichte', () => assert.equal(k.sauber('app/plan', { id: 'a', s: {}, slots: Array.from({ length: 62 }, () => ({ d: '2026-12-28', id: 'dal' })) }).slots.length, 14));
 
 test('gemeinsame Dokumente enthalten nur erlaubte Felder', () => {
   const s = { budget: 60, portions: 2, markets: ['lidl'], goals: ['protein'], ...privat }, erlaubt = ['apps', 'blender', 'budget', 'cuisines', 'deal', 'goals', 'lunch', 'markets', 'maxTime', 'oven', 'portions'];

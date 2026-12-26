@@ -1,6 +1,6 @@
 // Bausteine für die Tests mit Konto: jede Person hat einen eigenen Browserkontext am nachgebauten Dienst
 const { expect } = require('@playwright/test');
-const DIENST = 'http://127.0.0.1:8124', KONFIG = `const KONFIG={url:'${DIENST}',schluessel:'oeffentlich-test'};`;
+const DIENST = 'http://127.0.0.1:8124', KONFIG = `const KONFIG={url:'${DIENST}',schluessel:'sb_publishable_test'};`;
 const dienst = async (f, b = {}) => { const r = await fetch(`${DIENST}/test/${f}`, { method: 'POST', body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.json()).message); return r.json() };
 const sql = async s => (await dienst('sql', { sql: s })).zeilen;
 let nr = 0;
@@ -52,7 +52,7 @@ const plan = (ids, o = {}) => ({ id: 'plan' + Date.now().toString(36) + nr++, at
 const setze = async (p, h, pfad, inhalt, version) => dienst('rpc', { uid: p.uid, f: 'dokument_speichern', args: { p_haushalt: h, p_pfad: pfad, p_inhalt: inhalt, ...(version == null ? {} : { p_version: version }) } });
 const dok = async (h, pfad) => (await sql(`select inhalt, version from public.dokumente where haushalt_id = '${h}' and pfad = '${pfad}'`))[0];
 const nav = (p, t) => p.click(`nav >> text=${t}`);
-async function neuerPlan(p) { await nav(p, 'Start');await p.click('text=Nächste Woche');while (await p.locator('[data-a=next]').count()) await p.click('[data-a=next]');await p.click('[data-a=make]') }
+async function neuerPlan(p) { await nav(p, 'Start');if (await p.locator('[data-a=pon]').count()) await p.click('[data-a=next]');await p.click('text=Nächste Woche');while (await p.locator('[data-a=next]').count()) await p.click('[data-a=next]');await p.click('[data-a=make]') }
 /* Der Dienst ist für dieses Gerät nicht erreichbar, die Seite selbst schon */
 const trennen = p => p.context().route(DIENST + '/**', r => r.abort());
 const verbinden = p => p.context().unroute(DIENST + '/**');

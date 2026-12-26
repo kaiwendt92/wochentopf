@@ -27,7 +27,7 @@ function safe(r,s){
  return !r.al.some(a=>s.allergies.includes(a))}
 function matches(r,s){
  if(!safe(r,s))return false;
- if(s.dislikes.some(d=>d in r.z))return false;
+ if(s.dislikes.some(d=>Object.hasOwn(r.z,d)))return false;
  if(s.maxTime&&r.t>s.maxTime)return false;
  if(r.o&&!s.oven)return false;
  if(r.m&&!s.blender)return false;
@@ -50,7 +50,7 @@ function taste(r,s,have,favs){let v=0;
  if(s.goals.includes('leicht'))v+=(650-r.nut.kcal)/60;
  if(s.goals.includes('fleischarm')&&r.veg)v+=3;
  if(favs.includes(r.i))v+=3;
- v+=2.5*have.filter(h=>h in r.z&&ING[h].a!==6).length;
+ v+=2.5*have.filter(h=>Object.hasOwn(r.z,h)&&ING[h].a!==6).length;
  return v-14*miss(r.i,s)}
 // slots: [{id?,lock?,lunch?}] -> Liste mit Rezept-IDs, die unter das Budget passt, wenn das möglich ist
 function makePlan(slots,s,{have=[],own={},favs=[],avoid=[],rnd=Math.random}={}){
