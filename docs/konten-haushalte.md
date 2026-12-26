@@ -14,6 +14,8 @@
 - **Übernahme:** Beim Anlegen eines Haushalts fragt die App, ob lokale Daten übernommen werden. Beim Beitritt gilt der Stand des Haushalts. Der lokale Stand bleibt unverändert und liegt unter eigenem Schlüssel.
 - **Gleichzeitig:** Haken sind Einzelwerte, die letzte Änderung gilt. Der Plan hat eine Versionsnummer.
 
+- **Ausnahme von „keine Laufzeit-Abhängigkeiten“:** supabase-js, mit Kai abgesprochen. `vendor/supabase-js-2.120.1.js` ist unverändert `dist/umd/supabase.js` aus dem npm-Paket `@supabase/supabase-js` 2.120.1 (MIT, Lizenz daneben). sha256 `cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246`, ein Test vergleicht sie. Geladen wird die Datei erst beim Anmelden oder mit bestehender Anmeldung.
+
 ## Abnahmekriterien
 
 - **A1** Ohne Konfiguration: Verhalten wie heute, kein Aufruf an Supabase, bestehende Tests grün.
@@ -44,7 +46,24 @@
 
 - Anlegen von Personen im Dashboard bei abgeschalteter Registrierung
 - Zustellung der Mails (Spam)
+- Fehlermeldungen der Anmeldung bei unbekannter Adresse und falschem Code, der Nachbau folgt dort nur der Doku
 - Live-Abgleich und Entzug des Zugriffs
+
+## Einrichten
+
+Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) markierte waren dort nicht zu finden und können anders heißen.
+
+1. **Projekt:** Im Supabase-Dashboard ein Projekt im Free-Tarif anlegen, Region in der EU. Das Datenbankpasswort nur im Passwortmanager ablegen.
+2. **Datenbank:** Im „SQL Editor“ (?) den ganzen Inhalt von `supabase/migrations/0001_haushalte.sql` einfügen und einmal ausführen. Bei einem Fehler wird nichts übernommen.
+3. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
+4. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus.
+5. **SMTP:** Auf der SMTP-Seite unter „Authentication“ einen eigenen Mailanbieter eintragen ([Doku](https://supabase.com/docs/guides/auth/auth-smtp)). Der eingebaute Versand schickt nur an Mitglieder der eigenen Organisation und höchstens 2 Mails je Stunde. Mit eigenem SMTP sind es zunächst 30.
+6. **Mailvorlage:** Erst nach Schritt 5, weil neue Projekte im Free-Tarif Vorlagen sonst nicht ändern dürfen ([Doku](https://supabase.com/docs/guides/auth/auth-email-templates)). Unter „Authentication > Email Templates“ (?) in „Magic link or OTP“ den Link durch den Code ersetzen, etwa `Dein Code für Wochentopf: {{ .Token }}`. Dasselbe in „Confirm sign up“, das bekommen noch nicht bestätigte Adressen. Kein Link in der Mail, sonst meldet sich jemand außerhalb der App an.
+7. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“. Am besten „Create new user“ mit „Auto Confirm User“ (?) und einem langen Zufallspasswort, das niemand braucht. Dokumentiert ist nur „Send invitation“, das verschickt aber einen Link.
+8. **App verbinden:** Im Dialog „Connect“ die Project URL und den „publishable key“ (`sb_publishable_…`) kopieren und in `konfig.js` eintragen. Beide sind öffentlich. Den „secret key“ nie eintragen.
+9. **Ausprobieren:** Mit zwei Adressen anmelden, Haushalt anlegen, einladen, Haken setzen. Danach die Liste „Am echten Projekt zu prüfen“ durchgehen.
+
+Zurück zur App ohne Konten: beide Werte in `konfig.js` leeren.
 
 ## Schnittstelle der Datenbank
 
