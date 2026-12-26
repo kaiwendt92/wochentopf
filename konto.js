@@ -62,7 +62,7 @@ function lade(){return lib??=new Promise((ok,nein)=>{const s=document.createElem
 async function sitzung(){await lade();const {data,error}=await sb.auth.getSession();if(data?.session)return angemeldet(data.session);
  if(error){stoerung=true;leiste();return}
  if(u)abgemeldet(false)}
-async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen();profil=null;profilDa=false;erst='';if(seite)app.dlg.close()}u={id:s.user.id,email:s.user.email||'',start:!s.user.user_metadata?.eigenes_passwort};sitz=true;merkeKonto();await laden()}
+async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen();profil=null;profilDa=false;erst='';if(seite&&!tut)app.dlg.close()}u={id:s.user.id,email:s.user.email||'',start:!s.user.user_metadata?.eigenes_passwort};sitz=true;merkeKonto();await laden()}
 const merkeKonto=()=>schreib(M,{id:u.id,email:u.email,hid:hh?.id||null});
 function putzen(){for(const p of [C,O,M])schluessel(p).forEach(entf)}
 /* Abmelden nimmt alles vom Gerät, was zu Konto und Haushalt gehört. Der alte lokale Stand bleibt. */
