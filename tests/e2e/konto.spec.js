@@ -431,3 +431,11 @@ test('Anmeldung nur mit der Tastatur, Dialog ist beschriftet', async ({ browser 
   await titel(p, 'Konto und Haushalt');await p.getByRole('button', { name: 'Profil ausfüllen' }).focus();await p.keyboard.press('Enter');await p.getByRole('button', { name: 'Gluten' }).focus();await p.keyboard.press('Space');
   await expect(p.getByRole('button', { name: 'Gluten' })).toBeFocused();await expect(p.getByRole('button', { name: 'Gluten' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('Ziele im Konto rechnen Kalorien und Makros um; Bewertungen gelten für den Haushalt', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b');await konto(a);await a.click('[data-a=k-profil]');await a.click('dialog >> text=Mit Zielen');await a.click('dialog >> text=Eiweißreich');await a.fill('#kz_kcal', '2000');
+  expect([await a.inputValue('#kz_p'), await a.inputValue('#kz_c'), await a.inputValue('#kz_f')]).toEqual(['150', '200', '67']);await a.fill('#kz_f', '80');await expect(a.locator('#kz_kcal')).toHaveValue(String(150 * 4 + 200 * 4 + 80 * 9));
+  await a.click('#kf-profil .go');await titel(a, 'Konto und Haushalt');const [z] = await sql(`select ziele from public.profile where user_id = '${a.uid}'`);expect(z.ziele).toMatchObject({ on: true, kcal: 2120, p: 150, c: 200, f: 80, v: 'eig' });await zu(a);
+  const h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['dal', 'bolognese']), 0);await a.locator('.meal [data-a=rec]').first().click();await a.click('dialog [data-a=bew][data-v="1"]');await expect(a.locator('dialog')).toContainText('gilt für euren Haushalt');
+  await expect.poll(async () => (await dok(h, 'items/bew-dal'))?.inhalt.v).toBe(1);await nav(b, 'Rezepte');await expect(b.locator('[data-a=rf]', { hasText: 'Gern wieder' })).toBeVisible();
+});

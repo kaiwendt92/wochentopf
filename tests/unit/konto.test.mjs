@@ -31,7 +31,7 @@ test('Tage im Plan sind echte Daten als Text', () => assert.deepEqual(j(k.sauber
 test('Pläne haben höchstens 14 Gerichte', () => assert.equal(k.sauber('app/plan', { id: 'a', s: {}, slots: Array.from({ length: 62 }, () => ({ d: '2026-12-28', id: 'dal' })) }).slots.length, 14));
 
 test('gemeinsame Dokumente enthalten nur erlaubte Felder', () => {
-  const s = { budget: 60, portions: 2, markets: ['lidl'], goals: ['protein'], ...privat }, erlaubt = ['apps', 'blender', 'budget', 'cuisines', 'deal', 'goals', 'lunch', 'markets', 'maxTime', 'oven', 'portions'];
+  const s = { budget: 60, portions: 2, markets: ['lidl'], goals: ['protein'], ...privat }, erlaubt = ['apps', 'blender', 'budget', 'cuisines', 'deal', 'goals', 'lunch', 'markets', 'maxTime', 'oven', 'portions', 'prep'];
   assert.ok(Object.keys(k.sauber('app/settings', s)).every(x => erlaubt.includes(x)));
   const p = k.sauber('app/plan', { id: 'p1', at: 1, c: 5, s, have: ['reis', 'gibtsnicht'], slots: [{ d: '2026-12-28', id: 'dal', lock: true, ...privat }], ...privat });
   assert.deepEqual(Object.keys(p).sort(), ['at', 'c', 'have', 'id', 's', 'slots']);assert.ok(Object.keys(p.s).every(x => erlaubt.includes(x)));
@@ -40,6 +40,11 @@ test('gemeinsame Dokumente enthalten nur erlaubte Felder', () => {
   assert.equal(k.sauber('items/allergies-a', { k: 'allergies', id: 'a', v: 'nuss' }), null);
 });
 
+test('Bewertungen und Reste: nur gültige Werte', () => {
+  for (const v of [-1, 0, 1]) assert.deepEqual(j(k.sauber('items/bew-dal', { k: 'bew', id: 'dal', v })), { k: 'bew', id: 'dal', v });
+  for (const [id, v] of [['dal', 2], ['dal', '1'], ['constructor', 1], ['gibtsnicht', 1]]) assert.equal(k.sauber('items/bew-' + id, { k: 'bew', id, v }), null);
+  assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: { prep: 99 }, slots: [{ d: '2026-12-28', id: 'dal', rest: 'ja' }] })), { id: 'a', at: 0, s: j(k.sauber('app/settings', { prep: 3 })), have: [], slots: [{ d: '2026-12-28', id: 'dal', rest: true }] });
+});
 test('unbrauchbare gemeinsame Daten werden verworfen', () => {
   for (const [p, v] of [['app/plan', { id: '<b>', s: {}, slots: [] }], ['app/plan', { id: 'a', slots: [] }], ['app/plan', null], ['plans/a', { id: 'b', s: {}, slots: [] }], ['items/chk-a', { k: 'chk', id: 'b', v: 'x' }], ['items/mp-a', { k: 'mp', id: 'a', v: '1' }], ['items/own-a', { k: 'own', id: 'a', v: { n: 1 } }]]) assert.equal(k.sauber(p, v), null, p);
   const p = k.sauber('app/plan', { id: 'a', s: { portions: '<img>', markets: ['constructor', '<b>', 'lidl'] }, slots: [{ d: '<img>', id: 'dal' }, { d: '2026-12-28', id: 'constructor' }, null] });

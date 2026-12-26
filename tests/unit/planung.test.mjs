@@ -73,3 +73,39 @@ test('Angebote bevorzugen nutzt mehr Angebote', () => {
   const n = deal => [1, 2, 3, 4, 5, 6].reduce((a, seed) => { const s = settings({ deal }); return a + basket(makePlan(slots(), s, { rnd: seeded(seed), own: o }), s, [], o).deals; }, 0);
   assert.ok(n(2) > n(0), `${n(2)} statt mehr als ${n(0)}`);
 });
+
+/* ---- Kochen für zwei Tage ---- */
+const { kochslots, restetage, maxReste, zielSetzen, anteile, kcalAus } = app, tag = i => `2026-12-${28 + i}`, woche = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
+test('Restetage: gleichmäßig, nie zwei hintereinander, nur nach einem Kochtag', () => {
+  for (const [n, max] of [[7, 3], [6, 3], [2, 1], [1, 0]]) { const t = woche.slice(0, n); assert.equal(maxReste(t), max, n + ' Tage');
+    for (let k = 0; k <= max; k++) { const r = restetage(t, k), i = [...r].map(d => t.indexOf(d)).sort((a, b) => a - b); assert.equal(r.size, k); assert.ok(!i.includes(0)); assert.ok(i.every((x, j) => !j || x - i[j - 1] > 1)); } }
+  assert.equal(maxReste(['2026-12-28', '2026-12-30', '2027-01-01']), 0, 'Lücken: nichts wird zwei Tage alt');
+  assert.deepEqual([...restetage(['2026-12-31', '2027-01-01'], 1)], ['2027-01-01'], 'über den Jahreswechsel');
+});
+test('Reste: gleiches Gericht wie am Vortag, zum Aufwärmen geeignet, doppelt eingekauft', () => {
+  for (const lunch of [false, true]) for (const seed of [1, 2, 3]) {
+    const re = restetage(woche, 3), sl = woche.flatMap(d => (lunch ? [{ d, lunch: true }, { d }] : [{ d }]).map(x => re.has(d) ? { ...x, rest: true } : x)), s = settings({ budget: 90 }), l = makePlan(sl, s, { rnd: seeded(seed) }), v = kochslots(sl);
+    sl.forEach((x, i) => { if (!x.rest) return assert.equal(v[i], i); assert.equal(v[i], i - (lunch ? 2 : 1)); assert.equal(l[i], l[v[i]]); assert.ok(RBY[l[i]].auf, l[i]); });
+    const koch = l.filter((_, i) => v[i] === i); assert.equal(new Set(koch).size, koch.length, 'Kochtage ohne Wiederholung');
+  }
+  assert.ok(Math.abs(needs(['dal', 'dal'], settings()).linsenrot - 2 * needs(['dal'], settings()).linsenrot) < 1e-9);
+});
+test('Reste folgen dem festgehaltenen Gericht und achten auf Allergien', () => {
+  const sl = [{ d: tag(0), id: 'chilicc', lock: true }, { d: tag(1), rest: true, id: 'chilicc' }, { d: tag(2) }];
+  assert.deepEqual([...makePlan(sl, settings(), { rnd: seeded(2) })].slice(0, 2), ['chilicc', 'chilicc']);
+  const l = makePlan(sl, settings({ diet: 'vegan' }), { rnd: seeded(2) }); assert.equal(l[0], l[1]); assert.ok(RBY[l[0]].vegan);
+});
+test('„Nie wieder“ kommt nicht in neue Pläne, „Gern wieder“ öfter', () => {
+  const nie = app.REC.slice(0, 40).map(r => r.i); for (const seed of [1, 2, 3]) assert.ok(!plan({}, { seed, nie }).some(i => nie.includes(i)));
+  assert.ok(plan({}, { nie: app.REC.map(r => r.i) }), 'alles abgelehnt: lieber ein Plan als keiner');
+  const n = gern => [1, 2, 3, 4, 5, 6].reduce((a, seed) => a + plan({}, { seed, gern }).filter(i => ['dal', 'chilicc', 'gulasch'].includes(i)).length, 0); assert.ok(n(['dal', 'chilicc', 'gulasch']) > n([]));
+});
+
+/* ---- Kalorien und Makros ---- */
+test('Kalorien ändern die Makros, Makros ändern die Kalorien', () => {
+  const g = zielSetzen({ on: true, v: 'aus' }, 'kcal', 2200); assert.deepEqual([g.p, g.c, g.f], [110, 275, 73]);
+  zielSetzen(g, 'v', 'ei'); assert.deepEqual([g.p, g.c, g.f], [165, 220, 73]); assert.equal(g.kcal, 2200);
+  zielSetzen(g, 'p', 200); assert.equal(g.v, 'eig'); assert.equal(g.kcal, kcalAus(g)); assert.equal(g.kcal, 200 * 4 + 220 * 4 + 73 * 9);
+  const a = anteile(g); zielSetzen(g, 'kcal', 3000, a); assert.ok(Math.abs(kcalAus(g) - 3000) < 12); anteile(g).forEach((x, i) => assert.ok(Math.abs(x - a[i]) < 1));
+  const vor = { ...g }; zielSetzen(g, 'kcal', 30, a); assert.deepEqual([g.p, g.c, g.f], [vor.p, vor.c, vor.f], 'Zwischenstand beim Tippen');
+});

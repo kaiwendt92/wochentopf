@@ -7,7 +7,7 @@
 - **Dienst:** Supabase Free. `supabase-js` liegt mit fester Version im Repo und wird nur geladen, wenn eine Konfiguration eingetragen ist.
 - **Anmeldung:** E-Mail und Passwort, die App verschickt keine Mails. Registrierung ist in Supabase abgeschaltet, Kai legt Personen mit Startpasswort an. Nach der ersten Anmeldung bittet die App um ein eigenes Passwort (mindestens 10 Zeichen). Geändert am 26.12.2026, vorher war ein Code per E-Mail geplant. Für einen kleinen Kreis war der Mailanbieter unnötiger Aufwand.
 - **Haushalt:** genau einer je Person. Beitritt mit Einmalcode, 7 Tage gültig, widerrufbar.
-- **Gemeinsam:** Plan, frühere Pläne, Haken, eigene Artikel, Preise, Favoriten, Märkte, Budget und übrige Planeinstellungen.
+- **Gemeinsam:** Plan, frühere Pläne, Haken, eigene Artikel, Preise, Favoriten, Bewertungen, Märkte, Budget und übrige Planeinstellungen.
 - **Privat:** Allergien, Abneigungen, Ernährungsform, „kein Schwein“, Kalorien- und Makroziele. Nur die Person selbst liest sie.
 - **Gemeinsame Regeln:** Eine Datenbankfunktion liefert Mitgliedern die Vereinigung ohne Namen: Allergien, Abneigungen, Ernährungsform, „kein Schwein“. Rückschlüsse auf Einzelne sind trotzdem möglich: zu zweit sofort, ab drei Personen etwa durch Vergleich vor und nach einem Beitritt, Austritt oder einer Änderung. Die App sagt das vor dem Beitritt. Ziele und Makros liefert die Funktion nicht.
 - **Eigenes Profil ohne Haushalt:** Angemeldet gelten die eigenen Allergien, Abneigungen und Ernährungsform auch ohne Haushalt, zusätzlich zur Auswahl beim Planen. Sind sie nicht abrufbar, entsteht kein neuer Plan.

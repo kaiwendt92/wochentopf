@@ -11,17 +11,17 @@ const pfadOk=p=>/^(app\/(settings|plan)|items\/[A-Za-z0-9._-]{1,80}|plans\/[A-Za
 function sauber(pfad,v){
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x),hat=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),zahl=(x,lo,hi,sonst)=>{const n=Number(x);return x!=null&&Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):sonst};
  const texte=x=>Array.isArray(x)?x.filter(y=>typeof y==='string'&&/^[\w-]{1,40}$/.test(y)&&!(y in {})):[];
- const cent=x=>Math.round(x*100)/100,einst=s=>{const r={budget:cent(zahl(s.budget,0,999,50)),portions:Math.round(zahl(s.portions,1,12,2)),maxTime:Math.round(zahl(s.maxTime,0,999,0)),deal:Math.round(zahl(s.deal,0,2,1)),oven:s.oven!==false,blender:s.blender!==false,lunch:!!s.lunch};
+ const cent=x=>Math.round(x*100)/100,einst=s=>{const r={budget:cent(zahl(s.budget,0,999,50)),portions:Math.round(zahl(s.portions,1,12,2)),maxTime:Math.round(zahl(s.maxTime,0,999,0)),deal:Math.round(zahl(s.deal,0,2,1)),oven:s.oven!==false,blender:s.blender!==false,lunch:!!s.lunch,prep:Math.round(zahl(s.prep,0,3,0))};
   for(const k of ['apps','cuisines','goals','markets'])if(k in s)r[k]=texte(s[k]);return r};
  if(!obj(v))return null;const [art,id]=pfad.split('/');
  if(pfad==='app/settings')return einst(v);
  if(art==='items'){if(typeof v.k!=='string'||typeof v.id!=='string'||v.k+'-'+v.id!==id)return null;
   if(v.k==='own')return obj(v.v)&&typeof v.v.n==='string'?{k:'own',id:v.id,v:{n:v.v.n.slice(0,200),on:!!v.v.on}}:null;
   if(v.k==='price'||v.k==='mp')return Number.isFinite(v.v)&&v.v>=0&&v.v<1e6?{k:v.k,id:v.id,v:cent(v.v)}:null;
-  return v.k==='chk'&&typeof v.v==='string'&&/^[\w-]{1,40}$/.test(v.v)?{k:'chk',id:v.id,v:v.v}:v.k==='fav'?{k:'fav',id:v.id,v:1}:null}
+  return v.k==='chk'&&typeof v.v==='string'&&/^[\w-]{1,40}$/.test(v.v)?{k:'chk',id:v.id,v:v.v}:v.k==='fav'?{k:'fav',id:v.id,v:1}:v.k==='bew'&&hat(RBY,v.id)&&[-1,0,1].includes(v.v)?{k:'bew',id:v.id,v:v.v}:null}
  if(typeof v.id!=='string'||!/^[\w-]{1,40}$/.test(v.id)||art==='plans'&&v.id!==id||!Array.isArray(v.slots)||!obj(v.s))return null;
  const p={id:v.id,at:Math.round(zahl(v.at,0,1e15,0)),s:einst(v.s),have:Array.isArray(v.have)?v.have.filter(x=>hat(ING,x)):[],
-  slots:v.slots.filter(x=>obj(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!Number.isNaN(Date.parse(x.d))&&(x.id==null||hat(RBY,x.id))).slice(0,14).map(x=>({d:x.d,id:x.id??null,...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{})}))};
+  slots:v.slots.filter(x=>obj(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!Number.isNaN(Date.parse(x.d))&&(x.id==null||hat(RBY,x.id))).slice(0,14).map(x=>({d:x.d,id:x.id??null,...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{}),...(x.rest?{rest:true}:{})}))};
  if(Number.isFinite(v.c)&&Math.abs(v.c)<1e6)p.c=cent(v.c);return p}
 /* Kennt diese App-Version eine Allergie nicht, kann sie auch nicht richtig planen */
 const regelnOk=r=>!!r&&Array.isArray(r.allergies)&&r.allergies.every(a=>Object.hasOwn(ALLERG,a))&&Array.isArray(r.dislikes)&&['alles','fisch','veggie','vegan'].includes(r.diet)&&typeof r.noPork==='boolean';
@@ -207,7 +207,7 @@ const SEITEN={
   <div role="group" aria-labelledby="kp1"><h3 id="kp1">Allergien und Unverträglichkeiten</h3><div class="chips">${chip('k-keine','1','Keine',f.keine)}${Object.entries(ALLERG).map(([k,v])=>chip('k-alg',k,v,f.allergien.includes(k))).join('')}</div><p class="dim">Prüfe bei Allergien immer die Packung, auch auf Spuren.</p></div>
   <div role="group" aria-labelledby="kp2"><h3 id="kp2">Ernährung</h3><div class="chips">${Object.entries(app.DIET).map(([k,v])=>chip('k-diet',k,v,f.diet===k)).join('')}${chip('k-pork','1','Kein Schwein',f.pork)}</div></div>
   <div role="group" aria-labelledby="kp3"><h3 id="kp3">Mag ich nicht</h3><input id="kqd" type="search" placeholder="Zutat suchen" aria-label="Zutat suchen, die du nicht magst" value="${esc(f.q)}"><div class="chips pick" id="kld">${app.pickList('k-dis',f.dislikes,f.q)}</div></div>
-  <div role="group" aria-labelledby="kp4"><h3 id="kp4">Tagesziele</h3><div class="chips">${chip('k-ziel','1','Mit Zielen',z.on)}${chip('k-ziel','0','Ohne Ziele',!z.on)}</div>${z.on?`<div class="flds">${num('kcal','Kalorien','kcal')}${num('p','Eiweiß','g')}${num('c','Kohlenhydrate','g')}${num('f','Fett','g')}</div><h3>Anteil für die geplanten Mahlzeiten</h3><div class="chips">${[30,40,50,60,70,80].map(n=>chip('k-share',n,n+' %',z.share===n)).join('')}</div>`:''}<p class="dim">Diese Ziele zählen im Haushalt und ändern nur, was du für dich angezeigt bekommst. Einkauf und Mengen bleiben für alle gleich.</p></div>
+  <div role="group" aria-labelledby="kp4"><h3 id="kp4">Tagesziele</h3><div class="chips">${chip('k-ziel','1','Mit Zielen',z.on)}${chip('k-ziel','0','Ohne Ziele',!z.on)}</div>${z.on?`<div class="chips" style="margin-top:14px">${app.zielChips('k-verteilung',z)}</div><div class="flds">${num('kcal','Kalorien','kcal')}${num('p','Eiweiß','g')}${num('c','Kohlenhydrate','g')}${num('f','Fett','g')}</div><p id="kzt">${app.macroTxt(z)}</p><h3>Anteil für die geplanten Mahlzeiten</h3><div class="chips">${[30,40,50,60,70,80].map(n=>chip('k-share',n,n+' %',z.share===n)).join('')}</div>`:''}<p class="dim">Diese Ziele zählen im Haushalt und ändern nur, was du für dich angezeigt bekommst. Einkauf und Mengen bleiben für alle gleich.</p></div>
   <div class="kwer"><h3>Wer sieht das?</h3>${REGELTEXT}<p class="dim">Gespeichert wird bei Supabase. Wer diese App betreibt, kann technisch auf die Datenbank zugreifen.</p></div>
   ${profil?'':`<label class="kok"><input id="kok" type="checkbox" ${f.ok?'checked':''}><span>Ich bin einverstanden, dass Wochentopf diese Angaben, auch zu Allergien, speichert und in meinem Haushalt für gemeinsame Regeln nutzt.</span></label>`}
   ${meldung()}<div class="row"><button class="go">Profil speichern</button>${zurueck()}</div></form>${profil&&!hh?`<section class="ks"><p class="dim">Du kannst deine Einwilligung jederzeit zurückziehen. Dann wird dein Profil gelöscht.</p><div class="row">${app.btn('lnk','k-geh','Profil löschen','data-v="profilweg"')}</div></section>`:profil?'<p class="dim">Willst du deine Einwilligung zurückziehen, verlasse zuerst den Haushalt. Danach kannst du dein Profil hier löschen.</p>':''}`},
@@ -226,7 +226,7 @@ async function tu(fn,warte='Einen Moment …'){if(tut)return;tut=true;abbruch=fa
  if(b){b.textContent=warte;b.setAttribute('aria-disabled','true')}app.dlg.setAttribute('aria-busy','true');const alt=app.dlg.querySelector('.kmeld');if(alt)alt.textContent='';try{await fn()}catch(e){if(!(e instanceof Fehler))console.error(e);meld=TEXT[e.code]||TEXT.unbekannt;if(['nicht_mitglied','bereits_im_haushalt','mitglied_unbekannt','einladung_unbekannt','nur_verwaltung','letztes_mitglied'].includes(e.code))await laden()}
  finally{tut=false;app.dlg.removeAttribute('aria-busy')}if(seite===vor&&seite){zeig();if(falsch){const e=app.dlg.querySelector('#'+falsch);e?.focus();e?.select()}}else if(seite&&meld)zeig()}
 const einladungenLaden=async()=>{if(hh?.ich?.rolle!=='verwaltung')return;einladungen=(await hole(sb.from('einladungen').select('id,erstellt_am,gueltig_bis').is('eingeloest_am',null).is('widerrufen_am',null).order('erstellt_am'))).data;if(code&&!einladungen.some(e=>e.id===code.id))code=null};
-const zielForm=z=>{z=z||{};const r={on:!!z.on};for(const k of ['kcal','p','c','f','share'])r[k]=Number.isFinite(z[k])?Math.round(Math.min(9999,Math.max(0,z[k]))):app.PROF[k];return r};
+let zv=null;const zielForm=z=>{z=z||{};const r={on:!!z.on};for(const k of ['kcal','p','c','f','share'])r[k]=Number.isFinite(z[k])?Math.round(Math.min(9999,Math.max(0,z[k]))):app.PROF[k];r.v=MAKRO[z.v]?z.v:Number.isFinite(z.kcal)?'eig':'aus';zv=anteile(r);return r};
 function profilForm(){const p=profil;f={allergien:[...(p?.allergien||[])],keine:!!p&&!p.allergien.length,dislikes:(p?.abneigungen||[]).filter(x=>Object.hasOwn(ING,x)),diet:Object.hasOwn(app.DIET,p?.ernaehrungsform||'')?p.ernaehrungsform:'alles',pork:!!p?.kein_schwein,ziele:zielForm(p?.ziele),ok:false,q:'',version:p?.version||0}}
 /* Auf dem Gerät kann der Stand einer anderen Person liegen, deshalb nur auf ausdrücklichen Wunsch und nur ins leere Profil */
 function lokaleAngaben(){const s=(lies('wochentopf')||{}).S;return !profil&&s&&(s.allergies?.length||s.dislikes?.length||s.noPork||s.diet&&s.diet!=='alles'||s.prof?.on)?s:null}
@@ -249,7 +249,7 @@ const AKTIONEN={
  'k-geh':v=>geh(v),'k-pass':()=>geh('passwort'),
  'k-profil':()=>{danach='start';profilForm();geh('profil')},'k-anlegen':()=>mitProfil('anlegen'),'k-beitreten':()=>mitProfil('beitreten'),
  'k-lokal':()=>{lokalInsFormular();zeig()},'k-keine':()=>{f.keine=!f.keine;if(f.keine)f.allergien=[];zeig()},'k-alg':v=>{f.allergien=f.allergien.includes(v)?f.allergien.filter(x=>x!==v):[...f.allergien,v];if(f.allergien.length)f.keine=false;zeig()},
- 'k-diet':v=>{f.diet=v;zeig()},'k-pork':()=>{f.pork=!f.pork;zeig()},'k-dis':v=>{f.dislikes=f.dislikes.includes(v)?f.dislikes.filter(x=>x!==v):[...f.dislikes,v];zeig()},'k-ziel':v=>{f.ziele.on=v==='1';zeig()},'k-share':v=>{f.ziele.share=+v;zeig()},
+ 'k-diet':v=>{f.diet=v;zeig()},'k-pork':()=>{f.pork=!f.pork;zeig()},'k-dis':v=>{f.dislikes=f.dislikes.includes(v)?f.dislikes.filter(x=>x!==v):[...f.dislikes,v];zeig()},'k-ziel':v=>{f.ziele.on=v==='1';zeig()},'k-share':v=>{f.ziele.share=+v;zeig()},'k-verteilung':v=>{zielSetzen(f.ziele,'v',v);zv=anteile(f.ziele);zeig()},
  'k-profilweg':()=>tu(async()=>{await rpc('profil_loeschen');profil=null;app.refresh();weiter('start');meld='Dein Profil ist gelöscht.'}),
  'k-code':()=>tu(async()=>{code=await rpc('einladung_erstellen',{p_haushalt:hh.id});await einladungenLaden().catch(()=>{});meld='Der Einladungscode ist erzeugt.'}),
  'k-kopie':async()=>{try{await navigator.clipboard.writeText(code.code);meld='Code kopiert.'}catch{meld='Kopieren wurde vom Browser blockiert. Schreib den Code bitte ab.'}zeig()},
@@ -291,7 +291,7 @@ function start(a){app=a;Object.assign(app.A,AKTIONEN);
  kopf=document.createElement('header');kopf.id='kopf';kopf.innerHTML='<span role="status" class="dim"></span><button class="sec" data-a="konto"></button>';document.querySelector('main').before(kopf);document.body.style.height='auto';
  document.addEventListener('submit',e=>{const g=ABSENDEN[e.target.id];if(g&&!e.submitter?.dataset.a){e.preventDefault();g()}});
  document.addEventListener('input',e=>{const t=e.target;if(!f||!app.dlg.contains(t))return;if(t.id==='kqd'){f.q=t.value;app.dlg.querySelector('#kld').innerHTML=app.pickList('k-dis',f.dislikes,f.q)}if(t.id==='kok')f.ok=t.checked;if(t.id==='khn')f.haus=t.value;if(t.id==='kan')f.ich=t.value;if(t.id==='kec')f.code=t.value;
-  if(t.id.startsWith('kz_'))f.ziele[t.id.slice(3)]=Math.min(9999,parseInt(t.value.replace(/\D/g,''))||0)});
+  if(t.id.startsWith('kz_'))zv=app.zielTippen(f.ziele,'kz_',t,zv,app.dlg)});
  app.dlg.addEventListener('close',()=>{if(app.dlg.open)return;if(tut)abbruch=true;seite=null;erst='';code=null;app.dlg.querySelectorAll('input[type=password]').forEach(x=>{x.value=''});app.dlg.removeAttribute('aria-labelledby')});
  // Bekannter Haushalt steht sofort da, geprüft wird gleich danach
  const m=lies(M);if(m?.id){u={id:m.id,email:m.email||''};if(m.hid)betreten(m.hid)}leiste();

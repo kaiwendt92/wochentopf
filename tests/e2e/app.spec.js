@@ -78,3 +78,40 @@ test('kaputter Speicher legt die App nicht lahm', async ({ page }) => {
   await page.reload();
   await expect(page.locator('main')).not.toBeEmpty();
 });
+
+test('Ziele: Kalorien und Makros rechnen sich gegenseitig um', async ({ page }) => {
+  await page.click('text=Mit Zielen planen');const f = k => page.locator('#k_' + k), werte = async () => [await f('kcal').inputValue(), await f('p').inputValue(), await f('c').inputValue(), await f('f').inputValue()].map(Number);
+  expect(await werte()).toEqual([2200, 110, 275, 73]);await expect(page.locator('#mk')).toContainText('20 % Eiweiß, 50 % Kohlenhydrate und 30 % Fett');
+  await f('kcal').fill('');await f('kcal').pressSequentially('2000');expect(await werte()).toEqual([2000, 100, 250, 67]);await expect(f('kcal')).toBeFocused();
+  await page.click('text=Eiweißreich');expect(await werte()).toEqual([2000, 150, 200, 67]);
+  await f('p').fill('180');expect(await werte()).toEqual([180 * 4 + 200 * 4 + 67 * 9, 180, 200, 67]);await expect(page.locator('text=Eigene Verteilung')).toHaveAttribute('aria-pressed', 'true');await expect(page.locator('text=Eiweißreich')).toHaveAttribute('aria-pressed', 'false');
+  await f('kcal').fill('');await f('kcal').pressSequentially('2500');const [, p, c] = await werte();expect(Math.abs(p / c - .9)).toBeLessThan(.02);
+});
+
+async function zweiTage(page) {
+  await next(page);await page.click('text=Nächste Woche');await page.click('text=An 4 Tagen');await expect(page.locator('main')).toContainText('Du kochst 3-mal für 2 Tage');
+  for (let i = 0; i < 3; i++) await next(page);await page.click('[data-a=make]');await expect(page.locator('.big').first()).toBeVisible();
+}
+test('Für 2 Tage kochen: Reste im Plan, tauschen, frisch kochen, streichen', async ({ page }) => {
+  await zweiTage(page);let s = (await stand(page)).P.slots;expect(s.map(x => !!x.rest).filter(Boolean).length).toBe(3);s.forEach((x, i) => { if (x.rest) expect(x.id).toBe(s[i - 1].id) });
+  await expect(page.locator('.meal h3', { hasText: 'Reste:' })).toHaveCount(3);await expect(page.locator('main')).toContainText('4 Gerichte');
+  const r = s.findIndex(x => x.rest);await page.click(`[data-a=swap][data-v="${r - 1}"]`);await expect(page.locator('dialog')).toContainText('gilt für beide Tage');await page.locator('.alt').first().click();
+  let n = (await stand(page)).P.slots;expect(n[r].id).toBe(n[r - 1].id);expect(n[r].id).not.toBe(s[r].id);
+  await page.locator('.meal').nth(r - 1).locator('[data-a=rec]').click();await expect(page.locator('dialog')).toContainText('Reicht für 2 Tage');await expect(page.locator('dialog')).toContainText('4 Portionen');await page.keyboard.press('Escape');
+  await page.click('text=Neu mischen');n = (await stand(page)).P.slots;expect(n.filter(x => x.rest).length).toBe(3);expect(n[r].id).toBe(n[r - 1].id);
+  await page.click(`[data-a=swap][data-v="${r}"]`);await page.locator('.alt').first().click();n = (await stand(page)).P.slots;expect(n[r].rest).toBeUndefined();expect(n[r].id).not.toBe(n[r - 1].id);
+  const q = n.findIndex(x => x.rest);await page.click(`[data-a=drop][data-v="${q - 1}"]`);n = (await stand(page)).P.slots;expect(n[q - 1].id).toBeNull();expect(n[q].rest).toBeUndefined();expect(n[q].id).not.toBeNull();
+  await page.reload();expect((await stand(page)).P.slots).toEqual(n);await nav(page, 'Einkauf');expect(await page.locator('.it').count()).toBeGreaterThan(5);
+});
+test('Bewerten nach dem Kochen und im Rezept, „Nie wieder“ verschwindet aus neuen Plänen', async ({ page }) => {
+  await plan(page);const id = (await stand(page)).P.slots[0].id;await page.locator('.meal').first().locator('[data-a=rec]').click();await page.click('text=Jetzt kochen');
+  while (await page.locator('[data-a=cs][data-v="1"]').count()) await page.click('[data-a=cs][data-v="1"]');await page.click('text=Fertig, guten Appetit');
+  await expect(page.locator('dialog')).toContainText('Wie hat es geschmeckt?');await page.click('dialog >> text=Nie wieder');await expect(page.locator('dialog')).toBeHidden();expect((await stand(page)).I['bew-' + id].v).toBe(-1);
+  for (let i = 0; i < 4; i++) { await nav(page, 'Start');await plan(page, false);expect((await stand(page)).P.slots.map(x => x.id)).not.toContain(id) }
+  await nav(page, 'Rezepte');await page.click('[data-a=rf] >> text=Nie wieder');await expect(page.locator('.meal')).toHaveCount(1);await page.locator('.meal [data-a=rec]').click();await expect(page.locator('dialog [data-a=bew][data-v="-1"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('dialog [data-a=bew][data-v="1"]');await expect(page.locator('dialog [data-a=bew][data-v="1"]')).toHaveAttribute('aria-pressed', 'true');expect((await stand(page)).I['bew-' + id].v).toBe(1);
+});
+test('Plan fragt am Tag danach nach der Bewertung', async ({ page }) => {
+  await plan(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf), t = new Date();t.setDate(t.getDate() - 1);l.P.slots[0].d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;l.P.slots[0].id = 'dal';localStorage.wochentopf = JSON.stringify(l) });
+  await page.reload();await expect(page.locator('main')).toContainText('Wie war Rotes Linsen-Dal?');await page.locator('main [data-a=bew][data-v="1"]').click();await expect(page.locator('main')).not.toContainText('Wie war Rotes');
+});
