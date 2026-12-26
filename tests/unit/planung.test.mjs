@@ -109,3 +109,11 @@ test('Kalorien ändern die Makros, Makros ändern die Kalorien', () => {
   const a = anteile(g); zielSetzen(g, 'kcal', 3000, a); assert.ok(Math.abs(kcalAus(g) - 3000) < 12); anteile(g).forEach((x, i) => assert.ok(Math.abs(x - a[i]) < 1));
   const vor = { ...g }; zielSetzen(g, 'kcal', 30, a); assert.deepEqual([g.p, g.c, g.f], [vor.p, vor.c, vor.f], 'Zwischenstand beim Tippen');
 });
+
+/* ---- Kinder ---- */
+test('Kinder zählen nach Alter anteilig, Babys gar nicht', () => {
+  const { esser, kinderZahl } = app, s = settings({ kinder: { klein: 1, schule: 2, baby: 3, constructor: 5 } });
+  assert.equal(esser(s), 2 + .45 + 1.5); assert.equal(kinderZahl(s), 3); assert.equal(esser(settings()), 2);
+  const z = Object.keys(RBY.dal.z)[0]; assert.ok(Math.abs(needs(['dal'], s)[z] / needs(['dal'], settings())[z] - 3.95 / 2) < 1e-9);
+  const p = { on: true, kcal: 2000, share: 40 }; assert.ok(Math.abs(app.portion('dal', { ...s, prof: p }) - app.portion('dal', settings({ prof: p }))) < 1e-9, 'eigene Portion bleibt gleich');
+});

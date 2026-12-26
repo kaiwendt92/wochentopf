@@ -5,12 +5,12 @@ before(() => setup().catch(e => { console.error(e.full);throw e }));after(teardo
 const fehler = (p, code) => assert.rejects(p, e => { assert.equal(e.message, code, e.full);return true });
 const verboten = p => assert.rejects(p, e => { assert.equal(e.state, '42501', e.full);return true });
 const plan = (o = {}) => ({ id: 'p1', at: 1, s: { budget: 50, portions: 2, markets: ['lidl'], goals: ['protein'] }, have: [], slots: [{ d: '2026-12-28', id: 'x', lock: true }], ...o });
-const TABELLEN = ['profile', 'haushalte', 'mitglieder', 'einladungen', 'dokumente'];
+const TABELLEN = ['profile', 'haushalte', 'mitglieder', 'einladungen', 'dokumente', 'kinder'];
 
 /* ---- Rechte allgemein ---- */
 test('RLS ist auf allen Tabellen aktiv', async () => {
   const t = await rows(`select n.nspname || '.' || c.relname as t, c.relrowsecurity as an from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'intern') and c.relkind in ('r', 'p')`);
-  assert.equal(t.length, 6);assert.deepEqual(t.filter(x => !x.an), []);
+  assert.equal(t.length, 7);assert.deepEqual(t.filter(x => !x.an), []);
   assert.deepEqual(await rows(`select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'intern') and c.relkind in ('v', 'm', 'f')`), []);
 });
 
@@ -18,7 +18,7 @@ test('Tabellenrechte: angemeldet nur Lesen, anonym nichts', async () => {
   const p = await rows(`select r.r || ' ' || n.nspname || '.' || c.relname || ' ' || p.p as x from pg_class c join pg_namespace n on n.oid = c.relnamespace,
     unnest(array['anon', 'authenticated']) r(r), unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p(p)
     where n.nspname in ('public', 'intern') and c.relkind = 'r' and has_table_privilege(r.r, c.oid, p.p) order by 1`);
-  assert.deepEqual(p.map(x => x.x), ['dokumente', 'haushalte', 'mitglieder', 'profile'].map(t => `authenticated public.${t} SELECT`));
+  assert.deepEqual(p.map(x => x.x), ['dokumente', 'haushalte', 'kinder', 'mitglieder', 'profile'].map(t => `authenticated public.${t} SELECT`));
   const s = await rows(`select r.r, a.attname as s, p.p from pg_attribute a, unnest(array['anon', 'authenticated']) r(r), unnest(array['SELECT', 'INSERT', 'UPDATE']) p(p)
     where a.attrelid = 'public.einladungen'::regclass and a.attnum > 0 and has_column_privilege(r.r, a.attrelid, a.attnum, p.p)`);
   assert.deepEqual(s.map(x => `${x.r} ${x.s} ${x.p}`).sort(), ['eingeloest_am', 'erstellt_am', 'gueltig_bis', 'haushalt_id', 'id', 'widerrufen_am'].map(x => `authenticated ${x} SELECT`));
@@ -28,7 +28,7 @@ test('Funktionsrechte: genau die vorgesehenen, alle mit festem search_path', asy
   const f = await rows(`select n.nspname as s, p.proname as f, prosecdef as d, proconfig as c, has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'intern')`);
   assert.deepEqual(f.filter(x => x.anon), []);
-  assert.deepEqual(f.filter(x => x.auth).map(x => x.s + '.' + x.f).sort(), ['intern.mein_haushalt', 'intern.mein_verwalteter_haushalt', ...['dokument_speichern', 'einladung_erstellen', 'einladung_widerrufen', 'haushalt_anlegen', 'haushalt_beitreten', 'haushalt_regeln', 'haushalt_verlassen', 'mitglied_entfernen', 'profil_loeschen', 'profil_speichern'].map(x => 'public.' + x)]);
+  assert.deepEqual(f.filter(x => x.auth).map(x => x.s + '.' + x.f).sort(), ['intern.mein_haushalt', 'intern.mein_verwalteter_haushalt', ...['dokument_speichern', 'einladung_erstellen', 'einladung_widerrufen', 'haushalt_anlegen', 'haushalt_beitreten', 'haushalt_regeln', 'haushalt_verlassen', 'kind_loeschen', 'kind_speichern', 'mitglied_entfernen', 'profil_loeschen', 'profil_speichern'].map(x => 'public.' + x)]);
   assert.deepEqual(f.filter(x => !x.c?.includes('search_path=pg_catalog, pg_temp')), []);
   assert.deepEqual(f.filter(x => x.s === 'public' && !x.d), []);
 });
@@ -415,4 +415,31 @@ test('Startpasswort: nur für den Betreiber, meldet ab und verlangt ein eigenes'
     [{ ziel: true, neu: true, m: { x: 1 }, s: 0 }, { ziel: false, neu: false, m: { eigenes_passwort: true, x: 1 }, s: 1 }]);
   await assert.rejects(admin(`set role postgres;select intern.passwort_zuruecksetzen('niemand@example.org')`), /Kein Konto/);
   for (const uid of [null, a]) await assert.rejects(read(uid, `select intern.passwort_zuruecksetzen('x') as x`), e => e.state === '42501');
+});
+
+/* ---- Kinder ---- */
+const kind = (uid, h, o = {}) => rpc(uid, 'kind_speichern', { p_haushalt: h, p_id: randomUUID(), p_name: 'Mia', p_gruppe: 'klein', p_allergien: [], p_abneigungen: [], p_einwilligung: true, p_version: 0, ...o });
+test('Kinder: alle im Haushalt sehen und ändern sie, ihre Angaben gelten in den Regeln', async () => {
+  const { h, a } = await haushalt(), b = await person();await profil(b);await beitreten(b, (await einladen(a, h)).code);
+  const id = randomUUID(), v0 = await version(h), r = await kind(a, h, { p_id: id, p_allergien: ['nuss', 'ei', 'nuss'], p_abneigungen: ['lauch'] });assert.equal(r.status, 'gespeichert');assert.equal(await version(h), v0 + 1);
+  assert.deepEqual(await read(b, 'select name, gruppe, allergien from public.kinder'), [{ name: 'Mia', gruppe: 'klein', allergien: ['ei', 'nuss'] }]);
+  const g = await rpc(b, 'haushalt_regeln', { p_haushalt: h });assert.deepEqual([g.allergies, g.dislikes, g.diet, g.noPork], [['ei', 'nuss'], ['lauch'], 'alles', false]);assert.ok(!JSON.stringify(g).includes('Mia'));
+  const w = { p_id: id, p_name: 'Mia', p_gruppe: 'vorschule', p_allergien: ['ei'], p_abneigungen: [] }, x = await kind(b, h, { ...w, p_version: r.version });assert.equal(x.version, r.version + 1);
+  assert.equal((await kind(b, h, { ...w, p_version: r.version })).status, 'gespeichert', 'Wiederholung ist kein Konflikt');
+  const k = await kind(a, h, { p_id: id, p_version: r.version });assert.equal(k.status, 'konflikt');assert.deepEqual(k.kind.allergien, ['ei']);assert.deepEqual((await rpc(a, 'haushalt_regeln', { p_haushalt: h })).allergies, ['ei']);
+  await rpc(b, 'kind_loeschen', { p_haushalt: h, p_id: id });assert.deepEqual((await rpc(a, 'haushalt_regeln', { p_haushalt: h })).allergies, []);
+});
+test('Kinder: Fremde und Entfernte kommen nicht heran', async () => {
+  const { h, a } = await haushalt({}), { h: h2, a: c } = await haushalt({}), b = await person();await profil(b);await beitreten(b, (await einladen(a, h)).code);
+  const id = randomUUID(), { version: v } = await kind(a, h, { p_id: id });
+  assert.deepEqual(await read(c, 'select 1 as x from public.kinder'), []);await fehler(kind(c, h, { p_id: id, p_version: v }), 'nicht_mitglied');await fehler(rpc(c, 'kind_loeschen', { p_haushalt: h, p_id: id }), 'nicht_mitglied');
+  await fehler(kind(c, h2, { p_id: id }), 'kind_unbekannt');await fehler(kind(c, h2, { p_id: id, p_version: v }), 'kind_unbekannt');await rpc(c, 'kind_loeschen', { p_haushalt: h2, p_id: id });assert.equal((await read(a, 'select 1 as x from public.kinder')).length, 1);
+  await verboten(write(a, `update public.kinder set name = 'x'`));await verboten(rpc(null, 'kind_loeschen', { p_haushalt: h, p_id: id }));
+  await rpc(a, 'mitglied_entfernen', { p_haushalt: h, p_user: b });assert.deepEqual(await read(b, 'select 1 as x from public.kinder'), []);await fehler(kind(b, h), 'nicht_mitglied');
+  await rpc(a, 'haushalt_verlassen', { p_haushalt: h, p_loeschen_bestaetigt: true });assert.deepEqual(await rows(`select 1 from public.kinder where id = ${lit(id)}`), [], 'mit dem Haushalt gelöscht');
+});
+test('Kinder: ungültige Angaben und Obergrenze', async () => {
+  const { h, a } = await haushalt();
+  for (const [o, f] of [[{ p_einwilligung: false }, 'einwilligung_fehlt'], [{ p_name: ' ' }, 'name_ungueltig'], [{ p_gruppe: 'opa' }, 'angaben_ungueltig'], [{ p_allergien: ['<b>'] }, 'angaben_ungueltig'], [{ p_allergien: null }, 'angaben_fehlen'], [{ p_version: null }, 'version_fehlt'], [{ p_version: 5 }, 'kind_unbekannt']]) await fehler(kind(a, h, o), f);
+  for (let i = 0; i < 10; i++) await kind(a, h, { p_name: 'K' + i });await fehler(kind(a, h), 'zu_viele_kinder');
 });

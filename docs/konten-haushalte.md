@@ -9,6 +9,7 @@
 - **Haushalt:** genau einer je Person. Beitritt mit Einmalcode, 7 Tage gültig, widerrufbar.
 - **Gemeinsam:** Plan, frühere Pläne, Haken, eigene Artikel, Preise, Favoriten, Bewertungen, Märkte, Budget und übrige Planeinstellungen.
 - **Privat:** Allergien, Abneigungen, Ernährungsform, „kein Schwein“, Kalorien- und Makroziele. Nur die Person selbst liest sie.
+- **Kinder:** haben kein Konto. Alle Erwachsenen im Haushalt sehen und ändern Rufname, Altersgruppe, Allergien und Abneigungen, ein Geburtsdatum gibt es nicht. Im Plan steht nur die Zahl je Altersgruppe. Unter 1 Jahr keine Portion, Allergien gelten trotzdem.
 - **Gemeinsame Regeln:** Eine Datenbankfunktion liefert Mitgliedern die Vereinigung ohne Namen: Allergien, Abneigungen, Ernährungsform, „kein Schwein“. Rückschlüsse auf Einzelne sind trotzdem möglich: zu zweit sofort, ab drei Personen etwa durch Vergleich vor und nach einem Beitritt, Austritt oder einer Änderung. Die App sagt das vor dem Beitritt. Ziele und Makros liefert die Funktion nicht.
 - **Eigenes Profil ohne Haushalt:** Angemeldet gelten die eigenen Allergien, Abneigungen und Ernährungsform auch ohne Haushalt, zusätzlich zur Auswahl beim Planen. Sind sie nicht abrufbar, entsteht kein neuer Plan.
 - **Content-Security-Policy:** als `_headers` für Cloudflare Pages, nicht als Meta-Tag. Im Claude-Artefakt setzt die Plattform eigene Regeln und Skripte, ein Meta-Tag könnte sie sperren.
@@ -61,7 +62,7 @@ Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) 
    - `_headers` setzt die Schutzregeln (Content-Security-Policy).
    - Der lokale Stand zieht nicht mit um, er bleibt unter der alten Adresse.
 2. **Projekt (erledigt):** „Wochentopf Frankfurt“ im Free-Tarif, Region `eu-central-1`.
-3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` und `0002_startpasswort.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
+3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` , `0002_startpasswort.sql` und `0003_kinder.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
 4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
 5. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus. In den Einstellungen des E-Mail-Anbieters dort „Require current password when changing password“ (Wortlaut kann abweichen) einschalten und die Mindestlänge auf 10 setzen: Die Prüfungen in der App allein lassen sich umgehen. „Require reauthentication“ aus lassen, das bräuchte Mails.
 6. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“ und „Auto Confirm User“, dazu ein zufälliges Startpasswort. Dieses der Person direkt geben. „Send invitation“ nicht nutzen, das verschickt eine Mail.
@@ -108,6 +109,8 @@ Nur angemeldet aufrufbar. Alle Parameter außer den mit `?` markierten müssen m
 | `haushalt_beitreten` | `p_code`, `p_anzeigename`, `p_einwilligung` | `{status:'beigetreten', haushalt_id}`, `{status:'code_ungueltig'}` oder `{status:'zu_viele_versuche'}` |
 | `haushalt_verlassen` | `p_haushalt`, `p_loeschen_bestaetigt?` | `{status:'verlassen', haushalt_geloescht}` |
 | `mitglied_entfernen` | `p_haushalt`, `p_user` | `{status:'entfernt'}` |
+| `kind_speichern` | `p_haushalt`, `p_id` (vergibt die App), `p_name` (bis 40), `p_gruppe` (`baby`, `klein`, `vorschule`, `schule`, `gross`, `jugend`), `p_allergien`, `p_abneigungen`, `p_einwilligung`, `p_version` (0 = neu) | `{status:'gespeichert', version}` oder `{status:'konflikt', version, kind}` |
+| `kind_loeschen` | `p_haushalt`, `p_id` | `{status:'geloescht'}` |
 | `haushalt_regeln` | `p_haushalt` | `{version, allergies, dislikes, diet, noPork}`, Feldnamen wie in `plan.js` |
 | `dokument_speichern` | `p_haushalt`, `p_pfad`, `p_inhalt` (`null` löscht), `p_version?` | `{status:'gespeichert', version}` oder `{status:'konflikt', version, inhalt}` |
 
@@ -119,7 +122,7 @@ Nur angemeldet aufrufbar. Alle Parameter außer den mit `?` markierten müssen m
 
 Stehen in `error.message` (`error.code` ist `P0001`):
 
-`nicht_angemeldet`, `nicht_mitglied`, `nur_verwaltung`, `einwilligung_fehlt`, `angaben_fehlen`, `angaben_ungueltig`, `profil_fehlt`, `name_ungueltig`, `bereits_im_haushalt`, `haushalt_voll`, `letztes_mitglied`, `eigene_mitgliedschaft`, `mitglied_unbekannt`, `einladung_unbekannt`, `zu_viele_einladungen`, `pfad_ungueltig`, `inhalt_ungueltig`, `private_felder`, `zu_gross`, `version_fehlt`, `zu_viele_dokumente`
+`nicht_angemeldet`, `nicht_mitglied`, `nur_verwaltung`, `einwilligung_fehlt`, `angaben_fehlen`, `angaben_ungueltig`, `profil_fehlt`, `name_ungueltig`, `bereits_im_haushalt`, `haushalt_voll`, `letztes_mitglied`, `eigene_mitgliedschaft`, `mitglied_unbekannt`, `einladung_unbekannt`, `zu_viele_einladungen`, `pfad_ungueltig`, `inhalt_ungueltig`, `private_felder`, `zu_gross`, `version_fehlt`, `zu_viele_dokumente`, `kind_unbekannt`, `zu_viele_kinder`
 
 `error.code` `42501` heißt: keine Berechtigung, etwa ohne Anmeldung.
 
@@ -138,6 +141,7 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 | `haushalte` | der eigene | `id, name, regeln_version, erstellt_am` |
 | `mitglieder` | eigener Haushalt | `user_id, haushalt_id, anzeigename, rolle` (`verwaltung`, `mitglied`), `beigetreten_am` |
 | `einladungen` | nur für die Verwaltung | `id, haushalt_id, erstellt_am, gueltig_bis, eingeloest_am, widerrufen_am`; Spalten einzeln nennen, `*` wird abgelehnt |
+| `kinder` | eigener Haushalt | `id, haushalt_id, name, gruppe, allergien, abneigungen, einwilligung_am, version, erstellt_am, geaendert_am` |
 | `dokumente` | eigener Haushalt | `haushalt_id, pfad, inhalt` (`null` = gelöscht), `version, geaendert_von, geaendert_am` |
 
 Supabase liefert je Abfrage in der Voreinstellung höchstens 1000 Zeilen. `dokumente` deshalb mit `order('pfad')` und `range()` seitenweise laden.

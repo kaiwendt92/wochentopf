@@ -45,6 +45,10 @@ test('Bewertungen und Reste: nur gültige Werte', () => {
   for (const [id, v] of [['dal', 2], ['dal', '1'], ['constructor', 1], ['gibtsnicht', 1]]) assert.equal(k.sauber('items/bew-' + id, { k: 'bew', id, v }), null);
   assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: { prep: 99 }, slots: [{ d: '2026-12-28', id: 'dal', rest: 'ja' }] })), { id: 'a', at: 0, s: j(k.sauber('app/settings', { prep: 3 })), have: [], slots: [{ d: '2026-12-28', id: 'dal', rest: true }] });
 });
+test('Kinder in gemeinsamen Einstellungen: nur Zahlen je Altersgruppe, keine Namen oder Allergien', () => {
+  const s = k.sauber('app/settings', { kinder: { klein: 2, baby: 1, schule: 0, gross: 99, constructor: 1, name: 'Mia' }, ohne: ['0a1b-2', '<b>', 5] });
+  assert.deepEqual(j(s.kinder), { klein: 2, gross: 9 });assert.deepEqual(j(s.ohne), ['0a1b-2']);assert.ok(!('kinder' in k.sauber('app/settings', { kinder: 'x' })));
+});
 test('unbrauchbare gemeinsame Daten werden verworfen', () => {
   for (const [p, v] of [['app/plan', { id: '<b>', s: {}, slots: [] }], ['app/plan', { id: 'a', slots: [] }], ['app/plan', null], ['plans/a', { id: 'b', s: {}, slots: [] }], ['items/chk-a', { k: 'chk', id: 'b', v: 'x' }], ['items/mp-a', { k: 'mp', id: 'a', v: '1' }], ['items/own-a', { k: 'own', id: 'a', v: { n: 1 } }]]) assert.equal(k.sauber(p, v), null, p);
   const p = k.sauber('app/plan', { id: 'a', s: { portions: '<img>', markets: ['constructor', '<b>', 'lidl'] }, slots: [{ d: '<img>', id: 'dal' }, { d: '2026-12-28', id: 'constructor' }, null] });

@@ -115,3 +115,11 @@ test('Plan fragt am Tag danach nach der Bewertung', async ({ page }) => {
   await plan(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf), t = new Date();t.setDate(t.getDate() - 1);l.P.slots[0].d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;l.P.slots[0].id = 'dal';localStorage.wochentopf = JSON.stringify(l) });
   await page.reload();await expect(page.locator('main')).toContainText('Wie war Rotes Linsen-Dal?');await page.locator('main [data-a=bew][data-v="1"]').click();await expect(page.locator('main')).not.toContainText('Wie war Rotes');
 });
+
+test('Kinder essen mit: Zahl je Alter, größere Mengen, Hinweis im Rezept', async ({ page }) => {
+  await next(page);await page.click('text=Nächste Woche');await page.click('text=Kinder essen mit');await page.click('[data-a=kn][data-v=klein][data-p="1"]');await page.click('[data-a=kn][data-v=schule][data-p="1"]');await expect(page.locator('main')).toContainText('Zusammen etwa 3,2 normale Portionen');await expect(page.locator('main')).toContainText('Unter 1 Jahr plant die App keine Portion');
+  for (let i = 0; i < 3; i++) await next(page);await page.click('[data-a=make]');await expect(page.locator('main')).toContainText('für 2 Erwachsene und 2 Kinder');expect((await stand(page)).P.s.kinder).toEqual({ klein: 1, schule: 1 });
+  await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf);l.P.slots[0].id = 'cashewtofu';localStorage.wochentopf = JSON.stringify(l) });await page.reload();await page.locator('.meal [data-a=rec]').first().click();
+  const d = page.locator('dialog');await expect(d).toContainText('3,2 Portionen');await expect(d).toContainText('Für 2 Erwachsene und 2 Kinder');await expect(d).toContainText('Hacke Nüsse');await page.click('[aria-label="Eine Portion mehr"]');await expect(d).toContainText('4 Portionen');await expect(d).not.toContainText('Für 2 Erwachsene und');await page.keyboard.press('Escape');
+  await nav(page, 'Start');await expect(page.locator('text=Kinder essen mit')).toHaveAttribute('aria-pressed', 'true');await page.click('text=Keine Kinder');await expect(page.locator('.krows')).toHaveCount(0);
+});

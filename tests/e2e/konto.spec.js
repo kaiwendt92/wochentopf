@@ -439,3 +439,16 @@ test('Ziele im Konto rechnen Kalorien und Makros um; Bewertungen gelten für den
   const h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['dal', 'bolognese']), 0);await a.locator('.meal [data-a=rec]').first().click();await a.click('dialog [data-a=bew][data-v="1"]');await expect(a.locator('dialog')).toContainText('gilt für euren Haushalt');
   await expect.poll(async () => (await dok(h, 'items/bew-dal'))?.inhalt.v).toBe(1);await nav(b, 'Rezepte');await expect(b.locator('[data-a=rf]', { hasText: 'Gern wieder' })).toBeVisible();
 });
+
+test('Kinder im Haushalt: anlegen, Allergie gilt für alle, abwählen, ändern, löschen', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b), m = a.locator('.kmeld');await setze(a, h, 'app/plan', plan(['bolognese', 'dal']), 0);await expect(b.locator('.meal')).toHaveCount(2);
+  await konto(a);await a.click('text=Kind anlegen');await titel(a, 'Kind anlegen');await a.click('#kf-kind .go');await expect(m).toContainText('Wie heißt das Kind');await a.fill('#kkn', 'Mia <b>');await a.click('#kf-kind .go');await expect(m).toContainText('Wähle das Alter');
+  await a.click('dialog >> text=Unter 1 Jahr');await expect(ok(a)).toContainText('nichts für Babys');await a.click('dialog >> text=1 bis 3 Jahre');await a.click('#kf-kind .go');await expect(m).toContainText('Hat das Kind Allergien');await a.click('dialog >> text=Gluten');await a.click('#kf-kind .go');await expect(m).toContainText('Einwilligung');await expect(a.locator('#kkn')).toHaveValue('Mia <b>');
+  await a.check('#kok');await a.click('#kf-kind .go');await titel(a, 'Konto und Haushalt');await expect(ok(a)).toContainText('Mia <b>');await expect(ok(a)).toContainText('1 bis 3 Jahre, Allergien: Gluten');await zu(a);
+  await expect(b.locator('main')).toContainText('Passt nicht zu euren Angaben', { timeout: 5000 });
+  await nav(b, 'Start');await expect(b.locator('[data-a=kid]')).toHaveText('Mia <b>');await expect(b.locator('main')).toContainText('Zusammen etwa 2,5 normale Portionen');await b.click('text=Nächste Woche');while (await b.locator('[data-a=next]').count()) await b.click('[data-a=next]');await b.click('[data-a=make]');
+  await expect(b.locator('main')).toContainText('für 2 Erwachsene und 1 Kind');const p = (await dok(h, 'app/plan')).inhalt;expect(p.s.kinder).toEqual({ klein: 1 });expect(JSON.stringify(p)).not.toContain('Mia');expect(ohne(p.slots.map(x => x.id), 'gluten')).toEqual([]);
+  await nav(b, 'Start');await b.click('[data-a=kid]');await expect(b.locator('main')).not.toContainText('Zusammen etwa');
+  await konto(b);await b.click('[aria-label="Mia <b> ändern"]');await b.click('dialog >> text=Keine');await b.click('dialog >> text=4 bis 6 Jahre');await b.click('#kf-kind .go');await expect(ok(b)).toContainText('4 bis 6 Jahre, keine Allergien');
+  await konto(a);await expect(ok(a)).toContainText('4 bis 6 Jahre, keine Allergien');await a.click('[aria-label="Mia <b> ändern"]');await a.click('dialog >> text=Löschen');await a.click('[data-a=k-kindweg]');await expect(ok(a)).toContainText('Kinder brauchen kein Konto');expect(await sql(`select 1 from public.kinder where haushalt_id = '${h}'`)).toEqual([]);
+});

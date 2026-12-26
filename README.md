@@ -8,6 +8,7 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 
 - Profil mit Kalorien- und Makrozielen, die sich gegenseitig umrechnen (ausgewogen, eiweißreich oder eigene Verteilung), daraus eigene Portionsgröße je Gericht
 - Auf Wunsch für 2 Tage kochen, der Tag danach steht als Reste im Plan
+- Kinder essen mit: Portion nach Alter, im Haushalt mit eigenen Allergien
 - Gerichte bewerten, der Planer richtet sich danach
 - Budget für den Rest der Woche oder die nächste Woche
 - Ernährungsform, Allergien, ungeliebte Zutaten, Küche, Kochzeit

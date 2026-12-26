@@ -27,7 +27,13 @@ function zielSetzen(g,feld,wert,eigen){
 function target(s){const g=s.prof;if(!g?.on||!g.kcal)return null;const k=g.share/100/(s.lunch?2:1),t={kcal:g.kcal*k};for(const m of ['p','c','f'])if(g[m])t[m]=g[m]*k;return t}
 // Größe der eigenen Portion, damit die Kalorien passen
 function portion(id,s){const t=target(s);return t?Math.min(1.6,Math.max(.6,Math.round(t.kcal/RBY[id].nut.kcal*10)/10)):1}
-const eaters=(id,s)=>s.portions-1+portion(id,s);
+/* Kinder essen kleinere Portionen: grob der Energiebedarf des Alters im Verhältnis zu Erwachsenen (DGE-Richtwerte).
+   Unter 1 Jahr keine Portion, die Rezepte enthalten Salz und teils Honig. */
+const ALTER={baby:['Unter 1 Jahr',0],klein:['1 bis 3 Jahre',.45],vorschule:['4 bis 6 Jahre',.6],schule:['7 bis 9 Jahre',.75],gross:['10 bis 12 Jahre',.9],jugend:['Ab 13 Jahren',1]};
+const kinderZahl=s=>Object.keys(ALTER).reduce((n,k)=>n+(k==='baby'?0:s.kinder?.[k]||0),0);
+// Normale Portionen je Gericht, Kinder anteilig
+const esser=s=>r2(s.portions+Object.keys(ALTER).reduce((n,k)=>n+(s.kinder?.[k]||0)*ALTER[k][1],0));
+const eaters=(id,s)=>esser(s)-1+portion(id,s);
 // Abweichung vom Ziel, 0 = Treffer
 function miss(id,s){const t=target(s);if(!t)return 0;const f=portion(id,s),n=RBY[id].nut;let v=2*Math.abs(n.kcal*f/t.kcal-1);for(const m of ['p','c','f'])if(t[m]){const d=n[m]*f/t[m]-1;v+=m==='p'?(d>0?d*.3:-1.5*d):Math.abs(d)}return v}
 // Allergien und Ernährungsform gelten immer, auch für festgehaltene und frühere Gerichte
@@ -96,4 +102,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],gern=[],nie=[],avoid=[],rnd=Ma
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];if(doppelt.has(i)===doppelt.has(j))[b[i],b[j]]=[b[j],b[i]];else b[i]=pick(i)}else b[i]=pick(i);
    b=voll(b);const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{kochslots,restetage,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss});
+if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss});
