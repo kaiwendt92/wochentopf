@@ -126,3 +126,8 @@ test('Zutaten-Allergie: Zutat und Verwandtes kommen nirgends vor, auch nicht in 
     for (const seed of [1, 2]) { const l = makePlan(s, settings({ allergies: [a], budget: 90 }), { rnd: seeded(seed) }); if (l) for (const id of l) assert.ok(!weg.some(z => z in RBY[id].z), `${a}: ${id}`); } }
   assert.ok(app.allergieOk('z_aubergine')); for (const a of ['z_gibtsnicht', 'z_constructor', 'aubergine', '', null]) assert.ok(!app.allergieOk(a)); assert.equal(app.allergieName('z_aubergine'), 'Aubergine');
 });
+test('Mengen nach Zielen im Haushalt: 1850 und 1400 kcal statt zwei gleicher Portionen, Baby zählt nicht', () => {
+  const s = settings({ portions: 2, kinder: { baby: 1 } }), m = { n: 2, kcal: 1300 }, e = app.eaters('dal', { ...s, mengen: m });
+  assert.equal(app.eaters('dal', s), 2);assert.ok(Math.abs(e - 1300 / RBY.dal.nut.kcal) < .01);assert.ok(app.eaters('dal', { ...s, mengen: { n: 1, kcal: 560 } }) > 1.6);
+  assert.ok(Math.abs(app.eaters('dal', { ...s, lunch: true, mengen: { n: 2, kcal: 100 } }) - 1.2) < .01, 'Untergrenze');assert.ok(app.eaters('dal', { ...s, portions: 1, mengen: m }) < 1);assert.equal(app.eaters('dal', { ...s, mengen: null }), 2);
+});

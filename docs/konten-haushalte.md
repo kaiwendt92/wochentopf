@@ -13,7 +13,7 @@
 - **Gemeinsame Regeln:** Eine Datenbankfunktion liefert Mitgliedern die Vereinigung ohne Namen: Allergien, Abneigungen, Ernährungsform, „kein Schwein“. Rückschlüsse auf Einzelne sind trotzdem möglich: zu zweit sofort, ab drei Personen etwa durch Vergleich vor und nach einem Beitritt, Austritt oder einer Änderung. Die App sagt das vor dem Beitritt. Ziele und Makros liefert die Funktion nicht.
 - **Eigenes Profil ohne Haushalt:** Angemeldet gelten die eigenen Allergien, Abneigungen und Ernährungsform auch ohne Haushalt, zusätzlich zur Auswahl beim Planen. Sind sie nicht abrufbar, entsteht kein neuer Plan.
 - **Content-Security-Policy:** als `_headers` für Cloudflare Pages, nicht als Meta-Tag. Im Claude-Artefakt setzt die Plattform eigene Regeln und Skripte, ein Meta-Tag könnte sie sperren.
-- **Portionen:** Im Haushalt zählt jede Portion einfach. Kalorienziele ändern nur die eigene Anzeige.
+- **Portionen:** Im Haushalt zählt jede Portion einfach, Kalorienziele ändern nur die eigene Anzeige. Wer im eigenen Profil „Mengen nach meinem Ziel“ einschaltet (`ziele.teilen`), geht mit Kalorien × Anteil in eine Summe ein, die der Haushalt mit der Anzahl bekommt (`mengen: {n, kcal}`). Sie wird nie in Plänen gespeichert. Zu zweit ist daraus das Ziel ableitbar, das steht am Schalter.
 - **Übernahme:** Beim Anlegen eines Haushalts fragt die App, ob lokale Daten übernommen werden. Beim Beitritt gilt der Stand des Haushalts. Der lokale Stand bleibt unverändert und liegt unter eigenem Schlüssel.
 - **Gleichzeitig:** Haken sind Einzelwerte, die letzte Änderung gilt. Der Plan hat eine Versionsnummer.
 
@@ -111,7 +111,7 @@ Nur angemeldet aufrufbar. Alle Parameter außer den mit `?` markierten müssen m
 | `mitglied_entfernen` | `p_haushalt`, `p_user` | `{status:'entfernt'}` |
 | `kind_speichern` | `p_haushalt`, `p_id` (vergibt die App), `p_name` (bis 40), `p_gruppe` (`baby`, `klein`, `vorschule`, `schule`, `gross`, `jugend`), `p_allergien`, `p_abneigungen`, `p_einwilligung`, `p_version` (0 = neu) | `{status:'gespeichert', version}` oder `{status:'konflikt', version, kind}` |
 | `kind_loeschen` | `p_haushalt`, `p_id` | `{status:'geloescht'}` |
-| `haushalt_regeln` | `p_haushalt` | `{version, allergies, dislikes, diet, noPork}`, Feldnamen wie in `plan.js` |
+| `haushalt_regeln` | `p_haushalt` | `{version, allergies, dislikes, diet, noPork, mengen: {n, kcal}}`, Feldnamen wie in `plan.js` |
 | `dokument_speichern` | `p_haushalt`, `p_pfad`, `p_inhalt` (`null` löscht), `p_version?` | `{status:'gespeichert', version}` oder `{status:'konflikt', version, inhalt}` |
 
 **Profil:** `p_version` ist die `version` aus `profile`, auf der die Änderung beruht, `0` wenn es noch kein Profil gibt. Die Zahl nur weitergeben, nicht selbst berechnen: Sie beginnt nicht bei 1. Bei `konflikt` ist nichts gespeichert. `profil` enthält den aktuellen eigenen Stand (`allergien, abneigungen, ernaehrungsform, kein_schwein, ziele`) oder ist `null` mit `version` 0, wenn das Profil gelöscht wurde. Den aktuellen Stand zeigen und bestätigen lassen, nicht still mit der neuen Version wiederholen: sonst geht eine Allergie verloren.

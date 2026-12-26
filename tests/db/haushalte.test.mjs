@@ -252,14 +252,14 @@ test('Konto im Dashboard gelöscht: Nachfolge bzw. Aufräumen greifen auch dann'
 test('Regeln: Vereinigung aller Mitglieder, ohne Namen, Kennungen und Ziele', async () => {
   const { a, b, c, h } = await haushalt({ p_allergien: ['nuss', 'milch'], p_ernaehrungsform: 'fisch' }, { p_allergien: ['nuss', 'ei'], p_abneigungen: ['lauch'], p_ernaehrungsform: 'veggie', p_ziele: { kcal: 1999 } }, { p_kein_schwein: true });
   const r = await rpc(c, 'haushalt_regeln', { p_haushalt: h });
-  assert.deepEqual(r, { version: await version(h), allergies: ['ei', 'milch', 'nuss'], dislikes: ['lauch'], diet: 'veggie', noPork: true });
+  assert.deepEqual(r, { version: await version(h), allergies: ['ei', 'milch', 'nuss'], dislikes: ['lauch'], diet: 'veggie', noPork: true, mengen: { n: 0, kcal: 0 } });
   const s = JSON.stringify(r);for (const x of [a, b, c, 'Gast', 'Test', '1999']) assert.ok(!s.includes(x));
   await rpc(b, 'haushalt_verlassen', { p_haushalt: h });
-  assert.deepEqual((({ version, ...x }) => x)(await rpc(a, 'haushalt_regeln', { p_haushalt: h })), { allergies: ['milch', 'nuss'], dislikes: [], diet: 'fisch', noPork: true });
+  assert.deepEqual((({ version, ...x }) => x)(await rpc(a, 'haushalt_regeln', { p_haushalt: h })), { allergies: ['milch', 'nuss'], dislikes: [], diet: 'fisch', noPork: true, mengen: { n: 0, kcal: 0 } });
 });
 
 test('Regeln ohne jede Angabe sind leer, nicht null', async () => {
-  const { a, h } = await haushalt({});assert.deepEqual((({ version, ...x }) => x)(await rpc(a, 'haushalt_regeln', { p_haushalt: h })), { allergies: [], dislikes: [], diet: 'alles', noPork: false });
+  const { a, h } = await haushalt({});assert.deepEqual((({ version, ...x }) => x)(await rpc(a, 'haushalt_regeln', { p_haushalt: h })), { allergies: [], dislikes: [], diet: 'alles', noPork: false, mengen: { n: 0, kcal: 0 } });
 });
 
 test('Änderung im privaten Profil erhöht nur den Zähler des Haushalts', async () => {
@@ -269,6 +269,15 @@ test('Änderung im privaten Profil erhöht nur den Zähler des Haushalts', async
   const v2 = await version(h);await profil(b, { p_kein_schwein: true, p_ziele: { kcal: 1800 } });assert.equal(await version(h), v2, 'Ziele verraten nichts');
   assert.equal(await version(fremd.h), f0);
   assert.deepEqual(Object.keys((await read(a, 'select * from public.haushalte'))[0]).sort(), ['erstellt_am', 'id', 'name', 'regeln_version']);
+});
+
+test('Mengen nach Zielen: nur mit eigenem Schalter, nur als Summe, unbrauchbare Werte zählen nicht', async () => {
+  const { a, b, c, h } = await haushalt({}, {}, {}), z = (kcal, o = {}) => ({ p_ziele: { on: true, kcal, share: 40, teilen: true, ...o } }), m = async () => (await rpc(c, 'haushalt_regeln', { p_haushalt: h })).mengen;
+  await profil(a, z(1850, { teilen: false }));assert.deepEqual(await m(), { n: 0, kcal: 0 });
+  let v = await version(h);await profil(a, z(1850));assert.equal(await version(h), v + 1);assert.deepEqual(await m(), { n: 1, kcal: 740 });
+  await profil(b, z(1400));assert.deepEqual(await m(), { n: 2, kcal: 1300 });v = await version(h);await profil(b, z(1400, { p: 90 }));assert.equal(await version(h), v, 'Makros verraten nichts');
+  for (const o of [z(900), z('1400'), z(1400, { share: '40' }), z(1400, { share: 900 }), z(1400, { on: false }), z(1400, { teilen: 'true' }), { p_ziele: null }]) { await profil(b, o);assert.deepEqual(await m(), { n: 1, kcal: 740 }) }
+  await rpc(a, 'haushalt_verlassen', { p_haushalt: h });assert.deepEqual(await m(), { n: 0, kcal: 0 });
 });
 
 test('Profiländerung während des Beitritts geht dem Zähler nicht verloren', async () => {

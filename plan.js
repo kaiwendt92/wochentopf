@@ -33,7 +33,8 @@ const ALTER={baby:['Unter 1 Jahr',0],klein:['1 bis 3 Jahre',.45],vorschule:['4 b
 const kinderZahl=s=>Object.keys(ALTER).reduce((n,k)=>n+(k==='baby'?0:s.kinder?.[k]||0),0);
 // Normale Portionen je Gericht, Kinder anteilig
 const esser=s=>r2(s.portions+Object.keys(ALTER).reduce((n,k)=>n+(s.kinder?.[k]||0)*ALTER[k][1],0));
-const eaters=(id,s)=>esser(s)-1+portion(id,s);
+// Haushalt: s.mengen = {n,kcal} fasst alle zusammen, die nach ihrem Ziel einkaufen. Alle anderen zählen als normale Portion.
+const eaters=(id,s)=>{const m=s.mengen;if(!m?.n)return esser(s)-1+portion(id,s);const k=Math.min(m.n,s.portions);return r2(esser(s)-k+k*Math.min(1.6,Math.max(.6,m.kcal/m.n/(s.lunch?2:1)/RBY[id].nut.kcal)))};
 // Abweichung vom Ziel, 0 = Treffer
 function miss(id,s){const t=target(s);if(!t)return 0;const f=portion(id,s),n=RBY[id].nut;let v=2*Math.abs(n.kcal*f/t.kcal-1);for(const m of ['p','c','f'])if(t[m]){const d=n[m]*f/t[m]-1;v+=m==='p'?(d>0?d*.3:-1.5*d):Math.abs(d)}return v}
 // Allergien und Ernährungsform gelten immer, auch für festgehaltene und frühere Gerichte
