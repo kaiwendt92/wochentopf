@@ -11,6 +11,7 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 - Ernährungsform, Allergien, ungeliebte Zutaten, Küche, Kochzeit
 - Vorhandene Zutaten werden bevorzugt verkocht und nicht berechnet
 - Gerichte tauschen, behalten, streichen oder neu mischen
+- Frühere Pläne ansehen, gegen aktuelle Angebote prüfen und wiederholen
 - Angebotssuche: welcher Markt hat ein Produkt diese oder nächste Woche am günstigsten im Prospekt
 - App-Preise von Lidl Plus, Kaufland Card XTRA, Penny, Norma und Edeka, je App wählbar
 - Einkaufsliste nach Regal oder Markt, mit Prospektangeboten

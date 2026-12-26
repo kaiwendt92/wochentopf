@@ -32,7 +32,9 @@ function put(path,val){queue.set(path,val);ls();flush()}
 async function flush(){if(!db||!ready)return;for(const [p,v] of [...queue]){if(busy.has(p))continue;busy.add(p);queue.delete(p);
  (async()=>{try{v===null?await db.doc(p).delete():await db.doc(p).set(v)}catch{toast('Nur auf diesem Gerät gespeichert.')}busy.delete(p);if(queue.has(p))flush()})()}}
 const setI=(k,id,v)=>{const key=k+'-'+id;if(v==null){delete I[key];put('items/'+key,null)}else{I[key]={k,id,v};put('items/'+key,I[key])}};
-const saveP=()=>put('app/plan',P),saveS=()=>put('app/settings',S);
+/* Der Preis wird gemerkt, solange der Plan läuft, damit später ein Vergleich möglich ist */
+const keepC=()=>{if(OFFER.o.length&&P.slots.some(x=>x.d>=iso(new Date())))P.c=total()};
+const saveP=()=>{keepC();put('app/plan',P)},saveS=()=>put('app/settings',S);
 const okPlan=p=>p&&Array.isArray(p.slots)&&p.s?{...p,s:fix(p.s),have:p.have||[],slots:p.slots.filter(x=>x&&x.d&&(!x.id||RBY[x.id]))}:null;
 const skip=p=>queue.has(p)||busy.has(p);
 async function connect(){try{db=await window.claude?.use?.('db')}catch{}if(!db)return;
@@ -109,8 +111,31 @@ function perTxt(){const n=W.days.length*(W.lunch?2:1)*W.portions;return n?`Das s
 
 const mine=(id,s)=>{const f=portion(id,s),n=RBY[id].nut,o={x:f};for(const m in n)o[m]=Math.round(n[m]*f);return o};
 function goalBox(){const t=target(P.s),l=pids(P).map(i=>mine(i,P.s));if(!t||!l.length)return '';return `<div class="box"><h3>Deine Portion im Schnitt</h3><div class="gl">${[['kcal','Kalorien','kcal'],['p','Eiweiß','g'],['c','Kohlenhydrate','g'],['f','Fett','g']].filter(x=>t[x[0]]).map(([k,n,u])=>{const a=l.reduce((s,x)=>s+x[k],0)/l.length;const z=t[k],mx=Math.max(a,z),d=Math.round(a)-Math.round(z);return `<div><b>${n}</b><span class="num">${Math.round(a).toLocaleString('de-DE')} <small>von ${Math.round(z).toLocaleString('de-DE')} ${u}</small></span><div class="meter"><i style="width:${Math.min(a,z)/mx*100}%"></i>${a>z?`<i class="ov" style="width:${(a-z)/mx*100}%"></i>`:''}</div><small class="dim">${Math.abs(d)<=z*.05?'passt':d>0?`${d} ${u} mehr`:`${-d} ${u} weniger`}</small></div>`}).join('')}</div></div>`}
+/* Frühere Pläne: gleiche Gerichte nur einmal, der jüngste zählt */
+function archive(){const k=new Set(P?[P.id]:[]);return Object.values(H).filter(x=>x&&!k.has(x.id)&&pids(x).length).sort((a,z)=>z.at-a.at).filter(x=>{const s=pids(x).sort().join()+x.s.portions;return k.has(s)?false:k.add(s)})}
+let aw=null,as='neu';
+const wdIdx=d=>{const [y,m,t]=d.split('-');return (new Date(+y,m-1,+t).getDay()+6)%7};
+/* Alten Plan auf diese (0) oder nächste Woche (1) legen: Gerichte, Portionen und Ziele von damals, Märkte und Apps von heute */
+function recheck(h,w){const src=h.slots.filter(x=>x.id),days=dates(w?'next':'this');let slots;if(w)slots=src.map(x=>({d:days[wdIdx(x.d)],id:x.id,...(x.lunch?{lunch:true}:{})}));
+ else{const per=h.s.lunch?2:1,f=days.flatMap(d=>per===2?[{d,lunch:true},{d}]:[{d}]);if(f.length<src.length)return null;slots=src.map((x,i)=>({...f[i],id:x.id}))}
+ slots.sort((a,b)=>a.d.localeCompare(b.d)||!!b.lunch-!!a.lunch);
+ const s={...structuredClone(h.s),markets:[...S.markets],apps:[...S.apps]},X=own(slots.map(x=>x.d),S.apps),n=needs(slots.map(x=>x.id),s),deals=[];let c=0;
+ for(const id in n)if(ING[id].a!==6){const q=buy(id,n[id],s,X);c+=q.total;if(q.src==='off')deals.push({id,q})}
+ return {slots,s,c:Math.round(c*100)/100,deals}}
+const range=h=>{const d=h.slots.map(x=>x.d).sort(),f={day:'numeric',month:'short'};return d[0]===d.at(-1)?day(d[0],f):`${day(d[0],f)} bis ${day(d.at(-1),f)}`};
+const weekChips=()=>`<div class="chips">${chip('aw','0','Diese Woche',!aw)}${chip('aw','1','Nächste Woche',aw)}</div>`;
+const nowTxt=r=>r?`<b class="num" style="font-size:24px">${eur(r.c)}</b><small class="dim">${r.deals.length===1?'1 Zutat':r.deals.length+' Zutaten'} im Angebot</small>`:'<small class="dim">Zu wenige Tage übrig</small>';
+function archView(){if(aw==null)aw=(new Date().getDay()+6)%7>=4?1:0;const l=archive().map(h=>({h,r:recheck(h,aw)}));if(as==='preis')l.sort((a,b)=>(a.r?a.r.c/pids(a.h).length/a.h.s.portions:1e9)-(b.r?b.r.c/pids(b.h).length/b.h.s.portions:1e9));
+ return `<div class="top"><h1>Frühere Pläne</h1><p>Alle Preise sind neu gegen die Angebote der gewählten Woche gerechnet, mit deinen jetzigen Märkten und Apps.</p>${weekChips()}<div class="chips">${chip('as','neu','Neueste zuerst',as==='neu')}${chip('as','preis','Günstigste pro Portion',as==='preis')}</div></div>
+ ${l.length?`<div class="grid">${l.slice(0,40).map(({h,r})=>`<button class="old" data-a="old" data-v="${esc(h.id)}"><span class="row sp"><b>${range(h)}</b><small class="dim">${pids(h).length} ${pids(h).length===1?'Gericht':'Gerichte'}, ${h.s.portions} ${h.s.portions===1?'Person':'Personen'}</small></span><span class="mini">${pids(h).slice(0,7).map(plate).join('')}</span><span class="dim">${pids(h).map(i=>RBY[i].n).join(', ')}</span><span class="was">${nowTxt(r)}${h.c?`<small class="dim">damals ${eur(h.c)}</small>`:''}</span></button>`).join('')}</div>`:'<p>Noch keine früheren Pläne. Sobald du einen neuen Plan erstellst, landet der alte hier.</p>'}<div class="row" style="margin-top:18px">${btn('sec','nav','Zum aktuellen Plan','data-v="plan"')}</div>`}
+function oldSheet(id){const h=H[id];if(!h)return;const r=recheck(h,aw),d=r&&h.c?r.c-h.c:0;
+ show(`<div class="rb"><div><h2>Plan vom ${range(h)}</h2><p class="dim" style="margin-top:4px">Übernommen wird er mit ${h.s.portions} ${h.s.portions===1?'Portion':'Portionen'} je Gericht${h.s.lunch?', mittags und abends':''}.</p></div>${weekChips()}
+ ${r?`<section class="win"><p>${aw?'Nächste':'Diese'} Woche kostet er</p><p class="num wp">${eur(r.c)}</p><p>${h.c?Math.abs(d)<.5?'Etwa so viel wie damals.':`${eur(Math.abs(d))} ${d<0?'weniger':'mehr'} als damals (${eur(h.c)}).`:'Von damals ist kein Preis gespeichert.'}${r.c>r.s.budget+.004?` Das Budget von ${eur(r.s.budget)} reicht nicht ganz.`:''}</p></section>`:`<p><b>Für diese Woche sind zu wenige Tage übrig.</b> Wähle die nächste Woche.</p>`}
+ <div class="row">${r?btn('go','again','Plan übernehmen',`data-v="${esc(id)}"`):''}${btn('sec','olddel','Löschen',`data-v="${esc(id)}"`)}</div>
+ <div><h3>Gerichte</h3>${(r?r.slots:h.slots.filter(x=>x.id)).map(x=>`<button class="alt" data-a="rec" data-v="${x.id}" data-p="${h.s.portions}"><span>${plate(x.id)}</span><span><b>${RBY[x.id].n}</b><br><span class="dim">${day(x.d,{weekday:'long'})}${h.s.lunch?x.lunch?', mittags':', abends':''}</span></span><span class="dim">${RBY[x.id].t} Min.</span></button>`).join('')}</div>
+ ${r?`<div><h3>Gerade im Angebot</h3>${r.deals.length?r.deals.sort((a,b)=>b.q.total-a.q.total).map(({id,q})=>`<div class="of"><span><b>${ING[id].n.replace(/ \(.*/,'')}</b><br><small class="dim">${MARKETS[q.m][0]}: ${esc(q.o.n)}${q.o.app?`, nur mit ${APPS[q.m]}`:''}</small></span><b class="pr">${eur(q.total)}</b></div>`).join(''):'<p class="dim">Für diese Woche ist keine Zutat im Prospekt.</p>'}</div>`:''}${close}</div>`)}
 function planView(){if(!P)return `<h1>Noch kein Plan</h1><p style="margin:12px 0 18px">Gib dein Budget und deinen Geschmack an, der Rest entsteht automatisch.</p>${btn('go','new','Plan erstellen')}`;
- const c=total(),b=P.s.budget,over=c>b+.004,ds=P.slots.map(x=>x.d).sort(),n=pids(P).length,rest=ds.at(-1)<iso(new Date()),hist=Object.values(H).filter(x=>x&&x.id!==P.id).sort((a,z)=>z.at-a.at);
+ const c=total(),b=P.s.budget,over=c>b+.004,ds=P.slots.map(x=>x.d).sort(),n=pids(P).length,rest=ds.at(-1)<iso(new Date()),hist=archive();
  return `<div class="top"><h1>${ds.length?`${day(ds[0],{weekday:'long'})}${ds[0]!==ds.at(-1)?' bis '+day(ds.at(-1),{weekday:'long'}):''}`:'Dein Plan'}</h1>
  ${rest?'<p><b>Dieser Plan ist vorbei.</b> Zeit für einen neuen.</p>':''}
  <div class="row sp" style="align-items:end"><p><span class="num big">${eur(c)}</span> von ${eur(b)}</p><b>${over?eur(c-b)+' drüber':eur(b-c)+' übrig'}</b></div><div class="meter"><i style="width:${Math.min(100,c/b*100||0)}%"></i></div>
@@ -120,7 +145,7 @@ function planView(){if(!P)return `<h1>Noch kein Plan</h1><p style="margin:12px 0
  <div class="row">${btn('go','list','Zur Einkaufsliste')}${btn('sec','mix','Neu mischen')}${btn('sec','new','Von vorn planen')}</div></div>
  <div class="grid">${P.slots.map((x,i)=>{const lab=day(x.d,{weekday:'long',day:'numeric',month:'numeric'})+(P.s.lunch?x.lunch?', mittags':', abends':'');if(!x.id)return `<article class="meal"><div class="open"><span class="day">${lab}</span><h3>Kein Kochen geplant</h3></div><div class="act">${btn('','swap','Gericht wählen',`data-v="${i}"`)}</div></article>`;const r=RBY[x.id],my=mine(x.id,P.s);
   return `<article class="meal">${btn('open','rec',`<span class="day">${lab}</span><h3>${r.n}</h3><span class="dim">${r.t} Min., ${my.kcal} kcal, ${my.p} g Eiweiß${my.x!==1?`<br>Deine Portion: ${nf(my.x)}-fach`:''}</span>`,`data-v="${r.i}"`)}<div class="pic">${plate(r.i)}</div><div class="act">${btn('','swap','Tauschen',`data-v="${i}"`)}${btn('','lock',x.lock?'Bleibt':'Behalten',`data-v="${i}" aria-pressed="${!!x.lock}"`)}${btn('','drop','Streichen',`data-v="${i}"`)}</div></article>`}).join('')}</div>
- ${hist.length?`<h2 style="margin:32px 0 12px">Frühere Pläne</h2><div class="box">${hist.slice(0,12).map(h=>`<div class="row sp" style="padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1 1 200px"><b>${h.slots.length?'ab '+day(h.slots[0].d,{day:'numeric',month:'long'}):'Plan'}</b><p class="dim">${pids(h).map(i=>RBY[i].n).join(', ')}</p></div>${btn('sec','again','Nochmal kochen',`data-v="${esc(h.id)}"`)}</div>`).join('')}</div>`:''}`}
+ ${hist.length?`<section class="box row sp" style="margin-top:28px"><div style="flex:1 1 240px"><h2>Frühere Pläne</h2><p class="dim">${hist.length===1?'Ein Plan':hist.length+' Pläne'} zum Ansehen und Wiederholen, mit aktuellen Angeboten.</p></div>${btn('go','arch','Ansehen')}</section>`:''}`}
 
 function rows(){const n=needs(pids(P),P.s),o=own();return Object.keys(n).map(id=>{const g=ING[id],h=P.have.includes(id),qt=buy(id,n[id],P.s,o);return {id,g,need:n[id],h,qt,k:qt.k,pr:g.a===6||h?0:qt.total,on:I['chk-'+id]?.v===P.id}})}
 /* Artikel ohne Angebot auf die Märkte verteilen, die wegen Angeboten ohnehin dran sind: kleine Stopps zuerst auffüllen, teurere Märkte seltener */
@@ -170,7 +195,7 @@ const recView=()=>`<div class="top"><h1>Rezepte</h1><input id="q" type="search" 
 
 const NAV={wiz:'Start',plan:'Plan',liste:'Einkauf',angebote:'Angebote',rezepte:'Rezepte'};
 function render(){const wz=view==='wiz';nav.hidden=wz&&!P;nav.innerHTML=Object.entries(NAV).map(([k,v])=>`<button data-a="nav" data-v="${k}" ${view===k?'aria-current="page"':''}>${v}</button>`).join('');
- app.innerHTML=({wiz:wizard,plan:planView,liste:listView,angebote:offView,rezepte:recView})[view]()}
+ app.innerHTML=({wiz:wizard,plan:planView,liste:listView,angebote:offView,rezepte:recView,archiv:archView})[view]()}
 const go=v=>{view=v;render();scrollTo(0,0)};
 
 /* Dialoge */
@@ -214,7 +239,8 @@ const A={
  back:()=>{if(step){step--;go('wiz')}else{W=null;touched=false;go('plan')}},next:()=>{if(badProf())return toast('Bitte ein Ziel ab 1.200 kcal eintragen.');step++;go('wiz')},make:()=>{if(badProf()){step=0;go('wiz');return toast('Bitte ein Ziel ab 1.200 kcal eintragen.')}create()},
  mix:()=>{const act=P.slots.filter(x=>x.id),ids=makePlan(act,P.s,{have:P.have,own:own(),favs:favs(),avoid:pids(P)});if(!ids)return toast('Kein passendes Rezept.');act.forEach((x,i)=>x.id=ids[i]);saveP();render();toast('Neu gemischt.')},
  lock:v=>{const x=P.slots[v];x.lock=!x.lock;saveP();render()},drop:v=>{const x=P.slots[v];x.id=null;x.lock=false;saveP();render()},swap:v=>swap(+v),swapto:(v,p)=>{P.slots[v].id=p;P.slots[v].lock=true;saveP();dlg.close();render()},
- again:v=>{const h=H[v];if(!h)return;touched=true;const ids=pids(h),ds=dates('this').length>=Math.ceil(ids.length/(h.s.lunch?2:1))?dates('this'):dates('next');const sl=ds.flatMap(d=>h.s.lunch?[{d,lunch:true},{d}]:[{d}]).slice(0,ids.length).map((x,i)=>({...x,id:ids[i]}));H[P.id]=P;put('plans/'+P.id,P);P={id:uid(),at:Date.now(),s:structuredClone(h.s),have:[],slots:sl};saveP();go('plan')},
+ arch:()=>go('archiv'),aw:v=>{aw=+v;const o=dlg.open&&dlg.dataset.old;render();if(o)oldSheet(o)},as:v=>{as=v;render()},old:v=>{oldSheet(v);dlg.dataset.old=v},olddel:v=>{const knopf=dlg.querySelector('[data-a=olddel]');if(knopf&&!knopf.dataset.sure){knopf.dataset.sure=1;knopf.textContent='Wirklich löschen?';return}const h=H[v],k=pids(h).sort().join()+h.s.portions;for(const x of Object.values(H))if(x&&x.id!==P?.id&&pids(x).sort().join()+x.s.portions===k){delete H[x.id];put('plans/'+x.id,null)}dlg.close();render();toast('Plan gelöscht.')},
+ again:v=>{const h=H[v],r=h&&recheck(h,aw);if(!r)return;touched=true;if(P){H[P.id]=P;put('plans/'+P.id,P)}P={id:uid(),at:Date.now(),s:r.s,have:[],slots:r.slots};saveP();dlg.close();go('plan');toast('Plan übernommen und neu berechnet.')},
  rec:(v,p)=>{cook=null;clearInterval(tick);recipe(v,+p)},rp:(v,p)=>recipe(v,+p),fav:(v,p)=>{setI('fav',v,favs().includes(v)?null:1);recipe(v,+p);render()},
  cook:(v,p)=>{cook={id:v,n:0,p};cookView()},cs:v=>{cook.n+= +v;cookView()},timer:v=>{cook.end=Date.now()+v*6e4;clearInterval(tick);tick=setInterval(showT,500);showT()},close:()=>dlg.close(),
  hop:v=>$('#g'+v)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'}),
@@ -234,7 +260,7 @@ document.addEventListener('input',e=>{const t=e.target,v=t.value;if(view==='wiz'
 document.addEventListener('change',e=>{if(e.target.id==='budget'){W.budget=Math.max(5,W.budget);e.target.value=W.budget;$('#per').textContent=perTxt()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='ownf'){const n=$('#ownn').value.trim();if(n){setI('own',uid(),{n,on:false});render();$('#ownn').focus()}}
  if(e.target.id==='pf'){const n=parseFloat($('#pp').value.replace(',','.'));if(!(n>=0&&n<1000))return toast('Bitte einen Preis wie 1,99 eingeben.');const id=e.target.dataset.v;setI('mp',$('#pm').value+'.'+id,Math.round(n*100)/100);render();ingSheet(id);toast('Preis gespeichert.')}});
-dlg.addEventListener('close',()=>{clearInterval(tick);cook=null});
+dlg.addEventListener('close',()=>{delete dlg.dataset.old;clearInterval(tick);cook=null});
 
 function start(d){try{const l=JSON.parse(localStorage.getItem('wochentopf')||'null');if(l){S=fix(l.S);P=okPlan(l.P);I=l.I||{};H=Object.fromEntries(Object.entries(l.H||{}).map(([k,v])=>[k,okPlan(v)]).filter(x=>x[1]))}}catch{}
  view=P?'plan':'wiz';if(d?.view){view=d.view;if(d.W){W=d.W;step=d.step|0;touched=true}}render();connect();loadPrices();loadOffers()}
