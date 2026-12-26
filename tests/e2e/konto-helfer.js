@@ -25,9 +25,10 @@ async function aufraeumen() {
 }
 const konto = p => p.click('#kopf button');
 const titel = (p, t) => expect(p.locator('#ktitel')).toHaveText(t);
+const PASS = 'Testpasswort 1';
+const absenden = async (p, mail, pass) => { await p.fill('#kmail', mail);await p.fill('#kpass', pass);await p.click('#kf-mail .go') };
 async function anmelden(p, mail) {
-  await konto(p);await p.fill('#kmail', mail);await p.click('text=Code schicken');await titel(p, 'Code eingeben');
-  const { code } = await dienst('code', { email: mail });await p.fill('#kotp', code);await p.click('#kf-code >> text=Anmelden');await titel(p, 'Konto und Haushalt');
+  await konto(p);await absenden(p, mail, PASS);await titel(p, 'Konto und Haushalt');
 }
 const zu = p => p.click('dialog [data-a=close]');
 /* Angemeldete Person; profil: Angaben direkt in der Datenbank, null = noch keins */
@@ -57,4 +58,4 @@ async function neuerPlan(p) { await nav(p, 'Start');if (await p.locator('[data-a
 const trennen = p => p.context().route(DIENST + '/**', r => r.abort());
 const verbinden = p => p.context().unroute(DIENST + '/**');
 const speicher = p => p.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
-module.exports = { DIENST, dienst, sql, geraet, aufraeumen, konto, titel, anmelden, zu, person, profil, haushalt, plan, tage, setze, dok, nav, neuerPlan, trennen, verbinden, speicher, adresse, verbunden };
+module.exports = { PASS, absenden, DIENST, dienst, sql, geraet, aufraeumen, konto, titel, anmelden, zu, person, profil, haushalt, plan, tage, setze, dok, nav, neuerPlan, trennen, verbinden, speicher, adresse, verbunden };

@@ -62,11 +62,11 @@ function lade(){return lib??=new Promise((ok,nein)=>{const s=document.createElem
 async function sitzung(){await lade();const {data,error}=await sb.auth.getSession();if(data?.session)return angemeldet(data.session);
  if(error){stoerung=true;leiste();return}
  if(u)abgemeldet(false)}
-async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen();profil=null;profilDa=false}u={id:s.user.id,email:s.user.email||''};sitz=true;merkeKonto();await laden()}
+async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen();profil=null;profilDa=false}u={id:s.user.id,email:s.user.email||'',start:!s.user.user_metadata?.eigenes_passwort};sitz=true;merkeKonto();await laden()}
 const merkeKonto=()=>schreib(M,{id:u.id,email:u.email,hid:hh?.id||null});
 function putzen(){for(const p of [C,O,M])schluessel(p).forEach(entf)}
 /* Abmelden nimmt alles vom Gerät, was zu Konto und Haushalt gehört. Der alte lokale Stand bleibt. */
-function abgemeldet(selbst){const n=hh?hh.offen.size:0;if(hh)raus();putzen();u=profil=f=null;profilDa=false;mail='';sitz=false;einladungen=[];code=null;if(!selbst)schluessel(AUTH).forEach(entf);leiste();
+function abgemeldet(selbst){const n=hh?hh.offen.size:0;if(hh)raus();putzen();u=profil=f=null;profilDa=false;mail=erst='';sitz=false;einladungen=[];code=null;if(!selbst)schluessel(AUTH).forEach(entf);leiste();
  if(!selbst)hinweis('Du bist abgemeldet',`Die Daten deines Haushalts sind nicht mehr auf diesem Gerät.${n?` ${n===1?'Eine Änderung war':n+' Änderungen waren'} noch nicht gesendet und ${n===1?'ist':'sind'} verloren.`:''} Melde dich neu an, um weiterzumachen. Bis dahin gelten die Allergien aus deinem Profil nicht, prüfe deine Angaben beim Planen.`);else app.refresh()}
 
 /* ---- Haushalt öffnen und schließen ---- */
@@ -174,7 +174,7 @@ function leiste(){if(!kopf)return;const n=hh?.offen.size||0,unfest=hh&&[...hh.of
  const s=kopf.firstChild,b=kopf.lastChild;kopf.classList.toggle('stau',!!t);const l=hh?hh.name||'Haushalt':u?'Konto':'Anmelden';if(s.textContent!==t)s.textContent=t;if(b.textContent!==l){b.textContent=l;b.setAttribute('aria-label',hh?`Haushalt ${l}, Konto öffnen`:l)}}
 
 /* ---- Dialog ---- */
-let seite=null,meld='',falsch='',abbruch=false,mail='',otp='',f=null,danach='start',code=null,wen=null,notiz=null,tut=false;
+let seite=null,meld='',falsch='',abbruch=false,mail='',f=null,danach='start',code=null,wen=null,notiz=null,tut=false;
 const {hinweis,geh,zeig,neuZeigen}={hinweis(t,x){notiz=[t,x];geh('hinweis')},geh(s){seite=s;meld='';falsch='';zeig(true)},
  zeig(anfang){const d=app.dlg,a=document.activeElement,drin=!anfang&&d.contains(a),sel=!drin?'':a.id?'#'+CSS.escape(a.id):a.dataset.a?`[data-a="${a.dataset.a}"]`+(a.dataset.v!=null?`[data-v="${CSS.escape(a.dataset.v)}"]`:''):'',y=d.scrollTop,py=d.querySelector('.pick')?.scrollTop;
   app.show(`<div class="rb konto">${SEITEN[seite]()}</div>`);d.setAttribute('aria-labelledby','ktitel');
@@ -199,9 +199,9 @@ function haushaltTeil(){const {esc,btn}=app;if(!hh)return `<section class="ks"><
  <section class="ks"><div class="row">${btn('sec','k-geh','Haushalt verlassen','data-v="verlassen"')}</div></section>`}
 const SEITEN={
  hinweis:()=>`${titel(app.esc(notiz[0]))}<p>${app.esc(notiz[1])}</p><div class="row">${zu('In Ordnung')}</div>`,
- mail:()=>`${titel('Anmelden')}<p>Mit einem Konto plant ihr zu Hause gemeinsam. Du brauchst kein Passwort, wir schicken dir einen Code per E-Mail.</p><form id="kf-mail" class="kf" novalidate>${feld('kmail','E-Mail-Adresse',`type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value="${app.esc(mail)}"`)}${meldung()}<div class="row"><button class="go">Code schicken</button>${zu('Abbrechen')}</div></form><p class="dim">Konten gibt es nur auf Einladung. Ohne Konto funktioniert die App wie bisher.</p>`,
- code:()=>`${titel('Code eingeben')}<p>Falls ${app.esc(mail)} freigeschaltet ist, kommt gleich eine E-Mail mit einem Code. Schau auch im Spam-Ordner nach.</p><form id="kf-code" class="kf" novalidate>${feld('kotp','Code aus der E-Mail',`inputmode="numeric" autocomplete="one-time-code" maxlength="20" spellcheck="false" value="${app.esc(otp)}"`)}${meldung()}<div class="row"><button class="go">Anmelden</button>${zurueck('mail','Andere Adresse')}</div></form><p class="dim">Nichts angekommen? Einen neuen Code kannst du nach einer Minute anfordern. Kommt auch dann nichts, versuch es später noch einmal oder frag die Person, die dich eingeladen hat.</p><div class="row">${app.btn('lnk','k-nochmal','Neuen Code schicken')}</div>`,
- start:()=>`${titel('Konto und Haushalt')}<p>Angemeldet als <b>${app.esc(u.email)}</b></p>${meldung()}<section class="ks"><h3>Mein Profil</h3><p class="dim">${profilKurz()}</p><div class="row">${app.btn('sec','k-profil',profil?'Profil ändern':'Profil ausfüllen')}</div></section>${haushaltTeil()}<section class="ks"><div class="row">${app.btn('sec','k-abmelden','Abmelden')}${zu()}</div></section>`,
+ mail:()=>`${titel('Anmelden')}<p>Mit einem Konto plant ihr zu Hause gemeinsam.</p><form id="kf-mail" class="kf" novalidate>${feld('kmail','E-Mail-Adresse',`type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" value="${app.esc(mail)}"`)}${feld('kpass','Passwort','type="password" autocomplete="current-password"')}${meldung()}<div class="row"><button class="go">Anmelden</button>${zu('Abbrechen')}</div></form><p class="dim">Konten gibt es nur auf Einladung. Passwort vergessen? Frag die Person, die dich eingeladen hat. Ohne Konto funktioniert die App wie bisher.</p>`,
+ passwort:()=>`${titel(erst?'Eigenes Passwort vergeben':'Passwort ändern')}<p>${erst?'Dein Startpasswort kennt auch die Person, die dich eingeladen hat. Wähle jetzt ein eigenes.':'Danach musst du dich auf anderen Geräten neu anmelden.'} Es braucht mindestens ${LANG} Zeichen, zum Beispiel mehrere Wörter hintereinander.</p><form id="kf-pass" class="kf" novalidate><input type="email" autocomplete="username" value="${app.esc(u.email)}" readonly hidden>${erst?'':feld('kalt','Bisheriges Passwort','type="password" autocomplete="current-password"')}${feld('kneu','Neues Passwort','type="password" autocomplete="new-password"')}${feld('kneu2','Neues Passwort wiederholen','type="password" autocomplete="new-password"')}${meldung()}<div class="row"><button class="go">Speichern</button>${zurueck('start',erst?'Später':'Zurück')}</div></form>`,
+ start:()=>`${titel('Konto und Haushalt')}<p>Angemeldet als <b>${app.esc(u.email)}</b></p>${meldung()}<section class="ks"><h3>Mein Profil</h3><p class="dim">${profilKurz()}</p><div class="row">${app.btn('sec','k-profil',profil?'Profil ändern':'Profil ausfüllen')}</div></section>${haushaltTeil()}<section class="ks">${u.start&&sitz?'<p>Du nutzt noch dein Startpasswort. Vergib am besten gleich ein eigenes.</p>':''}<div class="row">${app.btn('sec','k-pass','Passwort ändern')}${app.btn('sec','k-abmelden','Abmelden')}${zu()}</div></section>`,
  profil:()=>{const {chip,esc}=app,z=f.ziele,num=(k,l,e)=>feld('kz_'+k,l,`inputmode="numeric" value="${z[k]||''}"`).replace('</span>',e+'</span>');
   return `${titel('Mein Profil')}${danach!=='start'?`<p class="khin">Fülle zuerst dein Profil aus. Danach kannst du ${danach==='anlegen'?'den Haushalt anlegen':'dem Haushalt beitreten'}.</p>`:''}<p class="dim">Allergien, Ernährung und Abneigungen gelten beim Planen, solange du angemeldet bist, mit und ohne Haushalt.</p>${lokaleAngaben()?`<div class="row">${app.btn('sec','k-lokal','Angaben von diesem Gerät übernehmen')}</div>`:''}<form id="kf-profil" class="kf" novalidate>
   <div role="group" aria-labelledby="kp1"><h3 id="kp1">Allergien und Unverträglichkeiten</h3><div class="chips">${chip('k-keine','1','Keine',f.keine)}${Object.entries(ALLERG).map(([k,v])=>chip('k-alg',k,v,f.allergien.includes(k))).join('')}</div><p class="dim">Prüfe bei Allergien immer die Packung, auch auf Spuren.</p></div>
@@ -238,14 +238,15 @@ async function profilSpeichern(){const r=await rpc('profil_speichern',{p_allergi
  profil=r.profil?{...profil,...r.profil,version:r.version}:null;profilForm();
  return profil?'Dein Profil wurde inzwischen auf einem anderen Gerät geändert. Oben steht jetzt dieser Stand, deine Eingaben sind nicht gespeichert. Prüfe alles und speichere noch einmal.':'Dein Profil wurde inzwischen auf einem anderen Gerät gelöscht. Deine Eingaben sind nicht gespeichert. Fülle es neu aus, wenn du es wieder anlegen willst.'}
 const mitProfil=z=>{f={haus:'Zuhause',ich:'',code:'',ok:false};if(profil)return geh(z);danach=z;profilForm();geh('profil')};
-/* Ob es ein Konto gibt, verrät die Antwort nicht */
-async function schickeCode(){const {error}=await sb.auth.signInWithOtp({email:mail,options:{shouldCreateUser:false}});
- // Jede Antwort des Dienstes sieht gleich aus, auch Fehler beim Versand: Die gäbe es nur bei bekannten Adressen
- if(error&&!error.status)throw new Fehler('netz')}
+/* Unbekannte Adresse und falsches Passwort beantwortet der Dienst gleich, die App auch */
+const LANG=10,anmeldeFehler=e=>{if(!e.status||e.status>=500)throw new Fehler('netz');if(e.status===429)throw new Fehler('viel')};
+/* Startpasswort nach der Anmeldung, nur im Arbeitsspeicher und nur bis das eigene vergeben ist */
+let erst='';
+const roh=id=>app.dlg.querySelector('#'+id)?.value||'';
 const abschied=async()=>{abgemeldet(true);await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);schluessel(AUTH).forEach(entf);if(!abbruch){seite=null;app.dlg.close()}app.toast('Du bist abgemeldet.')};
 const AKTIONEN={
  konto:()=>{if(!u){return geh('mail')}geh('start');if(sitz)laden().then(einladungenLaden).then(neuZeigen).catch(()=>{});else{meld=TEXT.netz;zeig()}},
- 'k-geh':v=>geh(v),'k-nochmal':()=>tu(async()=>{await lade();otp='';await schickeCode();meld='Falls die Adresse freigeschaltet ist, ist ein neuer Code unterwegs. Kommt nichts, versuch es später noch einmal.'},'Wird geschickt …'),
+ 'k-geh':v=>geh(v),'k-pass':()=>geh('passwort'),
  'k-profil':()=>{danach='start';profilForm();geh('profil')},'k-anlegen':()=>mitProfil('anlegen'),'k-beitreten':()=>mitProfil('beitreten'),
  'k-lokal':()=>{lokalInsFormular();zeig()},'k-keine':()=>{f.keine=!f.keine;if(f.keine)f.allergien=[];zeig()},'k-alg':v=>{f.allergien=f.allergien.includes(v)?f.allergien.filter(x=>x!==v):[...f.allergien,v];if(f.allergien.length)f.keine=false;zeig()},
  'k-diet':v=>{f.diet=v;zeig()},'k-pork':()=>{f.pork=!f.pork;zeig()},'k-dis':v=>{f.dislikes=f.dislikes.includes(v)?f.dislikes.filter(x=>x!==v):[...f.dislikes,v];zeig()},'k-ziel':v=>{f.ziele.on=v==='1';zeig()},'k-share':v=>{f.ziele.share=+v;zeig()},
@@ -261,9 +262,20 @@ const AKTIONEN={
 };
 const wert=id=>app.dlg.querySelector('#'+id)?.value.trim()||'';
 const ABSENDEN={
- 'kf-mail':()=>{mail=wert('kmail');return tu(async()=>{if(!/^\S+@\S+\.\S+$/.test(mail)){falsch='kmail';throw new Fehler('mail')}await lade();await schickeCode();otp='';weiter('code');app.dlg.querySelector('#kotp')?.focus()},'Wird geschickt …')},
- 'kf-code':()=>{otp=wert('kotp');const token=otp.replace(/\s/g,'');return tu(async()=>{if(!token){falsch='kotp';meld='Gib den Code aus der E-Mail ein.';return}const {data,error}=await sb.auth.verifyOtp({email:mail,token,type:'email'});
-  if(error){if(!error.status||error.status>=500||error.status===429)throw new Fehler(error.status===429?'viel':'netz');falsch='kotp';meld='Der Code stimmt nicht oder ist abgelaufen. Prüfe ihn oder fordere einen neuen an.';return}otp='';await angemeldet(data.session);await einladungenLaden().catch(()=>{});weiter('start')})},
+ 'kf-mail':()=>{mail=wert('kmail');const password=roh('kpass');return tu(async()=>{if(!/^\S+@\S+\.\S+$/.test(mail)){falsch='kmail';throw new Fehler('mail')}if(!password){falsch='kpass';meld='Gib dein Passwort ein.';return}
+  await lade();const {data,error}=await sb.auth.signInWithPassword({email:mail,password});
+  if(error){anmeldeFehler(error);if(error.code==='email_not_confirmed'){meld='Dein Konto ist noch nicht freigeschaltet. Sag der Person Bescheid, die dich eingeladen hat.';return}falsch='kpass';meld='E-Mail-Adresse oder Passwort stimmt nicht.';return}
+  await angemeldet(data.session);await einladungenLaden().catch(()=>{});erst=u?.start&&!abbruch?password:'';weiter(erst?'passwort':'start')},'Wird geprüft …')},
+ 'kf-pass':()=>{const alt=erst||roh('kalt'),neu=roh('kneu');return tu(async()=>{
+  if(!alt){falsch='kalt';meld='Gib dein bisheriges Passwort ein.';return}
+  if(neu.length<LANG){falsch='kneu';meld=`Das neue Passwort braucht mindestens ${LANG} Zeichen.`;return}
+  if(neu!==roh('kneu2')){falsch='kneu2';meld='Die beiden neuen Passwörter sind verschieden.';return}
+  if(neu===alt){falsch='kneu';meld='Das neue Passwort muss anders sein als das bisherige.';return}
+  // Wer nur das entsperrte Gerät in der Hand hat, soll das Passwort nicht ändern können
+  if(!erst){const {error}=await sb.auth.signInWithPassword({email:u.email,password:alt});if(error){anmeldeFehler(error);falsch='kalt';meld='Das bisherige Passwort stimmt nicht.';return}}
+  const {error}=await sb.auth.updateUser({password:neu,current_password:alt,data:{eigenes_passwort:true}});
+  if(error){anmeldeFehler(error);falsch='kneu';if(error.code==='weak_password')meld='Dieses Passwort ist zu leicht zu erraten. Nimm ein längeres.';else if(error.code==='same_password')meld='Das neue Passwort muss anders sein als das bisherige.';else throw new Fehler('unbekannt');return}
+  erst='';u.start=false;const x=await sb.auth.signOut({scope:'others'}).catch(e=>({error:e}));weiter('start');meld='Dein neues Passwort gilt ab jetzt.'+(x.error?'':' Auf anderen Geräten musst du dich neu anmelden.')},'Wird gespeichert …')},
  'kf-profil':()=>tu(async()=>{const z=f.ziele;if(!f.keine&&!f.allergien.length){meld='Hast du Allergien? Wähle sie aus oder tippe auf „Keine“.';return}if(z.on&&!(z.kcal>=1200)){meld='Unter 1.200 kcal am Tag plant die App nicht. So niedrige Ziele gehören in ärztliche Begleitung.';return}if(!profil&&!f.ok)throw new Fehler('einwilligung_fehlt');
   const k=await profilSpeichern();if(k){meld=k;return}await laden();
   if(!profil)throw new Fehler('netz');f={haus:'Zuhause',ich:'',code:'',ok:false};weiter(danach);if(danach==='start')meld='Dein Profil ist gespeichert.';danach='start'}),
@@ -278,7 +290,7 @@ function start(a){app=a;Object.assign(app.A,AKTIONEN);
  document.addEventListener('submit',e=>{const g=ABSENDEN[e.target.id];if(g&&!e.submitter?.dataset.a){e.preventDefault();g()}});
  document.addEventListener('input',e=>{const t=e.target;if(!f||!app.dlg.contains(t))return;if(t.id==='kqd'){f.q=t.value;app.dlg.querySelector('#kld').innerHTML=app.pickList('k-dis',f.dislikes,f.q)}if(t.id==='kok')f.ok=t.checked;if(t.id==='khn')f.haus=t.value;if(t.id==='kan')f.ich=t.value;if(t.id==='kec')f.code=t.value;
   if(t.id.startsWith('kz_'))f.ziele[t.id.slice(3)]=Math.min(9999,parseInt(t.value.replace(/\D/g,''))||0)});
- app.dlg.addEventListener('close',()=>{if(app.dlg.open)return;if(tut)abbruch=true;seite=null;otp='';code=null;app.dlg.removeAttribute('aria-labelledby')});
+ app.dlg.addEventListener('close',()=>{if(app.dlg.open)return;if(tut)abbruch=true;seite=null;erst='';code=null;app.dlg.removeAttribute('aria-labelledby')});
  // Bekannter Haushalt steht sofort da, geprüft wird gleich danach
  const m=lies(M);if(m?.id){u={id:m.id,email:m.email||''};if(m.hid)betreten(m.hid)}leiste();
  const los=()=>(sitz?laden():sitzung()).catch(()=>{stoerung=true;leiste();if(hh&&!hh.geladen)app.refresh()});

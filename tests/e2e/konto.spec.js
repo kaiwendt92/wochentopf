@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');const fs = require('fs'), path = require('path'), vm = require('vm');
-const { DIENST, dienst, sql, geraet, aufraeumen, konto, titel, anmelden, zu, person, profil, haushalt, plan, setze, dok, nav, neuerPlan, trennen, verbinden, speicher, adresse, verbunden } = require('./konto-helfer');
+const { PASS, absenden, DIENST, dienst, sql, geraet, aufraeumen, konto, titel, anmelden, zu, person, profil, haushalt, plan, setze, dok, nav, neuerPlan, trennen, verbinden, speicher, adresse, verbunden } = require('./konto-helfer');
 const quelle = f => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
 const { RBY, ALLERG } = vm.runInNewContext(quelle('data.js') + ';({RBY,ALLERG})', {});
 test.afterEach(aufraeumen);
@@ -33,23 +33,30 @@ test('mit Konfiguration, aber ohne Konto: App wie bisher, supabase-js erst beim 
 });
 
 /* ---- A2, A3 ---- */
-test('A2 Anmeldung: falscher und abgelaufener Code, richtiger Code, Neuladen', async ({ browser }) => {
-  const mail = adresse('a2');await dienst('person', { email: mail });const p = await geraet(browser);
-  await konto(p);await p.fill('#kmail', 'unsinn');await p.click('text=Code schicken');await expect(p.locator('.kmeld')).toContainText('nicht nach einer E-Mail-Adresse');
-  await p.fill('#kmail', mail);await p.click('text=Code schicken');await titel(p, 'Code eingeben');
-  const feld = p.locator('#kotp');await expect(feld).toBeFocused();await expect(feld).toHaveAttribute('inputmode', 'numeric');await expect(feld).toHaveAttribute('autocomplete', 'one-time-code');
-  await feld.fill('111');await p.click('#kf-code >> text=Anmelden');await expect(p.locator('.kmeld')).toContainText('stimmt nicht oder ist abgelaufen');
-  let { code } = await dienst('code', { email: mail });await dienst('verfallen', { email: mail });
-  await feld.fill(code);await feld.press('Enter');await expect(p.locator('.kmeld')).toContainText('stimmt nicht oder ist abgelaufen');
-  await p.click('text=Neuen Code schicken');await expect(p.locator('.kmeld')).toContainText('unterwegs');
-  code = (await dienst('code', { email: mail })).code;await feld.fill(code.slice(0, 3) + ' ' + code.slice(3));await feld.press('Enter');
-  await titel(p, 'Konto und Haushalt');await expect(ok(p)).toContainText(mail);
+test('A2 Anmeldung: falsche Eingaben, richtiges Passwort, Neuladen', async ({ browser }) => {
+  const mail = adresse('a2');await dienst('person', { email: mail });const p = await geraet(browser), m = p.locator('.kmeld'), pw = p.locator('#kpass');
+  await konto(p);await absenden(p, 'unsinn', PASS);await expect(m).toContainText('nicht nach einer E-Mail-Adresse');
+  await absenden(p, mail, '');await expect(m).toContainText('Gib dein Passwort ein');await expect(pw).toHaveAttribute('type', 'password');await expect(pw).toHaveAttribute('autocomplete', 'current-password');
+  await absenden(p, mail, 'falsch falsch');await expect(m).toHaveText('E-Mail-Adresse oder Passwort stimmt nicht.');await expect(pw).toHaveAttribute('aria-invalid', 'true');await expect(pw).toBeFocused();await expect(p.locator('#kmail')).toHaveValue(mail);
+  await pw.fill(PASS);await pw.press('Enter');await titel(p, 'Konto und Haushalt');await expect(ok(p)).toContainText(mail);await expect(ok(p)).not.toContainText('Startpasswort');
   await p.reload();await expect(p.locator('#kopf button')).toHaveText('Konto');await konto(p);await expect(ok(p)).toContainText(mail);
+  expect(JSON.stringify(await speicher(p))).not.toContain(PASS);
 });
-test('A3 unbekannte Adresse: gleiche Anzeige, kein Konto', async ({ browser }) => {
-  const mail = adresse('fremd'), p = await geraet(browser);await konto(p);await p.fill('#kmail', mail);await p.click('text=Code schicken');
-  await titel(p, 'Code eingeben');await expect(ok(p)).toContainText('Falls ' + mail + ' freigeschaltet ist');await expect(p.locator('.kmeld')).toBeEmpty();
-  await p.fill('#kotp', '123456');await p.click('#kf-code >> text=Anmelden');await expect(p.locator('.kmeld')).toContainText('stimmt nicht oder ist abgelaufen');
+test('Startpasswort: eigenes vergeben, altes gilt nicht mehr, andere Geräte werden abgemeldet', async ({ browser }) => {
+  const mail = adresse('s');await dienst('person', { email: mail, start: true });const p = await geraet(browser), m = p.locator('.kmeld'), neu = 'drei Wörter und mehr ', ändern = async (a, b) => { await p.fill('#kneu', a);await p.fill('#kneu2', b);await p.click('#kf-pass .go') };
+  await konto(p);await absenden(p, mail, PASS);await titel(p, 'Eigenes Passwort vergeben');await p.click('text=Später');await expect(ok(p)).toContainText('Du nutzt noch dein Startpasswort');await p.click('text=Passwort ändern');
+  await titel(p, 'Eigenes Passwort vergeben');await ändern('kurz', 'kurz');await expect(m).toContainText('mindestens 10 Zeichen');await ändern(neu, neu + 'x');await expect(m).toContainText('verschieden');await ändern(PASS, PASS);await expect(m).toContainText('anders sein');
+  await ändern(neu, neu);await titel(p, 'Konto und Haushalt');await expect(m).toContainText('Dein neues Passwort gilt ab jetzt');await expect(ok(p)).not.toContainText('Startpasswort');expect(JSON.stringify(await speicher(p))).not.toContain(neu);
+  await p.click('text=Abmelden');await expect(ok(p)).toBeHidden();await konto(p);await absenden(p, mail, PASS);await expect(m).toContainText('stimmt nicht');await absenden(p, mail, neu);await titel(p, 'Konto und Haushalt');
+});
+test('Passwort ändern verlangt das bisherige Passwort', async ({ browser }) => {
+  const p = await person(browser, 'p'), m = p.locator('.kmeld');await konto(p);await p.click('text=Passwort ändern');await titel(p, 'Passwort ändern');
+  await p.fill('#kneu', 'ganz neues Passwort');await p.fill('#kneu2', 'ganz neues Passwort');await p.click('#kf-pass .go');await expect(m).toContainText('Gib dein bisheriges Passwort ein');
+  await p.fill('#kalt', 'geraten geraten');await p.fill('#kneu', 'ganz neues Passwort');await p.fill('#kneu2', 'ganz neues Passwort');await p.click('#kf-pass .go');await expect(m).toContainText('bisherige Passwort stimmt nicht');
+  await p.fill('#kalt', PASS);await p.fill('#kneu', 'ganz neues Passwort');await p.fill('#kneu2', 'ganz neues Passwort');await p.click('#kf-pass .go');await expect(m).toContainText('Dein neues Passwort gilt ab jetzt');
+});
+test('A3 unbekannte Adresse: gleiche Meldung wie bei falschem Passwort, kein Konto', async ({ browser }) => {
+  const mail = adresse('fremd'), p = await geraet(browser);await konto(p);await absenden(p, mail, PASS);await expect(p.locator('.kmeld')).toHaveText('E-Mail-Adresse oder Passwort stimmt nicht.');
   expect(await sql(`select 1 from auth.users where email = '${mail}'`)).toEqual([]);
 });
 
@@ -315,17 +322,14 @@ test('Schutzregeln aus _headers: Anmeldung, Haushalt und Live-Abgleich laufen oh
   await anmelden(b, mail);await zu(b);await verbunden(b);await setze(a, h, 'app/plan', plan(['dal']), 0);await expect(b.locator('.meal')).toHaveCount(1, { timeout: 3000 });
   await nav(b, 'Angebote');await expect(b.locator('#or')).not.toContainText('nicht geladen');await konto(b);await b.click('text=Profil ändern');await b.click('text=Zurück');expect(verstoss).toEqual([]);
 });
-test('Codeanforderung: Versandfehler sieht aus wie Erfolg, nur fehlende Verbindung wird gemeldet', async ({ browser }) => {
-  const p = await geraet(browser);
-  for (const [status, error_code] of [[500, 'unexpected_failure'], [429, 'over_email_send_rate_limit'], [400, 'email_address_not_authorized']]) {
-    await p.route('**/auth/v1/otp*', r => r.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*' }, json: { code: status, error_code, msg: 'Error sending magic link email' } }));
-    await konto(p);await p.fill('#kmail', 'x@example.org');await p.click('text=Code schicken');await titel(p, 'Code eingeben');await expect(ok(p)).toContainText('Falls x@example.org freigeschaltet ist');await expect(p.locator('.kmeld')).toBeEmpty();await p.unroute('**/auth/v1/otp*');await p.click('text=Andere Adresse');await zu(p);
-  }
-  await p.route('**/auth/v1/otp*', r => r.abort());await konto(p);await p.fill('#kmail', 'x@example.org');await p.click('text=Code schicken');await expect(p.locator('.kmeld')).toContainText('keine Verbindung');
+test('Anmeldung: zu viele Versuche und fehlende Verbindung werden verständlich gemeldet', async ({ browser }) => {
+  const p = await geraet(browser), m = p.locator('.kmeld'), url = '**/auth/v1/token*';await konto(p);
+  await p.route(url, r => r.fulfill({ status: 429, headers: { 'access-control-allow-origin': '*' }, json: { code: 429, error_code: 'over_request_rate_limit', msg: 'x' } }));await absenden(p, 'x@example.org', PASS);await expect(m).toContainText('zu viele Versuche');
+  await p.unroute(url);await p.route(url, r => r.abort());await absenden(p, 'x@example.org', PASS);await expect(m).toContainText('keine Verbindung');
 });
-test('Code schicken: Warten ist sichtbar, nach Esc geht der Dialog nicht wieder auf', async ({ browser }) => {
-  const p = await geraet(browser);let n = 0;await p.route('**/auth/v1/otp*', async r => { n++;await new Promise(w => setTimeout(w, 800));await r.continue().catch(() => {}) });
-  await konto(p);await p.fill('#kmail', 'x@example.org');await p.click('text=Code schicken');const knopf = p.locator('#kf-mail .go');await expect(knopf).toHaveText('Wird geschickt …');await expect(knopf).toHaveAttribute('aria-disabled', 'true');
+test('Anmelden: Warten ist sichtbar, nach Esc geht der Dialog nicht wieder auf', async ({ browser }) => {
+  const p = await geraet(browser);let n = 0;await p.route('**/auth/v1/token*', async r => { n++;await new Promise(w => setTimeout(w, 800));await r.continue().catch(() => {}) });
+  await konto(p);await absenden(p, 'x@example.org', PASS);const knopf = p.locator('#kf-mail .go');await expect(knopf).toHaveText('Wird geprüft …');await expect(knopf).toHaveAttribute('aria-disabled', 'true');
   await knopf.click({ force: true });await p.keyboard.press('Escape');await expect(ok(p)).toBeHidden();await p.waitForTimeout(1300);await expect(ok(p)).toBeHidden();expect(n).toBe(1);
   await konto(p);await titel(p, 'Anmelden');
 });
@@ -348,9 +352,7 @@ test('lange Wörter brechen um', async ({ browser }) => {
 test('Pflichtprofil: Hinweis steht oben im Blick', async ({ browser }) => {
   const a = await person(browser, 'a', { profil: null });await konto(a);await a.click('text=Mit Code beitreten');const m = a.locator('.khin');await expect(m).toContainText('Fülle zuerst dein Profil aus');await expect(m).toBeInViewport();
 });
-test('falscher Code bleibt stehen, ist markiert und hat den Fokus; Fokus nach Widerrufen', async ({ browser }) => {
-  const mail = adresse('f');await dienst('person', { email: mail });const p = await geraet(browser);await konto(p);await p.fill('#kmail', mail);await p.click('text=Code schicken');await p.fill('#kotp', '4711');await p.click('#kf-code >> text=Anmelden');
-  const f = p.locator('#kotp');await expect(f).toHaveAttribute('aria-invalid', 'true');await expect(f).toHaveValue('4711');await expect(f).toBeFocused();
+test('Fokus nach Widerrufen', async ({ browser }) => {
   const a = await person(browser, 'a');await haushalt(a);await konto(a);await a.click('text=Einladungscode erzeugen');await a.locator('[data-a=k-widerruf]').click();await expect(a.locator('[data-a=k-code]')).toBeFocused();
 });
 test('zu strenge gemeinsame Angaben: verständlicher Text und ein Ausweg', async ({ browser }) => {
@@ -415,7 +417,7 @@ test('Sitzung am Server beendet: App meldet ab und räumt auf', async ({ browser
 test('Anmeldung nur mit der Tastatur, Dialog ist beschriftet', async ({ browser }) => {
   const mail = adresse('taste');await dienst('person', { email: mail });const p = await geraet(browser);await p.locator('#kopf button').focus();await p.keyboard.press('Enter');
   await expect(p.getByRole('dialog', { name: 'Anmelden' })).toBeVisible();await expect(p.locator('#ktitel')).toBeFocused();await p.keyboard.press('Tab');await expect(p.getByLabel('E-Mail-Adresse')).toBeFocused();
-  await p.keyboard.type(mail);await p.keyboard.press('Enter');await expect(p.getByLabel('Code aus der E-Mail')).toBeFocused();await p.keyboard.type((await dienst('code', { email: mail })).code);await p.keyboard.press('Enter');
+  await p.keyboard.type(mail);await p.keyboard.press('Tab');await expect(p.getByLabel('Passwort')).toBeFocused();await p.keyboard.type(PASS);await p.keyboard.press('Enter');
   await titel(p, 'Konto und Haushalt');await p.getByRole('button', { name: 'Profil ausfüllen' }).focus();await p.keyboard.press('Enter');await p.getByRole('button', { name: 'Gluten' }).focus();await p.keyboard.press('Space');
   await expect(p.getByRole('button', { name: 'Gluten' })).toBeFocused();await expect(p.getByRole('button', { name: 'Gluten' })).toHaveAttribute('aria-pressed', 'true');
 });

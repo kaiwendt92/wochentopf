@@ -406,3 +406,13 @@ test('Realtime: nur Haushalte und Dokumente, keine Löschereignisse, keine alten
 test('unbekannte Person mit gültiger Anmeldung sieht nichts', async () => {
   const x = randomUUID();for (const t of TABELLEN) assert.deepEqual(await read(x, `select 1 as x from public.${t}`), []);
 });
+
+test('Startpasswort: nur für den Betreiber, meldet ab und verlangt ein eigenes', async () => {
+  const [a, b] = [randomUUID(), randomUUID()], mail = a + '@Example.org';
+  for (const [id, m] of [[a, mail], [b, b + '@example.org']]) await admin(`insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values (${lit(id)}, ${lit(m)}, 'alt', '{"eigenes_passwort":true,"x":1}');insert into auth.sessions (user_id) values (${lit(id)})`);
+  const neu = (await admin(`set role postgres;select intern.passwort_zuruecksetzen(${lit(' ' + mail.toLowerCase())})`)).trim();assert.match(neu, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+  assert.deepEqual(await rows(`select id = ${lit(a)} as ziel, encrypted_password = extensions.crypt(${lit(neu)}, encrypted_password) as neu, raw_user_meta_data as m, (select count(*)::int from auth.sessions s where s.user_id = u.id) as s from auth.users u where id in (${lit(a)}, ${lit(b)}) order by 1 desc`),
+    [{ ziel: true, neu: true, m: { x: 1 }, s: 0 }, { ziel: false, neu: false, m: { eigenes_passwort: true, x: 1 }, s: 1 }]);
+  await assert.rejects(admin(`set role postgres;select intern.passwort_zuruecksetzen('niemand@example.org')`), /Kein Konto/);
+  for (const uid of [null, a]) await assert.rejects(read(uid, `select intern.passwort_zuruecksetzen('x') as x`), e => e.state === '42501');
+});

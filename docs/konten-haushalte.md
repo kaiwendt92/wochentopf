@@ -1,11 +1,11 @@
 # Konten und Haushalte, Lieferung 1
 
-**Ziel:** Man meldet sich per E-Mail-Code an und sieht mit seinem Haushalt auf allen Geräten denselben Plan und dieselbe Einkaufsliste.
+**Ziel:** Man meldet sich mit E-Mail und Passwort an und sieht mit seinem Haushalt auf allen Geräten denselben Plan und dieselbe Einkaufsliste.
 
 ## Entscheidungen
 
 - **Dienst:** Supabase Free. `supabase-js` liegt mit fester Version im Repo und wird nur geladen, wenn eine Konfiguration eingetragen ist.
-- **Anmeldung:** Code per E-Mail statt Link, `shouldCreateUser: false`. Registrierung ist in Supabase abgeschaltet, Personen werden im Dashboard angelegt. Mailversand über eigenen SMTP-Anbieter.
+- **Anmeldung:** E-Mail und Passwort, die App verschickt keine Mails. Registrierung ist in Supabase abgeschaltet, Kai legt Personen mit Startpasswort an. Nach der ersten Anmeldung bittet die App um ein eigenes Passwort (mindestens 10 Zeichen). Geändert am 26.12.2026, vorher war ein Code per E-Mail geplant. Für einen kleinen Kreis war der Mailanbieter unnötiger Aufwand.
 - **Haushalt:** genau einer je Person. Beitritt mit Einmalcode, 7 Tage gültig, widerrufbar.
 - **Gemeinsam:** Plan, frühere Pläne, Haken, eigene Artikel, Preise, Favoriten, Märkte, Budget und übrige Planeinstellungen.
 - **Privat:** Allergien, Abneigungen, Ernährungsform, „kein Schwein“, Kalorien- und Makroziele. Nur die Person selbst liest sie.
@@ -21,7 +21,7 @@
 ## Abnahmekriterien
 
 - **A1** Ohne Konfiguration: Verhalten wie heute, kein Aufruf an Supabase, bestehende Tests grün.
-- **A2** Anmeldung mit Code klappt; falscher oder abgelaufener Code zeigt eine verständliche Meldung. Anmeldung übersteht Neuladen.
+- **A2** Anmeldung mit Passwort klappt; falsche Eingaben zeigen eine verständliche Meldung. Anmeldung übersteht Neuladen. Wer noch das Startpasswort nutzt, wird um ein eigenes gebeten.
 - **A3** Unbekannte Adresse: kein Konto, neutrale Meldung.
 - **A4** Einladungscode gilt einmal und 7 Tage. Beitritt erst nach Hinweis und Angabe zu Allergien („keine“ ist erlaubt).
 - **A5** Fremde und anonyme Zugriffe lesen und schreiben nichts; nach Verlassen oder Entfernen sofort ebenso.
@@ -49,8 +49,7 @@ Der Umzug zu Cloudflare Pages stand hier als letzter Punkt. Er ist jetzt Schritt
 ## Am echten Projekt zu prüfen
 
 - Anlegen von Personen im Dashboard bei abgeschalteter Registrierung
-- Zustellung der Mails (Spam)
-- Fehlermeldungen der Anmeldung bei unbekannter Adresse und falschem Code, der Nachbau folgt dort nur der Doku
+- Fehlermeldungen der Anmeldung bei unbekannter Adresse und falschem Passwort, der Nachbau folgt dort nur der Doku
 - Live-Abgleich und Entzug des Zugriffs
 
 ## Einrichten
@@ -65,22 +64,10 @@ Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) 
 3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` ist eingespielt, Funktionen, Regeln und Einschränkungen stimmen mit der getesteten Fassung überein. Künftige Änderungen als neue Migration.
 4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
 5. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus.
-6. **SMTP:** Auf der SMTP-Seite unter „Authentication“ einen eigenen Mailanbieter eintragen ([Doku](https://supabase.com/docs/guides/auth/auth-smtp)). Der eingebaute Versand schickt nur an Mitglieder der eigenen Organisation und höchstens 2 Mails je Stunde. Mit eigenem SMTP sind es zunächst 30.
-7. **Mailvorlagen:** Erst nach Schritt 6, weil neue Projekte im Free-Tarif Vorlagen sonst nicht ändern dürfen ([Doku](https://supabase.com/docs/guides/auth/auth-email-templates)). Zu finden unter „Authentication > Email Templates“ (?).
-
-   | Vorlage | Was tun |
-   | --- | --- |
-   | Magic link or OTP | Link durch den Code ersetzen, etwa `Dein Code für Wochentopf: {{ .Token }}`. Das ist die normale Anmeldung. |
-   | Confirm sign up | Genauso. Geht an Adressen, die noch nicht bestätigt sind. |
-   | Invite user | Unbenutzt, solange Personen nach Schritt 8 angelegt werden. Link vorsichtshalber entfernen. |
-   | Reset password | Unbenutzt, es gibt keine Passwörter. Link entfernen, denn die Mail lässt sich mit dem öffentlichen Schlüssel für bekannte Adressen auslösen. |
-   | Change email address, Reauthentication | Die App löst beides nicht aus. Bei der Adressänderung den Link entfernen. |
-   | Sicherheitshinweise (z. B. Password changed) | Nur aktiv, wenn eingeschaltet. Aus lassen. |
-
-   In keiner Vorlage soll `{{ .ConfirmationURL }}` stehen bleiben, sonst meldet sich jemand per Link außerhalb der App an.
-8. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“. Am besten „Create new user“ mit „Auto Confirm User“ (?) und einem langen Zufallspasswort, das niemand braucht. Dokumentiert ist nur „Send invitation“, das verschickt aber einen Link.
-9. **App verbinden (erledigt):** Project URL und „publishable key“ stehen in `konfig.js`. Beide sind öffentlich. Den „secret key“ nie eintragen: Die App und die Tests lehnen ihn ab. War er schon veröffentlicht, sofort in Supabase ersetzen.
-10. **Ausprobieren:** Mit zwei Adressen anmelden, Haushalt anlegen, einladen, Haken setzen. Danach die Liste „Am echten Projekt zu prüfen“ durchgehen.
+6. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“ und „Auto Confirm User“, dazu ein zufälliges Startpasswort. Dieses der Person direkt geben. „Send invitation“ nicht nutzen, das verschickt eine Mail.
+7. **Passwort vergessen:** Im „SQL Editor“ `select intern.passwort_zuruecksetzen('name@example.org');` ausführen. Das zeigt einmal ein neues Startpasswort, meldet die Person überall ab und die App bittet sie danach um ein eigenes. Vorher sicherstellen, dass die Bitte wirklich von ihr kommt.
+8. **App verbinden (erledigt):** Project URL und „publishable key“ stehen in `konfig.js`. Beide sind öffentlich. Den „secret key“ nie eintragen: Die App und die Tests lehnen ihn ab. War er schon veröffentlicht, sofort in Supabase ersetzen.
+9. **Ausprobieren:** Mit zwei Adressen anmelden, Haushalt anlegen, einladen, Haken setzen. Danach die Liste „Am echten Projekt zu prüfen“ durchgehen.
 
 Zurück zur App ohne Konten: beide Werte in `konfig.js` leeren.
 
@@ -88,7 +75,7 @@ Zurück zur App ohne Konten: beide Werte in `konfig.js` leeren.
 
 Allergien sind Gesundheitsangaben. Bevor andere Personen Konten bekommen, ist noch offen:
 
-- **Datenschutzhinweis:** Seite in der App mit Betreiber und Kontakt, gespeicherten Daten, Zweck, Supabase und Mailanbieter als Dienstleistern, Speicherort, Löschfristen und Rechten. Ob dafür Verträge zur Auftragsverarbeitung nötig sind, klärt Kai.
+- **Datenschutzhinweis:** Seite in der App mit Betreiber und Kontakt, gespeicherten Daten, Zweck, Supabase und Cloudflare als Dienstleistern, Speicherort, Löschfristen und Rechten. Ob dafür Verträge zur Auftragsverarbeitung nötig sind, klärt Kai.
 - **Export und Kontolöschung:** Beides fehlt in der App. Bis dahin auf Anfrage von Hand: Daten im Dashboard ausgeben, Konto unter „Authentication > Users“ löschen. Achtung: Ist die Person allein im Haushalt, wird er dabei mit gelöscht.
 - **Fassung der Einwilligung:** Gespeichert ist nur der Zeitpunkt, nicht der Wortlaut. Ändert sich der Text, muss die Fassung mitgespeichert und neu gefragt werden. Das braucht eine Spalte in der Datenbank.
 - **Widerruf ohne Haushaltsverlust:** Das Profil lässt sich erst nach dem Austritt löschen. Wer allein ist, verliert dabei den Haushalt samt Plänen. Nötig ist ein Weg, der nur die privaten Angaben löscht. Solange Angaben fehlen, darf der Haushalt dann nicht neu planen.

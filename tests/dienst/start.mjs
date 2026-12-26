@@ -19,24 +19,23 @@ await db.admin(`create schema test; create table test.strom (nr bigserial primar
 const b64 = x => Buffer.from(x).toString('base64url'), sign = s => createHmac('sha256', GEHEIM).update(s).digest('base64url');
 const token = (sub, sek) => { const s = b64('{"alg":"HS256","typ":"JWT"}') + '.' + b64(JSON.stringify({ sub, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + sek, sid: b64(randomBytes(6)) })); return s + '.' + sign(s) };
 const pruefe = t => { const [a, b, c] = String(t || '').split('.'); if (!c || sign(a + '.' + b) !== c) return null; const p = JSON.parse(Buffer.from(b, 'base64url')); return p.exp * 1000 > Date.now() ? p.sub : null };
-const codes = new Map, refresh = new Map;let gueltig = 3600;
-const sitzung = u => { const r = b64(randomBytes(12)); refresh.set(r, u); return { access_token: token(u.id, gueltig), token_type: 'bearer', expires_in: gueltig, expires_at: Math.floor(Date.now() / 1000) + gueltig, refresh_token: r, user: { id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } } };
+const konten = new Map, refresh = new Map;let gueltig = 3600;
+const sitzung = u => { const r = b64(randomBytes(12)); refresh.set(r, u); return { access_token: token(u.id, gueltig), token_type: 'bearer', expires_in: gueltig, expires_at: Math.floor(Date.now() / 1000) + gueltig, refresh_token: r, user: nutzer(u) } };
+const nutzer = u => ({ id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: konten.get(u.id)?.meta || {}, created_at: '2026-01-01T00:00:00Z' });
+const personId = async id => (await db.rows(`select id, email from auth.users where id = ${lit(id)}`))[0];
 const person = async email => (await db.rows(`select id, email from auth.users where lower(email) = lower(${lit(email)})`))[0];
 const nein = (status, error_code, msg) => ({ status, body: { code: status, error_code, msg } });
-async function auth(pfad, q, b) {
-  if (pfad === 'otp') {
-    const u = await person(b.email);
-    if (!u) return b.create_user === false ? nein(422, 'otp_disabled', 'Signups not allowed for otp') : nein(422, 'signup_disabled', 'Signups not allowed for this instance');
-    // Acht Stellen statt sechs: die Länge ist im echten Projekt einstellbar, die App darf sie nicht voraussetzen
-    codes.set(u.email, { code: String(randomInt(1e7, 1e8)), bis: Date.now() + 36e5 }); return { body: {} };
+async function auth(pfad, q, b, uid) {
+  if (pfad === 'token' && q.get('grant_type') === 'password') {
+    const u = await person(b.email), k = u && konten.get(u.id);
+    return k && k.passwort === b.password ? { body: sitzung(u) } : nein(400, 'invalid_credentials', 'Invalid login credentials');
   }
-  if (pfad === 'verify') {
-    const u = await person(b.email), c = u && codes.get(u.email);
-    if (b.type !== 'email' || !c || c.code !== b.token || c.bis < Date.now()) return nein(403, 'otp_expired', 'Token has expired or is invalid');
-    codes.delete(u.email); return { body: sitzung(u) };
+  if (pfad === 'user' && uid) {
+    const k = konten.get(uid);if (b.password) { if (b.password === k.passwort) return nein(422, 'same_password', 'New password should be different from the old password.');k.passwort = b.password }
+    Object.assign(k.meta, b.data);return { body: nutzer(await personId(uid)) };
   }
   if (pfad === 'token' && q.get('grant_type') === 'refresh_token') { const u = refresh.get(b.refresh_token); if (!u) return nein(400, 'refresh_token_not_found', 'Invalid Refresh Token'); refresh.delete(b.refresh_token); return { body: sitzung(u) } }
-  if (pfad === 'logout') return { status: 204 };
+  if (pfad === 'logout') { if (uid && q.get('scope') === 'others') for (const [k, u] of refresh) if (u.id === uid && k !== [...refresh].filter(([, x]) => x.id === uid).at(-1)[0]) refresh.delete(k);return { status: 204 } }
   return nein(404, 'not_found', pfad);
 }
 
@@ -102,8 +101,11 @@ function websocket(req, s) {
 
 /* ---- Nur für Tests ---- */
 const test = {
-  person: async b => { const [u] = await db.rows(`select id from auth.users where email = ${lit(b.email)}`); if (u) return u; const id = crypto.randomUUID(); await db.admin(`insert into auth.users values (${lit(id)}, ${lit(b.email)})`); return { id } },
-  code: b => ({ code: codes.get(b.email)?.code || null }), verfallen: b => { codes.get(b.email).bis = 0; return {} },
+  person: async b => {
+    const [da] = await db.rows(`select id from auth.users where email = ${lit(b.email)}`), id = da?.id || crypto.randomUUID();
+    if (!da) await db.admin(`insert into auth.users (id, email) values (${lit(id)}, ${lit(b.email)})`);
+    if (!konten.has(id)) konten.set(id, { passwort: 'Testpasswort 1', meta: b.start ? {} : { eigenes_passwort: true } });return { id };
+  },
   sql: async b => ({ zeilen: await db.rows(b.sql) }), admin: async b => { await db.admin(b.sql); await verteilen(); return {} },
   rpc: async b => { const r = await db.rpc(b.uid, b.f, b.args); await verteilen(); return r },
   profil: async b => { const r = await db.profil(b.uid, b.args); await verteilen(); return r },
@@ -127,7 +129,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/bereit') r = { body: {} };
     else if (a === 'test') r = { body: await test[url.pathname.slice(6)](b) };
     else if (req.headers.apikey !== KEY) r = { status: 401, body: { message: 'Invalid API key' } };
-    else { const t = (req.headers.authorization || '').replace('Bearer ', ''), uid = pruefe(t); r = a === 'auth' ? await auth(pfad, url.searchParams, b) : t && t !== KEY && !uid ? { status: 401, body: { code: 'PGRST303', message: 'JWT expired' } } : await rest(req, pfad, url.searchParams, b, uid) }
+    else { const t = (req.headers.authorization || '').replace('Bearer ', ''), uid = pruefe(t); r = a === 'auth' ? await auth(pfad, url.searchParams, b, uid) : t && t !== KEY && !uid ? { status: 401, body: { code: 'PGRST303', message: 'JWT expired' } } : await rest(req, pfad, url.searchParams, b, uid) }
   } catch (e) { console.error(e); r = { status: 500, body: { message: e.message } } }
   res.writeHead(r.status || 200, { ...cors, 'content-type': 'application/json', ...r.kopf });res.end(r.status === 204 ? '' : JSON.stringify(r.body));
 });
