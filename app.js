@@ -10,7 +10,9 @@ const DEF={budget:50,portions:2,diet:'alles',noPork:false,allergies:[],dislikes:
 const APPS={lidl:'Lidl Plus',kaufland:'Kaufland Card XTRA',penny:'Penny App',norma:'Norma Plus App',edeka:'Edeka App'};
 const PROF={on:true,kcal:2200,p:120,c:240,f:75,share:40};
 /* Ältere gespeicherte Einstellungen kennen nur einen Markttyp */
-const fix=s=>{const r={...DEF,...s};if(!s?.markets)r.markets={supermarkt:['rewe','edeka'],bio:['bio']}[s?.store]||DEF.markets;r.markets=[...new Set(r.markets.map(m=>m==='aldi'?'aldisued':m))].filter(m=>MARKETS[m]);if(!r.markets.length)r.markets=DEF.markets;delete r.store;if(!Array.isArray(s?.apps))r.apps=s?.app?Object.keys(APPS):[];r.apps=r.apps.filter(m=>APPS[m]);delete r.app;return r};
+const fix=s=>{const r={...DEF,...s};if(!s?.markets)r.markets={supermarkt:['rewe','edeka'],bio:['bio']}[s?.store]||DEF.markets;r.markets=[...new Set(r.markets.map(m=>m==='aldi'?'aldisued':m))].filter(m=>MARKETS[m]);if(!r.markets.length)r.markets=DEF.markets;delete r.store;if(!Array.isArray(s?.apps))r.apps=s?.app?Object.keys(APPS):[];r.apps=r.apps.filter(m=>APPS[m]);delete r.app;return K?{...r,...K.regeln(),prof:null}:r};
+/* K: geöffneter Haushalt aus konto.js, sonst null. Dort gelten die gemeinsamen Regeln, und jede Portion zählt für den Einkauf einfach. Eigene Ziele (ich) ändern nur die Anzeige. */
+let K=null;const ich=s=>K?{...s,prof:K.ziele()}:s;
 let DATA={},OFFER={o:[],maerkte:{},stand:''},byShop=true,oq='Joghurt',ow=null,omine=false,oapp=false;
 const INFO={lidl:['Wird einmal pro Woche aus dem Prospekt abgelesen.','https://www.lidl.de/c/online-prospekte/s10005610'],aldisued:['Obst und Gemüse zum Tagespreis fehlen.','https://www.aldi-sued.de/angebote'],rewe:['Lehnt automatische Abrufe ab.','https://www.rewe.de/angebote/nationale-angebote/'],edeka:['Angebote der eingestellten Filiale, meist erst ab Wochenbeginn.','https://www.edeka.de/angebote/'],netto:['Angebote gibt es nur je Filiale.','https://www.netto-online.de/filialangebote'],kaufland:['Je nach Filiale können Angebote abweichen.','https://filiale.kaufland.de/angebote/uebersicht.html'],penny:['Je nach Region können Angebote abweichen.','https://www.penny.de/angebote'],norma:['','https://www.norma-online.de/de/angebote/']};
 const DIET={alles:'Ich esse alles',veggie:'Vegetarisch',vegan:'Vegan',fisch:'Pescetarisch'};
@@ -27,7 +29,7 @@ const own=(days=P?.slots.map(x=>x.d)||[],apps=S.apps)=>({any:nums('price'),mine:
 const favs=()=>vals('fav').map(x=>x.id);
 /* Speicher: sofort im Browser, dazu in der Datenbank der Seite */
 let db=null,ready=false;const queue=new Map(),busy=new Set();
-const ls=()=>{try{localStorage.setItem('wochentopf',JSON.stringify({S,P,I,H}))}catch{}};
+const ls=()=>{if(K)return;try{localStorage.setItem('wochentopf',JSON.stringify({S,P,I,H}))}catch{}};
 function put(path,val){queue.set(path,val);ls();flush()}
 async function flush(){if(!db||!ready)return;for(const [p,v] of [...queue]){if(busy.has(p))continue;busy.add(p);queue.delete(p);
  (async()=>{try{v===null?await db.doc(p).delete():await db.doc(p).set(v)}catch{toast('Nur auf diesem Gerät gespeichert.')}busy.delete(p);if(queue.has(p))flush()})()}}
@@ -37,14 +39,27 @@ const keepC=()=>{if(OFFER.o.length&&P.slots.some(x=>x.d>=iso(new Date())))P.c=to
 const saveP=()=>{keepC();put('app/plan',P)},saveS=()=>put('app/settings',S);
 const okPlan=p=>p&&Array.isArray(p.slots)&&p.s?{...p,s:fix(p.s),have:p.have||[],slots:p.slots.filter(x=>x&&x.d&&(!x.id||RBY[x.id]))}:null;
 const skip=p=>queue.has(p)||busy.has(p);
-async function connect(){try{db=await window.claude?.use?.('db')}catch{}if(!db)return;
+async function connect(d){if(d)db=d;else try{db=await window.claude?.use?.('db')}catch{}if(!db)return;
  let got=0;const first=()=>{if(++got===3){ready=true;flush()}};
  const sub=(c,fn)=>{let f=false;db.collection(c).onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;fn(s.docs);if(!f){f=true;first()}ls();refresh()},()=>{})};
  sub('app',ds=>{for(const d of ds){if(d.id==='settings'&&!skip('app/settings'))S=fix(structuredClone(d.data()));
    if(d.id==='plan'){const r=okPlan(structuredClone(d.data()));if(!skip('app/plan')){P=r;if(P&&view==='wiz'&&!touched)view='plan'}else if(!ready&&r&&P&&r.id!==P.id){H[r.id]=r;put('plans/'+r.id,r)}}}});
  sub('items',ds=>{const n={};for(const d of ds)if(!skip('items/'+d.id))n[d.id]=d.data();for(const k in I)if(skip('items/'+k))n[k]=I[k];I=n});
  sub('plans',ds=>{const n={};for(const d of ds)n[d.id]=okPlan(structuredClone(d.data()));for(const k in H)if(skip('plans/'+k))n[k]=H[k];H=n})}
-const refresh=()=>{const a=document.activeElement;if(a&&a.tagName==='INPUT'||view==='wiz'&&touched)return;render()};
+const refresh=()=>{const a=document.activeElement;if(a&&a.tagName==='INPUT'&&!dlg.contains(a)||view==='wiz'&&touched)return;const d=K&&app.contains(a)&&a.dataset;render();if(d?.a)app.querySelector(`[data-a="${d.a}"]`+(d.v!=null?`[data-v="${CSS.escape(d.v)}"]`:''))?.focus({preventScroll:true})};
+/* Haushalt öffnen (h) oder zurück zum lokalen Stand (null) */
+function haus(h,dialog){K=h;db=null;ready=false;queue.clear();busy.clear();W=null;touched=false;step=0;P=null;I={};H={};S=fix({});if(!dialog)dlg.close();if(h){if(view==='wiz')view='plan';connect(h.db)}else{lokal();view=P?'plan':'wiz'}render()}
+function regelnNeu(){S=fix(S);if(P)P.s=fix(P.s);for(const x of Object.values(H))if(x)x.s=fix(x.s);if(W){Object.assign(W,K.regeln());if(document.activeElement?.tagName!=='INPUT')render()}refresh()}
+/* Im Haushalt entsteht ein neuer Plan nur mit frisch geholten Regeln, sonst gar nicht */
+let prueft=false;
+const frisch=fn=>K?frischH(fn):fn();
+async function frischH(fn){if(prueft)return;prueft=true;const k=K,z=setTimeout(()=>toast('Einen Moment, eure Angaben werden geprüft.'),500),x=await KONTO.regelnFrisch();clearTimeout(z);prueft=false;if(K!==k||x==='weg')return;
+ if(x)return show(`<div class="rb"><h2>Gerade geht kein neuer Plan</h2><p>${x==='version'?'Im Haushalt ist eine Allergie eingetragen, die diese Version der App nicht kennt. Lade die Seite neu.':'Ohne Verbindung lassen sich die Allergien in eurem Haushalt nicht prüfen. Deshalb bleibt alles, wie es ist.'}</p>${close}</div>`);fn()}
+const passt=x=>!K||safe(RBY[x.id],P.s);
+function hausBox(){if(!K||!P)return '';const n=P.slots.filter(x=>x.id&&!passt(x)).length,o=[];
+ if(K.konflikt())o.push(`<div class="box hin"><h3>Der Plan wurde gleichzeitig geändert</h3><p>Du siehst den neuen Stand. Deine eigene Änderung ist nicht im Plan, aber noch hier.</p><div class="row">${btn('sec','kneu','Neuen Stand behalten')}${btn('sec','kmein','Meine Fassung nehmen')}</div></div>`);
+ if(!K.bekannt())o.push('<div class="box hin"><h3>Allergien nicht geprüft</h3><p>Die Angaben aus eurem Haushalt konnten nicht geladen werden. Prüfe die Gerichte selbst, bis die Verbindung wieder da ist.</p></div>');
+ else if(n)o.push(`<div class="box hin"><h3>${n===1?'Ein Gericht passt':n+' Gerichte passen'} nicht mehr</h3><p>${n===1?'Es verträgt':'Sie vertragen'} sich nicht mit den Allergien oder der Ernährung in eurem Haushalt.</p><div class="row">${btn('go','ersetz',n===1?'Gericht ersetzen':'Gerichte ersetzen')}</div></div>`);return o.join('')}
 let tt;const toast=t=>{$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3200)};
 
 /* Teller: aus den Farben und Formen der Zutaten gezeichnet */
@@ -74,7 +89,7 @@ const total=()=>cost(pids(P),P.s,P.have,own());
 
 /* Tage */
 function dates(scope){const t=new Date(),wd=(t.getDay()+6)%7,out=[],from=scope==='next'?7-wd:0,to=scope==='next'?13-wd:6-wd;for(let i=from;i<=to;i++)out.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()+i)));return out}
-function startW(scope='this'){W={...structuredClone(S),scope,days:dates(scope),have:[]};step=S.prof?1:0;if(!W.prof)W.prof={...PROF,on:false};view='wiz';q=qd=qh=''}
+function startW(scope='this'){W={...structuredClone(S),scope,days:dates(scope),have:[]};step=S.prof||K?1:0;if(!W.prof)W.prof={...PROF,on:false};view='wiz';q=qd=qh=''}
 const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 
 const pickList=(a,sel,query)=>{const t=query.trim().toLowerCase();return Object.values(ING).filter(x=>x.a!==6&&(sel.includes(x.id)||!t||x.n.toLowerCase().includes(t))).sort((x,y)=>sel.includes(y.id)-sel.includes(x.id)||x.n.localeCompare(y.n,'de')).map(x=>chip(a,x.id,x.n.replace(/ \(.*/,''),sel.includes(x.id))).join('')||'<p>Nichts gefunden.</p>'};
@@ -93,7 +108,7 @@ function wizard(){if(!W)startW();const slots=W.days.length*(W.lunch?2:1),fit=REC
   <div><h3>Portionen je Gericht</h3><div class="chips">${[1,2,3,4,5,6].map(n=>chip('por',n,n,W.portions===n)).join('')}</div></div>
   <div><h3>Wo kaufst du normalerweise ein?</h3><div class="chips">${Object.entries(MARKETS).map(([k,v])=>chip('mkt',k,v[0],W.markets.includes(k))).join('')}</div><p class="dim" style="margin-top:8px">Für jede Zutat zählt das günstigste Prospektangebot aus diesen Märkten.</p></div>
   ${W.markets.some(m=>APPS[m])?`<div><h3>Welche Apps und Karten hast du?</h3><div class="chips">${Object.entries(APPS).filter(([k])=>W.markets.includes(k)).map(([k,v])=>chip('app',k,v,W.apps.includes(k))).join('')}</div><p class="dim" style="margin-top:8px">Nur mit ausgewählter App zählt der günstigere App-Preis. Persönliche Coupons sind nicht enthalten.</p></div>`:''}`,
- ()=>`<h1>Wie isst du?</h1><div><h3>Ernährung</h3><div class="chips">${Object.entries(DIET).map(([k,v])=>chip('diet',k,v,W.diet===k)).join('')}${chip('pork','1','Kein Schwein',W.noPork)}</div></div>
+ ()=>K?`<h1>Das gilt für euch</h1><p>Die App plant nur Gerichte, die zu allen im Haushalt passen.</p>${K.bekannt()?`<div class="box"><ul class="kr"><li><b>Ernährung:</b> ${W.diet==='alles'?'keine Einschränkung':DIET[W.diet]}${W.noPork?', kein Schwein':''}</li><li><b>Allergien:</b> ${W.allergies.map(a=>ALLERG[a]).join(', ')||'keine'}</li><li><b>Mag jemand nicht:</b> ${W.dislikes.filter(d=>ING[d]).map(cut).join(', ')||'nichts angegeben'}</li></ul></div>`:'<p><b>Eure Angaben sind noch nicht geladen.</b> Ohne sie entsteht kein Plan.</p>'}<p class="dim">Gefiltert wird nach typischen Zutaten. Prüfe bei Allergien immer die Packung, auch auf Spuren.</p><div>${btn('sec','k-profil','Meine Angaben ändern')}</div>`:`<h1>Wie isst du?</h1><div><h3>Ernährung</h3><div class="chips">${Object.entries(DIET).map(([k,v])=>chip('diet',k,v,W.diet===k)).join('')}${chip('pork','1','Kein Schwein',W.noPork)}</div></div>
   <div><h3>Allergien und Unverträglichkeiten</h3><div class="chips">${Object.entries(ALLERG).map(([k,v])=>chip('alg',k,v,W.allergies.includes(k))).join('')}</div><p class="dim" style="margin-top:8px">Gefiltert wird nach typischen Zutaten. Prüfe bei Allergien immer die Packung, auch auf Spuren.</p></div>
   <div><h3>Mag ich nicht</h3><input id="qd" type="search" placeholder="Zutat suchen" aria-label="Zutat suchen, die du nicht magst" value="${esc(qd)}"><div class="chips pick" id="ld">${pickList('dis',W.dislikes,qd)}</div></div>`,
  ()=>`<h1>Worauf hast du Lust?</h1><div><h3>Küche</h3><div class="chips">${Object.entries(CUISINE).map(([k,v])=>chip('cui',k,v,W.cuisines.includes(k))).join('')}</div></div>
@@ -102,16 +117,16 @@ function wizard(){if(!W)startW();const slots=W.days.length*(W.lunch?2:1),fit=REC
   <div><h3>Kochzeit höchstens</h3><div class="chips">${[[20,'20 Min.'],[30,'30 Min.'],[45,'45 Min.'],[0,'Egal']].map(([k,v])=>chip('time',k,v,W.maxTime===k)).join('')}</div></div>
   <div><h3>In meiner Küche gibt es</h3><div class="chips">${chip('oven','1','Backofen',W.oven)}${chip('blend','1','Pürierstab',W.blender)}</div></div>`,
  ()=>`<h1>Was ist noch da?</h1><p>Diese Zutaten kosten dich nichts und werden bevorzugt verkocht. Öl, Gewürze und Mehl setzen wir voraus.</p><div><input id="qh" type="search" placeholder="Zutat suchen" aria-label="Vorhandene Zutat suchen" value="${esc(qh)}"><div class="chips pick" id="lh" style="max-height:340px">${pickList('have',W.have,qh)}</div></div>`];
- return `<div class="wz"><div class="steps">${['Profil','Budget','Ernährung','Geschmack','Vorräte'].map((l,i)=>`<button data-a="jump" data-v="${i}" class="${i<=step?'on':''}" ${i===step?'aria-current="step"':''}>${l}</button>`).join('')}</div>${pages[step]()}
- <div><p id="fit" style="margin-bottom:10px;font-weight:600">${!slots?'Wähle mindestens einen Tag.':fit?`${fit} von ${REC.length} Rezepten passen zu dir.`+(fit<slots?' Manche Gerichte kommen deshalb mehrmals vor.':''):'Kein Rezept passt zu dieser Auswahl. Lockere einen Filter.'}</p>
- <div class="row">${step||P?btn('sec','back',step?'Zurück':'Abbrechen'):''}${step<4?btn('go','next','Weiter',slots?'':'disabled'):''}${step===4||step>1&&fit?btn(step===4?'go':'sec','make','Plan erstellen',slots&&fit?'':'disabled'):''}</div></div></div>`}
+ return `<div class="wz"><div class="steps"${K?' style="grid-template-columns:repeat(4,auto)"':''}>${['Profil','Budget','Ernährung','Geschmack','Vorräte'].map((l,i)=>K&&!i?'':`<button data-a="jump" data-v="${i}" class="${i<=step?'on':''}" ${i===step?'aria-current="step"':''}>${l}</button>`).join('')}</div>${pages[step]()}
+ <div><p id="fit" style="margin-bottom:10px;font-weight:600">${!slots?'Wähle mindestens einen Tag.':fit?`${fit} von ${REC.length} Rezepten passen zu ${K?'euch':'dir'}.`+(fit<slots?' Manche Gerichte kommen deshalb mehrmals vor.':''):'Kein Rezept passt zu dieser Auswahl. Lockere einen Filter.'}</p>
+ <div class="row">${step>(K?1:0)||P?btn('sec','back',step>(K?1:0)?'Zurück':'Abbrechen'):''}${step<4?btn('go','next','Weiter',slots?'':'disabled'):''}${step===4||step>1&&fit?btn(step===4?'go':'sec','make','Plan erstellen',slots&&fit?'':'disabled'):''}</div></div></div>`}
 function macroTxt(){const g=W.prof,k=(g.p||0)*4+(g.c||0)*4+(g.f||0)*9;if(g.kcal&&g.kcal<1200)return '<b>Unter 1.200 kcal am Tag plant die App nicht.</b> So niedrige Ziele gehören in ärztliche Begleitung.';if(!g.kcal)return '<b>Trage ein Kalorienziel ein.</b>';return `Deine Makros ergeben ${k.toLocaleString('de-DE')} kcal${g.p&&g.c&&g.f&&Math.abs(k-g.kcal)>g.kcal*.08?', das passt nicht ganz zum Kalorienziel':''}.`}
 function tgTxt(){const t=target(W);return t?`Je geplanter Mahlzeit: ${Math.round(t.kcal)} kcal${t.p?`, ${Math.round(t.p)} g Eiweiß`:''}${t.c?`, ${Math.round(t.c)} g Kohlenhydrate`:''}${t.f?`, ${Math.round(t.f)} g Fett`:''}. Der Rest bleibt für Frühstück und Snacks. Weitere Personen bekommen normale Portionen.`:''}
 const badProf=()=>W.prof.on&&!(W.prof.kcal>=1200);
 function perTxt(){const n=W.days.length*(W.lunch?2:1)*W.portions;return n?`Das sind ${eur(W.budget/n)} pro Portion.`:'Wähle mindestens einen Tag.'}
 
-const mine=(id,s)=>{const f=portion(id,s),n=RBY[id].nut,o={x:f};for(const m in n)o[m]=Math.round(n[m]*f);return o};
-function goalBox(){const t=target(P.s),l=pids(P).map(i=>mine(i,P.s));if(!t||!l.length)return '';return `<div class="box"><h3>Deine Portion im Schnitt</h3><div class="gl">${[['kcal','Kalorien','kcal'],['p','Eiweiß','g'],['c','Kohlenhydrate','g'],['f','Fett','g']].filter(x=>t[x[0]]).map(([k,n,u])=>{const a=l.reduce((s,x)=>s+x[k],0)/l.length;const z=t[k],mx=Math.max(a,z),d=Math.round(a)-Math.round(z);return `<div><b>${n}</b><span class="num">${Math.round(a).toLocaleString('de-DE')} <small>von ${Math.round(z).toLocaleString('de-DE')} ${u}</small></span><div class="meter"><i style="width:${Math.min(a,z)/mx*100}%"></i>${a>z?`<i class="ov" style="width:${(a-z)/mx*100}%"></i>`:''}</div><small class="dim">${Math.abs(d)<=z*.05?'passt':d>0?`${d} ${u} mehr`:`${-d} ${u} weniger`}</small></div>`}).join('')}</div></div>`}
+const mine=(id,s)=>{const f=portion(id,ich(s)),n=RBY[id].nut,o={x:f};for(const m in n)o[m]=Math.round(n[m]*f);return o};
+function goalBox(){const t=target(ich(P.s)),l=pids(P).map(i=>mine(i,P.s));if(!t||!l.length)return '';return `<div class="box"><h3>Deine Portion im Schnitt</h3><div class="gl">${[['kcal','Kalorien','kcal'],['p','Eiweiß','g'],['c','Kohlenhydrate','g'],['f','Fett','g']].filter(x=>t[x[0]]).map(([k,n,u])=>{const a=l.reduce((s,x)=>s+x[k],0)/l.length;const z=t[k],mx=Math.max(a,z),d=Math.round(a)-Math.round(z);return `<div><b>${n}</b><span class="num">${Math.round(a).toLocaleString('de-DE')} <small>von ${Math.round(z).toLocaleString('de-DE')} ${u}</small></span><div class="meter"><i style="width:${Math.min(a,z)/mx*100}%"></i>${a>z?`<i class="ov" style="width:${(a-z)/mx*100}%"></i>`:''}</div><small class="dim">${Math.abs(d)<=z*.05?'passt':d>0?`${d} ${u} mehr`:`${-d} ${u} weniger`}</small></div>`}).join('')}</div></div>`}
 /* Frühere Pläne: gleiche Gerichte nur einmal, der jüngste zählt */
 function archive(){const k=new Set(P?[P.id]:[]);return Object.values(H).filter(x=>x&&!k.has(x.id)&&pids(x).length).sort((a,z)=>z.at-a.at).filter(x=>{const s=pids(x).sort().join()+x.s.portions;return k.has(s)?false:k.add(s)})}
 let aw=null,as='neu';
@@ -143,7 +158,7 @@ const cut=id=>ING[id].n.replace(/ \(.*/,'');
 function saveBox(){if(!pids(P).length)return '';const k=lefts();return `<div class="box two"><div><h3>${k.deals===1?'1 Zutat':k.deals+' Zutaten'} im Angebot</h3><p class="dim">${k.save>=.5?`Spart etwa ${eur(k.save)} gegenüber dem üblichen Preis.`:'Die Prospekte helfen bei diesem Plan kaum.'}</p>${(P.s.deal??1)<2?btn('lnk','dealmix','Mehr Angebote nutzen'):''}</div>
  <div><h3>Das bleibt übrig</h3><p class="dim">${k.left.length?k.left.slice(0,6).map(x=>`${cut(x.id)} ${amt(x.id,x.rest)}`).join(', ')+'.':'Fast alles Frische wird aufgebraucht.'}</p>${k.left.length?btn('lnk','rest','Reste mit einplanen'):''}</div></div>`}
 /* Gerichte, die Reste dieses Plans aufbrauchen: Tausch gegen das Gericht, das dabei am meisten spart */
-function restSheet(){const o=own(),k0=lefts(),left=new Set(k0.left.map(x=>x.id)),L=[];
+function restSheet(){tausch=stand();const o=own(),k0=lefts(),left=new Set(k0.left.map(x=>x.id)),L=[];
  P.slots.forEach((x,i)=>{if(!x.id||x.lock)return;const ids=pids({slots:P.slots.filter((_,j)=>j!==i)});for(const r of REC){if(!matches(r,P.s)||P.slots.some(y=>y.id===r.i))continue;const u=Object.keys(r.z).filter(z=>left.has(z)&&!(z in RBY[x.id].z&&!ids.some(q=>z in RBY[q].z)));if(!u.length)continue;const k=basket([...ids,r.i],P.s,P.have,o);if(k.w<k0.w-.4&&k.c<=Math.max(P.s.budget,k0.c)+.004)L.push({i,r,u,dw:k0.w-k.w,dc:k.c-k0.c,v:(k0.w-k.w)*1.5-(k.c-k0.c)-6*(miss(r.i,P.s)-miss(x.id,P.s))})}});
  L.sort((a,b)=>b.v-a.v);const seen=new Set(),top=L.filter(x=>!seen.has(x.r.i)&&seen.add(x.r.i)).slice(0,8);
  show(`<div class="rb"><h2>Reste mit einplanen</h2><p>Diese Gerichte brauchen auf, was sonst übrig bleibt.</p><div>${top.map(x=>`<button class="alt" data-a="swapto" data-v="${x.i}" data-p="${x.r.i}"><span>${plate(x.r.i)}</span><span><b>${x.r.n}</b><br><span class="dim">statt ${RBY[P.slots[x.i].id].n}, nutzt ${x.u.map(cut).join(', ')}</span></span><b class="pr">${x.dc>=.005?'+':''}${eur(Math.abs(x.dc)<.005?0:x.dc)}</b></button>`).join('')||'<p class="dim">Kein Tausch würde hier spürbar etwas bringen. Dein Plan ist schon gut abgestimmt.</p>'}</div>${close}</div>`)}
@@ -154,10 +169,10 @@ function planView(){if(!P)return `<h1>Noch kein Plan</h1><p style="margin:12px 0
  <div class="row sp" style="align-items:end"><p><span class="num big">${eur(c)}</span> von ${eur(b)}</p><b>${over?eur(c-b)+' drüber':eur(b-c)+' übrig'}</b></div><div class="meter"><i style="width:${Math.min(100,c/b*100||0)}%"></i></div>
  ${over?`<p><b>Dieser Plan liegt über deinem Budget.</b> Mische neu, tausche oder streiche ein Gericht. Bleibt es dabei, ist das Budget für deine Vorgaben zu knapp.</p>`:''}
  <p class="dim">${n} ${n===1?'Gericht':'Gerichte'} für ${P.s.portions} ${P.s.portions===1?'Person':'Personen'}. Angebote zählen mit dem Prospektpreis, alles andere mit einem Richtpreis.</p>
- ${goalBox()}${saveBox()}
+ ${hausBox()}${goalBox()}${saveBox()}
  <div class="row">${btn('go','list','Zur Einkaufsliste')}${btn('sec','mix','Neu mischen')}${btn('sec','new','Von vorn planen')}</div></div>
  <div class="grid">${P.slots.map((x,i)=>{const lab=day(x.d,{weekday:'long',day:'numeric',month:'numeric'})+(P.s.lunch?x.lunch?', mittags':', abends':'');if(!x.id)return `<article class="meal"><div class="open"><span class="day">${lab}</span><h3>Kein Kochen geplant</h3></div><div class="act">${btn('','swap','Gericht wählen',`data-v="${i}"`)}</div></article>`;const r=RBY[x.id],my=mine(x.id,P.s);
-  return `<article class="meal">${btn('open','rec',`<span class="day">${lab}</span><h3>${r.n}</h3><span class="dim">${r.t} Min., ${my.kcal} kcal, ${my.p} g Eiweiß${my.x!==1?`<br>Deine Portion: ${nf(my.x)}-fach`:''}</span>`,`data-v="${r.i}"`)}<div class="pic">${plate(r.i)}</div><div class="act">${btn('','swap','Tauschen',`data-v="${i}"`)}${btn('','lock',x.lock?'Bleibt':'Behalten',`data-v="${i}" aria-pressed="${!!x.lock}"`)}${btn('','drop','Streichen',`data-v="${i}"`)}</div></article>`}).join('')}</div>
+  return `<article class="meal">${btn('open','rec',`<span class="day">${lab}</span><h3>${r.n}</h3>${passt(x)?'':'<b class="wn">Passt nicht zu euren Angaben</b>'}<span class="dim">${r.t} Min., ${my.kcal} kcal, ${my.p} g Eiweiß${my.x!==1?`<br>Deine Portion: ${nf(my.x)}-fach`:''}</span>`,`data-v="${r.i}"`)}<div class="pic">${plate(r.i)}</div><div class="act">${btn('','swap','Tauschen',`data-v="${i}"`)}${btn('','lock',x.lock?'Bleibt':'Behalten',`data-v="${i}" aria-pressed="${!!x.lock}"`)}${btn('','drop','Streichen',`data-v="${i}"`)}</div></article>`}).join('')}</div>
  ${hist.length?`<section class="box row sp" style="margin-top:28px"><div style="flex:1 1 240px"><h2>Frühere Pläne</h2><p class="dim">${hist.length===1?'Ein Plan':hist.length+' Pläne'} zum Ansehen und Wiederholen, mit aktuellen Angeboten.</p></div>${btn('go','arch','Ansehen')}</section>`:''}`}
 
 function rows(){const n=needs(pids(P),P.s),o=own();return Object.keys(n).map(id=>{const g=ING[id],h=P.have.includes(id),qt=buy(id,n[id],P.s,o);return {id,g,need:n[id],h,qt,k:qt.k,pr:g.a===6||h?0:qt.total,on:I['chk-'+id]?.v===P.id}})}
@@ -196,7 +211,7 @@ function listView(){if(!P)return planView();const R=rows(),lst=R.filter(x=>x.g.a
  const groups=groupsOf(lst);
  return `<div class="top"><h1>Einkaufsliste</h1><div class="row sp" style="align-items:end"><p><span class="num big">${eur(c)}</span> von ${eur(P.s.budget)}</p><b>${done.length} von ${lst.length} im Wagen</b></div><div class="meter"><i style="width:${lst.length?done.length/lst.length*100:0}%"></i></div><div class="chips">${chip('grp','1','Nach Markt',byShop)}${chip('grp','0','Nach Regal',!byShop)}</div></div>
  ${byShop?`<div class="stops">${groups.map(([n,l],i)=>`<button data-a="hop" data-v="${i}"><b>${n}</b><span class="num">${eur(sum(l))}</span><small>${l.every(x=>x.on)?'erledigt':cnt(l)}</small></button>`).join('')}</div>`:''}
- <div class="lists">${groups.map(([n,l],i)=>`<section class="box ais" id="g${i}"><div class="gh"><h2>${n}</h2><b class="pr">${eur(sum(l))}</b></div><div class="its">${l.map(line).join('')}</div></section>`).join('')}
+ ${hausBox()?`<div class="top">${hausBox()}</div>`:''}<div class="lists">${groups.map(([n,l],i)=>`<section class="box ais" id="g${i}"><div class="gh"><h2>${n}</h2><b class="pr">${eur(sum(l))}</b></div><div class="its">${l.map(line).join('')}</div></section>`).join('')}
  <section class="box ais"><div class="gh"><h2>Eigene Artikel</h2></div>${oi.length?`<div class="its">${oi.map(x=>`<div class="it ${x.v.on?'on':''}">${btn('ck','ownchk',`<b>${x.v.on?'✓':''}</b>`,`data-v="${esc(x.id)}" role="checkbox" aria-checked="${!!x.v.on}" aria-label="${esc(x.v.n)}"`)}<span class="nm">${esc(x.v.n)}</span>${btn('lnk','owndel','Löschen',`data-v="${esc(x.id)}"`)}</div>`).join('')}</div>`:''}<form id="ownf" class="row" style="flex-wrap:nowrap;margin-top:10px;max-width:480px"><input id="ownn" placeholder="z. B. Kaffee" aria-label="Eigener Artikel" maxlength="60" autocomplete="off"><button class="sec" style="min-height:48px">Dazu</button></form></section>
  ${R.some(x=>x.h)?`<section class="box ais"><div class="gh"><h2>Haben wir schon</h2></div>${R.filter(x=>x.h).map(x=>`<div class="row sp"><span>${x.g.n}, ${amt(x.id,x.need)}</span>${btn('lnk','unhave','Doch kaufen',`data-v="${x.id}"`)}</div>`).join('')}</section>`:''}
  <section class="box ais"><div class="gh"><h2>Im Vorrat prüfen</h2></div><p class="dim">Nicht im Betrag enthalten.</p><p style="margin-top:6px">${R.filter(x=>x.g.a===6).map(x=>x.g.n).sort((a,b)=>a.localeCompare(b,'de')).join(', ')}</p></section></div>
@@ -204,20 +219,21 @@ function listView(){if(!P)return planView();const R=rows(),lst=R.filter(x=>x.g.a
 
 const recs=()=>{const t=q.trim().toLowerCase(),f=favs();return REC.filter(r=>(!t||r.n.toLowerCase().includes(t)||Object.keys(r.z).some(x=>ING[x].n.toLowerCase().includes(t)))&&(rf==='alle'||rf==='fav'&&f.includes(r.i)||rf==='fit'&&matches(r,S)||rf===r.k))};
 const recGrid=()=>recs().map(r=>`<article class="meal">${btn('open','rec',`<h3>${r.n}</h3><span class="dim">${r.t} Min., ${r.nut.kcal} kcal</span><span class="dim">${CUISINE[r.k]}${r.vegan?', vegan':r.veg?', vegetarisch':''}${favs().includes(r.i)?', Favorit':''}</span>`,`data-v="${r.i}"`)}<div class="pic">${plate(r.i)}</div></article>`).join('')||'<p>Kein Rezept gefunden.</p>';
-const recView=()=>`<div class="top"><h1>Rezepte</h1><input id="q" type="search" placeholder="Gericht oder Zutat suchen" aria-label="Rezepte durchsuchen" value="${esc(q)}"><div class="chips">${chip('rf','alle','Alle',rf==='alle')}${chip('rf','fit','Passt zu mir',rf==='fit')}${chip('rf','fav','Favoriten',rf==='fav')}${Object.entries(CUISINE).map(([k,v])=>chip('rf',k,v,rf===k)).join('')}</div></div><div class="grid" id="rg">${recGrid()}</div>`;
+const recView=()=>`<div class="top"><h1>Rezepte</h1><input id="q" type="search" placeholder="Gericht oder Zutat suchen" aria-label="Rezepte durchsuchen" value="${esc(q)}"><div class="chips">${chip('rf','alle','Alle',rf==='alle')}${chip('rf','fit',K?'Passt zu uns':'Passt zu mir',rf==='fit')}${chip('rf','fav','Favoriten',rf==='fav')}${Object.entries(CUISINE).map(([k,v])=>chip('rf',k,v,rf===k)).join('')}</div></div><div class="grid" id="rg">${recGrid()}</div>`;
 
 const NAV={wiz:'Start',plan:'Plan',liste:'Einkauf',angebote:'Angebote',rezepte:'Rezepte'};
-function render(){const wz=view==='wiz';nav.hidden=wz&&!P;nav.innerHTML=Object.entries(NAV).map(([k,v])=>`<button data-a="nav" data-v="${k}" ${view===k?'aria-current="page"':''}>${v}</button>`).join('');
+function render(){if(K&&!ready){nav.hidden=true;app.innerHTML=`<h1>Einen Moment</h1><p style="margin:12px 0 18px">${K.stoerung()?'Die Daten eures Haushalts lassen sich gerade nicht laden.':'Die Daten eures Haushalts werden geholt.'}</p>${K.stoerung()?btn('go','k-laden','Noch einmal versuchen'):''}`;return}
+ const wz=view==='wiz';nav.hidden=wz&&!P;nav.innerHTML=Object.entries(NAV).map(([k,v])=>`<button data-a="nav" data-v="${k}" ${view===k?'aria-current="page"':''}>${v}</button>`).join('');
  app.innerHTML=({wiz:wizard,plan:planView,liste:listView,angebote:offView,rezepte:recView,archiv:archView})[view]()}
 const go=v=>{view=v;render();scrollTo(0,0)};
 
 /* Dialoge */
 function show(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 const close='<button class="sec" data-a="close">Schließen</button>';
-function recipe(id,por){const r=RBY[id],ps=P?.s||S,p=por||ps.portions,f=favs().includes(id),my=mine(id,ps),e=p-1+my.x;
+function recipe(id,por){const r=RBY[id],ps=P?.s||S,p=por||ps.portions,f=favs().includes(id),my=mine(id,ps),e=K?p:p-1+my.x;
  show(`<div class="rh"><div><h2 style="font-size:30px">${r.n}</h2><p style="margin-top:8px">${r.t} Minuten${r.o?', Backofen':''}${r.m?', Pürierstab':''}</p></div>${plate(id)}</div><div class="rb">
  <div class="row">${btn('go','cook','Jetzt kochen',`data-v="${id}" data-p="${p}"`)}${btn('sec','fav',f?'Favorit entfernen':'Als Favorit',`data-v="${id}" data-p="${p}"`)}</div>
- <div class="nut"><div><b>${my.kcal}</b>kcal</div><div><b>${my.p} g</b>Eiweiß</div><div><b>${my.c} g</b>Kohlenh.</div><div><b>${my.f} g</b>Fett</div></div><p class="dim">${my.x!==1?`Deine Portion ist ${nf(my.x)}-mal so groß wie eine normale. Bei ${p} ${p===1?'Portion':'Portionen'} gehören ${Math.round(my.x/e*100)} % des Gerichts dir. Werte`:'Pro Portion,'} aus Durchschnittswerten berechnet.</p>
+ <div class="nut"><div><b>${my.kcal}</b>kcal</div><div><b>${my.p} g</b>Eiweiß</div><div><b>${my.c} g</b>Kohlenh.</div><div><b>${my.f} g</b>Fett</div></div>${K&&!safe(r,S)?'<p class="wn">Passt nicht zu den Allergien oder der Ernährung in eurem Haushalt.</p>':''}<p class="dim">${K&&my.x!==1?`Für dein Tagesziel nimmst du etwa das ${nf(my.x)}-Fache einer normalen Portion. Die Mengen im Rezept gelten für alle gleich. Werte`:my.x!==1?`Deine Portion ist ${nf(my.x)}-mal so groß wie eine normale. Bei ${p} ${p===1?'Portion':'Portionen'} gehören ${Math.round(my.x/e*100)} % des Gerichts dir. Werte`:'Pro Portion,'} aus Durchschnittswerten berechnet.</p>
  <div><div class="row sp"><h3>Zutaten</h3><div class="row">${btn('sec','rp','−',`data-v="${id}" data-p="${Math.max(1,p-1)}" aria-label="Eine Portion weniger"`)}<b>${p} ${p===1?'Portion':'Portionen'}</b>${btn('sec','rp','+',`data-v="${id}" data-p="${Math.min(12,p+1)}" aria-label="Eine Portion mehr"`)}</div></div>
  <table style="margin-top:8px">${Object.entries(r.z).map(([x,v])=>`<tr><td>${ING[x].n}</td><td>${amt(x,v*e/2)}</td></tr>`).join('')}</table></div>
  <div><h3 style="margin-bottom:10px">Zubereitung</h3><ol>${r.s.map(x=>`<li>${x}</li>`).join('')}</ol></div>
@@ -227,7 +243,7 @@ function cookView(){const r=RBY[cook.id],s=r.s[cook.n],m=[...s.matchAll(/(?:(\d+
  <div style="display:grid;gap:16px"><p id="tm" class="num big" aria-live="off"></p><div class="row">${[...new Set(m)].map(x=>btn('sec','timer',`Timer ${x} Min.`,`data-v="${x}"`)).join('')}</div>
  <div class="row">${cook.n?btn('sec','cs','Zurück','data-v="-1"'):''}${cook.n<r.s.length-1?btn('go','cs','Nächster Schritt','data-v="1"'):btn('go','close','Fertig, guten Appetit')}</div></div></div>`);showT()}
 function showT(){const e=$('#tm');if(!e||!cook)return;if(!cook.end){e.textContent='';return}const l=Math.ceil((cook.end-Date.now())/1000);if(l<=0){e.textContent='Zeit ist um';clearInterval(tick);return}e.textContent=(l/60|0)+':'+String(l%60).padStart(2,'0')}
-function swap(i){const x=P.slots[i],ids=pids({slots:P.slots.filter((_,j)=>j!==i)}),o=own(),now=total(),f=favs();
+function swap(i){tausch=stand();const x=P.slots[i],ids=pids({slots:P.slots.filter((_,j)=>j!==i)}),o=own(),now=total(),f=favs();
  const alt=REC.filter(r=>matches(r,P.s)&&!P.slots.some(y=>y.id===r.i)).map(r=>({r,d:cost([...ids,r.i],P.s,P.have,o)-now,s:taste(r,P.s,P.have,f)})).sort((a,b)=>(b.s-b.d*.8-(now+b.d>P.s.budget?20:0))-(a.s-a.d*.8-(now+a.d>P.s.budget?20:0))).slice(0,12);
  show(`<div class="rb"><h2>${x.id?RBY[x.id].n+' tauschen':'Gericht wählen'}</h2><p class="dim">Der Betrag zeigt, wie sich dein Einkauf ändert.</p><div>${alt.map(a=>`<button class="alt" data-a="swapto" data-v="${i}" data-p="${a.r.i}"><span>${plate(a.r.i)}</span><span><b>${a.r.n}</b><br><span class="dim">${a.r.t} Min., ${mine(a.r.i,P.s).kcal} kcal, ${mine(a.r.i,P.s).p} g Eiweiß${now+a.d>P.s.budget+.004?', über Budget':''}</span></span><b class="pr">${a.d>=.005?'+':''}${eur(Math.abs(a.d)<.005?0:a.d)}</b></button>`).join('')||'<p>Kein weiteres Rezept passt zu deinen Vorgaben.</p>'}</div>${close}</div>`)}
 function ingSheet(id){const x=rows().find(y=>y.id===id);if(!x)return;const o=own(),l=(o.off[id]||[]).sort((a,b)=>a.p/a.size-b.p/b.size),mn=Object.keys(MARKETS).filter(m=>o.mine[m+'.'+id]!=null),any=o.any[id];
@@ -237,9 +253,15 @@ function ingSheet(id){const x=rows().find(y=>y.id===id);if(!x)return;const o=own
  <form id="pf" data-v="${id}"><h3>Preis eintragen${x.g.pack>1?` für ${amt(id,x.g.pack)}`:''}</h3><div class="flds" style="margin-top:8px"><select id="pm" aria-label="Markt">${Object.entries(MARKETS).map(([k,v])=>`<option value="${k}" ${P.s.markets[0]===k?'selected':''}>${v[0]}</option>`).join('')}</select><input id="pp" inputmode="decimal" placeholder="1,99" aria-label="Preis in Euro"></div><button class="go" style="margin-top:10px">Speichern</button></form>
  <div class="row">${btn('sec','have','Haben wir schon',`data-v="${id}"`)}${close}</div></div>`)}
 
-function create(){touched=true;const {scope,days,have,...s}=structuredClone(W);
+function mix(){const act=P.slots.filter(x=>x.id),ids=makePlan(act,P.s,{have:P.have,own:own(),favs:favs(),avoid:pids(P)});if(!ids)return toast('Kein passendes Rezept.');act.forEach((x,i)=>x.id=ids[i]);saveP();render();toast('Neu gemischt.')}
+/* Nur Gerichte austauschen, die nicht mehr zu Allergien oder Ernährung passen */
+function ersetze(){const act=P.slots.filter(x=>x.id);if(act.every(passt))return true;const ids=makePlan(act.map(x=>({...x,lock:passt(x)})),P.s,{have:P.have,own:own(),favs:favs()});if(!ids){toast('Kein passendes Rezept.');return false}act.forEach((x,i)=>x.id=ids[i]);return true}
+/* Der Dialog kann offen sein, während jemand anderes den Plan ändert. Dann gilt die Auswahl nicht mehr. */
+let tausch='';const stand=()=>P?P.id+JSON.stringify(P.slots.map(x=>[x.d,x.id])):'';
+function tauschen(v,p){if(K&&(stand()!==tausch||!matches(RBY[p],P.s))){dlg.close();render();return toast('Der Plan oder eure Angaben haben sich geändert. Wähle bitte neu.')}P.slots[v].id=p;P.slots[v].lock=true;saveP();dlg.close();render()}
+function create(){touched=true;const {scope,days,have,...w}=structuredClone(W),s=K?fix(w):w;
  const slots=[...days].sort().flatMap(d=>s.lunch?[{d,lunch:true},{d}]:[{d}]);
- const ids=makePlan(slots,s,{have,own:own(days,s.apps),favs:favs(),avoid:P?pids(P):[]});if(!ids)return;
+ const ids=makePlan(slots,s,{have,own:own(days,s.apps),favs:favs(),avoid:P?pids(P):[]});if(!ids)return K?toast('Kein Rezept passt zu euren Angaben.'):undefined;
  if(P){H[P.id]=P;put('plans/'+P.id,P)}S=s;saveS();
  P={id:uid(),at:Date.now(),s,have,slots:slots.map((x,i)=>({...x,id:ids[i]}))};saveP();W=null;go('plan')}
 
@@ -249,12 +271,14 @@ const A={
  scope:v=>{W.scope=v;W.days=dates(v);render()},day:v=>{W.days=toggle(W.days,v);render()},lunch:v=>{W.lunch=v==='1';render()},por:v=>{W.portions=+v;render()},mkt:v=>{const n=toggle(W.markets,v);if(!n.length)return toast('Mindestens ein Markt muss bleiben.');W.markets=n;render()},lmkt:v=>{const n=toggle(P.s.markets,v);if(!n.length)return toast('Mindestens ein Markt muss bleiben.');P.s.markets=n;S={...S,markets:n};saveS();saveP();render()},grp:v=>{byShop=v==='1';render()},pon:v=>{W.prof.on=v==='1';render()},share:v=>{W.prof.share=+v;render()},mkset:()=>{const g=W.prof;g.kcal=(g.p||0)*4+(g.c||0)*4+(g.f||0)*9;render()},
  diet:v=>{W.diet=v;render()},pork:()=>{W.noPork=!W.noPork;render()},alg:v=>{W.allergies=toggle(W.allergies,v);render()},cui:v=>{W.cuisines=toggle(W.cuisines,v);render()},deal:v=>{W.deal=+v;render()},goal:v=>{W.goals=toggle(W.goals,v);render()},time:v=>{W.maxTime=+v;render()},oven:()=>{W.oven=!W.oven;render()},blend:()=>{W.blender=!W.blender;render()},
  dis:v=>{W.dislikes=toggle(W.dislikes,v);qd='';render()},have:v=>{if(view==='wiz'){W.have=toggle(W.have,v);qh='';render()}else{P.have=[...new Set([...P.have,v])];saveP();dlg.close();render()}},unhave:v=>{P.have=P.have.filter(x=>x!==v);saveP();render()},
- back:()=>{if(step){step--;go('wiz')}else{W=null;touched=false;go('plan')}},next:()=>{if(badProf())return toast('Bitte ein Ziel ab 1.200 kcal eintragen.');step++;go('wiz')},make:()=>{if(badProf()){step=0;go('wiz');return toast('Bitte ein Ziel ab 1.200 kcal eintragen.')}create()},
- rest:()=>restSheet(),dealmix:()=>{P.s.deal=2;S={...S,deal:2};saveS();A.mix()},
- mix:()=>{const act=P.slots.filter(x=>x.id),ids=makePlan(act,P.s,{have:P.have,own:own(),favs:favs(),avoid:pids(P)});if(!ids)return toast('Kein passendes Rezept.');act.forEach((x,i)=>x.id=ids[i]);saveP();render();toast('Neu gemischt.')},
- lock:v=>{const x=P.slots[v];x.lock=!x.lock;saveP();render()},drop:v=>{const x=P.slots[v];x.id=null;x.lock=false;saveP();render()},swap:v=>swap(+v),swapto:(v,p)=>{P.slots[v].id=p;P.slots[v].lock=true;saveP();dlg.close();render()},
+ back:()=>{if(step){step--;go('wiz')}else{W=null;touched=false;go('plan')}},next:()=>{if(badProf())return toast('Bitte ein Ziel ab 1.200 kcal eintragen.');step++;go('wiz')},make:()=>{if(badProf()){step=0;go('wiz');return toast('Bitte ein Ziel ab 1.200 kcal eintragen.')}frisch(()=>{if(W)create()})},
+ rest:()=>frisch(()=>{if(P)restSheet()}),dealmix:()=>frisch(()=>{if(!P)return;P.s.deal=2;S={...S,deal:2};saveS();mix()}),
+ mix:()=>frisch(()=>{if(P)mix()}),
+ ersetz:()=>frisch(()=>{if(P&&ersetze()){saveP();render();toast('Unpassende Gerichte sind ersetzt.')}}),
+ kneu:()=>{K.konfliktWeg();render()},kmein:()=>frisch(()=>{const m=okPlan(structuredClone(K.konflikt()));if(!m)return;if(P&&P.id!==m.id){H[P.id]=P;put('plans/'+P.id,P)}const alt=P;P=m;if(!ersetze()){P=alt;return}K.konfliktWeg();saveP();render()}),
+ lock:v=>{const x=P.slots[v];x.lock=!x.lock;saveP();render()},drop:v=>{const x=P.slots[v];x.id=null;x.lock=false;saveP();render()},swap:v=>frisch(()=>{if(P?.slots[v])swap(+v)}),swapto:(v,p)=>frisch(()=>tauschen(v,p)),
  arch:()=>go('archiv'),aw:v=>{aw=+v;const o=dlg.open&&dlg.dataset.old;render();if(o)oldSheet(o)},as:v=>{as=v;render()},old:v=>{oldSheet(v);dlg.dataset.old=v},olddel:v=>{const knopf=dlg.querySelector('[data-a=olddel]');if(knopf&&!knopf.dataset.sure){knopf.dataset.sure=1;knopf.textContent='Wirklich löschen?';return}const h=H[v],k=pids(h).sort().join()+h.s.portions;for(const x of Object.values(H))if(x&&x.id!==P?.id&&pids(x).sort().join()+x.s.portions===k){delete H[x.id];put('plans/'+x.id,null)}dlg.close();render();toast('Plan gelöscht.')},
- again:v=>{const h=H[v],r=h&&recheck(h,aw);if(!r)return;touched=true;if(P){H[P.id]=P;put('plans/'+P.id,P)}P={id:uid(),at:Date.now(),s:r.s,have:[],slots:r.slots};saveP();dlg.close();go('plan');toast('Plan übernommen und neu berechnet.')},
+ again:v=>frisch(()=>{const h=H[v],r=h&&recheck(h,aw);if(!r)return;touched=true;if(P){H[P.id]=P;put('plans/'+P.id,P)}P={id:uid(),at:Date.now(),s:r.s,have:[],slots:r.slots};saveP();dlg.close();go('plan');toast('Plan übernommen und neu berechnet.')}),
  rec:(v,p)=>{cook=null;clearInterval(tick);recipe(v,+p)},rp:(v,p)=>recipe(v,+p),fav:(v,p)=>{setI('fav',v,favs().includes(v)?null:1);recipe(v,+p);render()},
  cook:(v,p)=>{cook={id:v,n:0,p};cookView()},cs:v=>{cook.n+= +v;cookView()},timer:v=>{cook.end=Date.now()+v*6e4;clearInterval(tick);tick=setInterval(showT,500);showT()},close:()=>dlg.close(),
  hop:v=>$('#g'+v)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'}),
@@ -273,11 +297,12 @@ document.addEventListener('input',e=>{const t=e.target,v=t.value;if(view==='wiz'
  if(t.id==='q'){q=v;$('#rg').innerHTML=recGrid()}});
 document.addEventListener('change',e=>{if(e.target.id==='budget'){W.budget=Math.max(5,W.budget);e.target.value=W.budget;$('#per').textContent=perTxt()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='ownf'){const n=$('#ownn').value.trim();if(n){setI('own',uid(),{n,on:false});render();$('#ownn').focus()}}
- if(e.target.id==='pf'){const n=parseFloat($('#pp').value.replace(',','.'));if(!(n>=0&&n<1000))return toast('Bitte einen Preis wie 1,99 eingeben.');const id=e.target.dataset.v;setI('mp',$('#pm').value+'.'+id,Math.round(n*100)/100);render();ingSheet(id);toast('Preis gespeichert.')}});
+ if(e.target.id==='pf'){const n=parseFloat($('#pp').value.replace(',','.'));if(!(n>=0&&n<1000))return toast('Bitte einen Preis wie 1,99 eingeben.');const id=e.target.dataset.v;setI('mp',$('#pm').value+'.'+id,Math.round(n*100)/100);render();ingSheet(id);toast(K?'Preis eingetragen.':'Preis gespeichert.')}});
 dlg.addEventListener('close',()=>{delete dlg.dataset.old;clearInterval(tick);cook=null});
 
-function start(d){try{const l=JSON.parse(localStorage.getItem('wochentopf')||'null');if(l){S=fix(l.S);P=okPlan(l.P);I=l.I||{};H=Object.fromEntries(Object.entries(l.H||{}).map(([k,v])=>[k,okPlan(v)]).filter(x=>x[1]))}}catch{}
- view=P?'plan':'wiz';if(d?.view){view=d.view;if(d.W){W=d.W;step=d.step|0;touched=true}}render();connect();loadPrices();loadOffers()}
+function lokal(){try{const l=JSON.parse(localStorage.getItem('wochentopf')||'null');if(l){S=fix(l.S);P=okPlan(l.P);I=l.I||{};H=Object.fromEntries(Object.entries(l.H||{}).map(([k,v])=>[k,okPlan(v)]).filter(x=>x[1]))}}catch{}}
+function start(d){lokal();
+ view=P?'plan':'wiz';if(d?.view){view=d.view;if(d.W){W=d.W;step=d.step|0;touched=true}}render();if(typeof KONTO==='object'&&KONTO.an)KONTO.start({haus,regelnNeu,refresh,show,dlg,toast,esc,chip,btn,pickList,fix,DIET,PROF,A});else connect();loadPrices();loadOffers()}
 /* preise.json und angebote.json erneuert der GitHub-Workflow */
 async function loadPrices(){try{const r=await fetch('preise.json');if(!r.ok)return;const j=await r.json();const d={};for(const id in j.p)if(ING[id])for(const m in j.p[id]){const x=j.p[id][m];if(MARKETS[m]&&x[0]>0&&/^\d{4}-\d\d-\d\d/.test(x[1]))(d[id]??={})[m]=[+x[0],String(x[1]),String(x[2]||'')]}DATA=d;refresh()}catch{}}
 async function loadOffers(){try{const r=await fetch('angebote.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json(),D=/^\d{4}-\d\d-\d\d$/;OFFER={stand:String(j.stand||''),maerkte:j.maerkte||{},o:(j.o||[]).filter(o=>MARKETS[o.m]&&o.p>0&&o.g>0&&D.test(o.v)&&D.test(o.b)).map(o=>({...o,n:String(o.n),q:String(o.q||''),e:['kg','l'].includes(o.e)?o.e:'Stück',z:(o.z||[]).filter(i=>ING[i])}))};refresh()}catch{}}
