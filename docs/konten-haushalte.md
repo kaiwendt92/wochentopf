@@ -57,12 +57,12 @@ Der Umzug zu Cloudflare Pages stand hier als letzter Punkt. Er ist jetzt Schritt
 
 Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) markierte waren dort nicht zu finden und können anders heißen.
 
-1. **Eigene Adresse, vor dem ersten Konto:** Die App von GitHub Pages zu Cloudflare Pages umziehen. Unter `name.github.io` teilen sich alle Projekte desselben Kontos einen Browserspeicher, jede andere Seite dort könnte Anmeldung und Allergien lesen. Deshalb schaltet die App Konten auf `*.github.io` nicht ein, auch mit ausgefüllter `konfig.js` (Meldung in der Konsole).
-   - Im Cloudflare-Dashboard ein Pages-Projekt mit dem GitHub-Repository verbinden (?), Zweig `main`, kein Build-Befehl, Ausgabeordner ist das Hauptverzeichnis. Die Adresse lautet dann `projektname.pages.dev`.
-   - `_headers` liegt schon im Repo und setzt dort die Schutzregeln (Content-Security-Policy). Nach dem Umzug in den Entwicklerwerkzeugen prüfen, ob der Header ankommt.
+1. **Eigene Adresse, vor dem ersten Konto (erledigt):** Unter `name.github.io` teilen sich alle Projekte desselben Kontos einen Browserspeicher, jede andere Seite dort könnte Anmeldung und Allergien lesen. Deshalb schaltet die App Konten auf `*.github.io` nicht ein.
+   - Die App läuft bei Cloudflare als Worker, der nur Dateien ausliefert. `main` geht bei jedem Push online, andere Branches bekommen eine Vorschau. Einstellungen stehen in `wrangler.jsonc`, ausgeliefert wird nur, was `.assetsignore` erlaubt.
+   - `_headers` setzt die Schutzregeln (Content-Security-Policy).
    - Der lokale Stand zieht nicht mit um, er bleibt unter der alten Adresse.
-2. **Projekt:** Im Supabase-Dashboard ein Projekt im Free-Tarif anlegen, Region in der EU. Das Datenbankpasswort nur im Passwortmanager ablegen.
-3. **Datenbank:** Im „SQL Editor“ (?) den ganzen Inhalt von `supabase/migrations/0001_haushalte.sql` einfügen und einmal ausführen. Bei einem Fehler wird nichts übernommen.
+2. **Projekt (erledigt):** „Wochentopf Frankfurt“ im Free-Tarif, Region `eu-central-1`.
+3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` ist eingespielt, Funktionen, Regeln und Einschränkungen stimmen mit der getesteten Fassung überein. Künftige Änderungen als neue Migration.
 4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
 5. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus.
 6. **SMTP:** Auf der SMTP-Seite unter „Authentication“ einen eigenen Mailanbieter eintragen ([Doku](https://supabase.com/docs/guides/auth/auth-smtp)). Der eingebaute Versand schickt nur an Mitglieder der eigenen Organisation und höchstens 2 Mails je Stunde. Mit eigenem SMTP sind es zunächst 30.
@@ -79,7 +79,7 @@ Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) 
 
    In keiner Vorlage soll `{{ .ConfirmationURL }}` stehen bleiben, sonst meldet sich jemand per Link außerhalb der App an.
 8. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“. Am besten „Create new user“ mit „Auto Confirm User“ (?) und einem langen Zufallspasswort, das niemand braucht. Dokumentiert ist nur „Send invitation“, das verschickt aber einen Link.
-9. **App verbinden:** Im Dialog „Connect“ die Project URL und den „publishable key“ (`sb_publishable_…`) kopieren und in `konfig.js` eintragen. Beide sind öffentlich. Den „secret key“ nie eintragen: Die App und die Tests lehnen ihn ab. War er schon veröffentlicht, sofort in Supabase ersetzen.
+9. **App verbinden (erledigt):** Project URL und „publishable key“ stehen in `konfig.js`. Beide sind öffentlich. Den „secret key“ nie eintragen: Die App und die Tests lehnen ihn ab. War er schon veröffentlicht, sofort in Supabase ersetzen.
 10. **Ausprobieren:** Mit zwei Adressen anmelden, Haushalt anlegen, einladen, Haken setzen. Danach die Liste „Am echten Projekt zu prüfen“ durchgehen.
 
 Zurück zur App ohne Konten: beide Werte in `konfig.js` leeren.
