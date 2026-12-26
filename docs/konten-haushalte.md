@@ -110,7 +110,7 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 
 ### Dokumente speichern
 
-- Pfade wie in `app.js`: `app/settings`, `app/plan`, `items/<id>`, `plans/<id>`. Nur Felder aus einer festen Liste senden, auch in `s` der Pläne. `allergies`, `dislikes`, `diet`, `noPork` und `prof` lehnt die Datenbank mit `private_felder` ab. Ebenfalls gesperrt sind die Spaltennamen aus `profile` und `kcal`. `goals` (etwa „Schnell gekocht“) ist erlaubt.
+- Pfade wie in `app.js`: `app/settings`, `app/plan`, `items/<id>`, `plans/<id>`. Nur Felder aus einer festen Liste senden, auch in `s` der Pläne. Die Liste steht in `sauber` in `konto.js`, neue gemeinsame Felder dort ergänzen. `allergies`, `dislikes`, `diet`, `noPork` und `prof` lehnt die Datenbank mit `private_felder` ab. Ebenfalls gesperrt sind die Spaltennamen aus `profile` und `kcal`. `goals` (etwa „Schnell gekocht“) ist erlaubt.
 - `app/plan` braucht `p_version`: die Version, auf der die Änderung beruht, `0` wenn es noch keinen Plan gab. Bei `konflikt` ist nichts gespeichert, `inhalt` ist der aktuelle Plan. Denselben Inhalt noch einmal zu senden ist kein Konflikt.
 - Bei allen anderen Pfaden `p_version` weglassen, dann gilt die letzte Änderung.
 - In der Warteschlange die `haushalt_id` mitspeichern. Kommt `nicht_mitglied`, verwerfen und nicht an einen neuen Haushalt senden.

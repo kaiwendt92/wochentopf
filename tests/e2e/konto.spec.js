@@ -251,14 +251,28 @@ test('A16 Mengen und Summen sind trotz eigener Kalorienziele gleich', async ({ b
 });
 
 /* ---- Verschiedenes ---- */
-test('Profil auf zwei Geräten geändert: nichts wird still überschrieben', async ({ browser }) => {
-  const a = await person(browser, 'a', { profil: { p_allergien: ['nuss'] } });await konto(a);await a.click('text=Profil ändern');await a.click('[data-a=k-alg][data-v=nuss]');await a.click('[data-a=k-keine]');
-  // Antwort wie in der Schnittstelle vereinbart: konflikt samt aktuellem Profil
-  await a.context().route('**/rpc/profil_speichern', r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { status: 'konflikt', version: 5, allergien: ['nuss', 'ei'], abneigungen: [], ernaehrungsform: 'veggie', kein_schwein: false, ziele: null } }));
-  await a.click('text=Profil speichern');await expect(a.locator('.kmeld')).toContainText('auf einem anderen Gerät geändert');await titel(a, 'Mein Profil');
-  for (const x of ['nuss', 'ei']) await expect(a.locator(`[data-a=k-alg][data-v=${x}]`)).toHaveAttribute('aria-pressed', 'true');await expect(a.locator('[data-a=k-keine]')).toHaveAttribute('aria-pressed', 'false');
-  await a.context().unroute('**/rpc/profil_speichern');await a.click('text=Profil speichern');await expect(a.locator('.kmeld')).toContainText('gespeichert');
-  expect((await sql(`select allergien from public.profile where user_id = '${a.uid}'`))[0].allergien).toEqual(['ei', 'nuss']);
+test('Profil auf zwei Geräten geändert oder gelöscht: nichts wird still überschrieben', async ({ browser }) => {
+  const a = await person(browser, 'a', { profil: { p_allergien: ['nuss'] } }), an = x => expect(a.locator(`[data-a=k-alg][data-v=${x}]`)).toHaveAttribute('aria-pressed', 'true');
+  const stand = async () => (await sql(`select allergien from public.profile where user_id = '${a.uid}'`))[0]?.allergien;
+  await konto(a);await a.click('text=Profil ändern');await a.click('[data-a=k-keine]');await profil(a, { p_allergien: ['nuss', 'ei'] });
+  await a.click('text=Profil speichern');await expect(a.locator('.kmeld')).toContainText('auf einem anderen Gerät geändert');await titel(a, 'Mein Profil');await an('nuss');await an('ei');expect(await stand()).toEqual(['ei', 'nuss']);
+  await a.click('[data-a=k-alg][data-v=soja]');await a.click('text=Profil speichern');await expect(a.locator('.kmeld')).toContainText('ist gespeichert');expect(await stand()).toEqual(['ei', 'nuss', 'soja']);
+  await a.click('text=Profil ändern');await dienst('rpc', { uid: a.uid, f: 'profil_loeschen', args: {} });await a.click('[data-a=k-alg][data-v=milch]');await a.click('text=Profil speichern');
+  await expect(a.locator('.kmeld')).toContainText('gelöscht');await expect(a.locator('#kok')).not.toBeChecked();expect(await stand()).toBeUndefined();
+});
+test('Abbruch durch gleichzeitige Änderung (40P01) wird von selbst wiederholt', async ({ browser }) => {
+  const a = await person(browser, 'a', { profil: { p_allergien: ['nuss'] } });let n = 0;
+  await a.context().route('**/rpc/profil_speichern', r => n++ ? r.continue() : r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, json: { code: '40P01', message: 'deadlock detected', details: null, hint: null } }));
+  await konto(a);await a.click('text=Profil ändern');await a.click('[data-a=k-alg][data-v=ei]');await a.click('text=Profil speichern');await expect(a.locator('.kmeld')).toContainText('ist gespeichert');expect(n).toBe(2);
+});
+test('gelöschte Einträge ohne Markierung verschwinden nach dem Verbinden, neu angelegte erscheinen', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a), art = (n, v) => setze(a, h, 'items/own-' + n, v && { k: 'own', id: n, v: { n: v, on: false } }), zeile = t => a.locator('.nm', { hasText: t });
+  const weg = () => dienst('admin', { sql: `delete from public.dokumente where haushalt_id = '${h}' and inhalt is null` });
+  await setze(a, h, 'app/plan', plan(['dal']), 0);await art('x', 'Kaffee');await art('y', 'Honig');await nav(a, 'Einkauf');await expect(zeile('Kaffee')).toBeVisible();
+  await a.close({ runBeforeUnload: false });const p = await a.context().newPage();await art('x', null);await weg();await p.goto('/');await p.click('nav >> text=Einkauf');
+  await expect(p.locator('.nm', { hasText: 'Honig' })).toBeVisible();await expect(p.locator('.nm', { hasText: 'Kaffee' })).toHaveCount(0);await verbunden(p);
+  // Verbunden: Löschung gesehen, Markierung aufgeräumt, dann beginnt die Zählung wieder bei 1
+  await art('y', 'Honig 2');await art('y', null);await expect(p.locator('.nm', { hasText: 'Honig' })).toHaveCount(0);await weg();await art('y', 'Tee');await expect(p.locator('.nm', { hasText: 'Tee' })).toBeVisible({ timeout: 3000 });
 });
 test('manipulierte gemeinsame Daten landen nicht als HTML in der Seite', async ({ browser }) => {
   const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b), boese = '<img src=x onerror="window.boese=1">', p = plan(['dal']), alt = plan(['chana', 'gulasch'], { at: 1 });

@@ -104,6 +104,7 @@ const test = {
   code: b => ({ code: codes.get(b.email)?.code || null }), verfallen: b => { codes.get(b.email).bis = 0; return {} },
   sql: async b => ({ zeilen: await db.rows(b.sql) }), admin: async b => { await db.admin(b.sql); await verteilen(); return {} },
   rpc: async b => { const r = await db.rpc(b.uid, b.f, b.args); await verteilen(); return r },
+  profil: async b => { const r = await db.profil(b.uid, b.args); await verteilen(); return r },
   trennen: b => { stumm = !!b.stumm; for (const s of leitungen) s.destroy(); return {} }, stumm: b => { stumm = !!b.stumm; return {} }
 };
 

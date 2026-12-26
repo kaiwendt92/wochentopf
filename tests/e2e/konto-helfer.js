@@ -3,7 +3,6 @@ const { expect } = require('@playwright/test');
 const DIENST = 'http://127.0.0.1:8124', KONFIG = `const KONFIG={url:'${DIENST}',schluessel:'oeffentlich-test'};`;
 const dienst = async (f, b = {}) => { const r = await fetch(`${DIENST}/test/${f}`, { method: 'POST', body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.json()).message); return r.json() };
 const sql = async s => (await dienst('sql', { sql: s })).zeilen;
-const profilDaten = (o = {}) => ({ p_allergien: [], p_abneigungen: [], p_ernaehrungsform: 'alles', p_kein_schwein: false, p_ziele: null, p_einwilligung: true, ...o });
 let nr = 0;
 const adresse = n => `${n}-${process.pid}-${Date.now()}-${nr++}@example.org`;
 const offen = [];
@@ -34,11 +33,11 @@ const zu = p => p.click('dialog [data-a=close]');
 /* Angemeldete Person; profil: Angaben direkt in der Datenbank, null = noch keins */
 async function person(browser, name, { profil = {}, lokal } = {}) {
   const mail = adresse(name), { id } = await dienst('person', { email: mail });
-  if (profil) await dienst('rpc', { uid: id, f: 'profil_speichern', args: profilDaten(profil) });
+  if (profil) await dienst('profil', { uid: id, args: profil });
   const p = await geraet(browser, lokal);await anmelden(p, mail);await zu(p);
   return Object.assign(p, { uid: id, mail });
 }
-const profil = (p, o) => dienst('rpc', { uid: p.uid, f: 'profil_speichern', args: profilDaten(o) });
+const profil = (p, o) => dienst('profil', { uid: p.uid, args: o });
 /* Haushalt über die Datenbank anlegen, dann beide Geräte neu laden */
 async function haushalt(a, ...rest) {
   const { haushalt_id: h } = await dienst('rpc', { uid: a.uid, f: 'haushalt_anlegen', args: { p_name: 'Zuhause', p_anzeigename: 'Anna' } });
@@ -58,4 +57,4 @@ async function neuerPlan(p) { await nav(p, 'Start');await p.click('text=Nächste
 const trennen = p => p.context().route(DIENST + '/**', r => r.abort());
 const verbinden = p => p.context().unroute(DIENST + '/**');
 const speicher = p => p.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
-module.exports = { DIENST, dienst, sql, geraet, aufraeumen, konto, titel, anmelden, zu, person, profil, haushalt, plan, tage, setze, dok, nav, neuerPlan, trennen, verbinden, speicher, adresse, profilDaten, verbunden };
+module.exports = { DIENST, dienst, sql, geraet, aufraeumen, konto, titel, anmelden, zu, person, profil, haushalt, plan, tage, setze, dok, nav, neuerPlan, trennen, verbinden, speicher, adresse, verbunden };

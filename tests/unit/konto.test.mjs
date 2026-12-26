@@ -21,6 +21,12 @@ test('unbrauchbare gemeinsame Daten werden verworfen', () => {
   assert.equal(p.s.portions, 2);assert.deepEqual(j(p.s.markets), ['lidl']);assert.equal(p.slots.length, 0);
 });
 
+test('extreme Zahlen werden vor dem Senden begrenzt', () => {
+  const p = k.sauber('app/plan', { id: 'a', at: 1e300, c: 1e300, s: { budget: 1e300, portions: -5, maxTime: 1e-300 }, slots: [] });
+  assert.equal(p.at, 1e15);assert.equal('c' in p, false);assert.deepEqual([p.s.budget, p.s.portions, p.s.maxTime], [999, 1, 0]);
+  assert.equal(k.sauber('items/mp-a', { k: 'mp', id: 'a', v: 1e300 }), null);assert.equal(k.sauber('items/mp-a', { k: 'mp', id: 'a', v: 1.9900000001 }).v, 1.99);
+});
+
 test('unbekannte Allergie oder Ernährungsform macht die Regeln unbrauchbar', () => {
   const r = { version: 1, allergies: Object.keys(k.ALLERG), dislikes: [], diet: 'alles', noPork: false };assert.ok(k.regelnOk(r));
   for (const o of [{ allergies: ['lupine'] }, { allergies: ['constructor'] }, { allergies: null }, { diet: 'keto' }, { noPork: null }]) assert.equal(k.regelnOk({ ...r, ...o }), false);assert.equal(k.regelnOk(null), false);
