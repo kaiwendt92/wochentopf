@@ -42,7 +42,7 @@ function safe(r,s){
  if(s.diet==='veggie'&&!r.veg)return false;
  if(s.diet==='fisch'&&(r.kinds.has('m')||r.kinds.has('s')))return false;
  if(s.noPork&&r.kinds.has('s'))return false;
- return !r.al.some(a=>s.allergies.includes(a))}
+ return !s.allergies.some(a=>r.al.includes(a)||a.startsWith('z_')&&allergieZutaten(a).some(z=>Object.hasOwn(r.z,z)))}
 function matches(r,s){
  if(!safe(r,s))return false;
  if(s.dislikes.some(d=>Object.hasOwn(r.z,d)))return false;

@@ -196,4 +196,11 @@ for(const r of REC){r.auf=AUF.has(r.i);const ids=Object.keys(r.z);r.al=[...new S
  let q={kcal:0,p:0,c:0,f:0};for(const x of ids){const w=r.z[x]*ING[x].g/200;for(const m in q)q[m]+=ING[x][m]*w}
  for(const m in q)q[m]=Math.round(q[m]);r.nut=q;
  r.veg=!['m','s','f'].some(k=>r.kinds.has(k));r.vegan=r.veg&&!r.kinds.has('v');r.main=ids.find(x=>['m','s','f'].includes(ING[x].kind))||ids.find(x=>/tofu|linsen|bohnen|kidney|kichererbsen|eier|halloumi|veganhack|soja|quark|huettenkaese/.test(x))||ids[0]}
-if(typeof module!=="undefined")Object.assign(globalThis,{ING,REC,RBY,AISLES,ALLERG,CUISINE});
+/* Allergie gegen eine einzelne Zutat, gespeichert als z_<Zutat>. Verwandtes fällt immer mit weg: Wer keine Tomaten verträgt,
+   verträgt auch keine passierten. Im Zweifel eher zu viel als zu wenig. */
+const SIPPE=[['Tomaten','kirschtomaten tomatendose passata tomatenmark'],['Zwiebeln und Lauch','zwiebel fruehlingszwiebel lauch'],['Paprika und Chili','paprika paprikapulver chili currypaste curry'],['Bohnen','kidney schwarzebohnen weissebohnen gruenebohnen'],['Linsen','linsenrot tellerlinsen linsennudeln'],['Zitrusfrüchte','zitrone limette'],['Mais','mais staerke'],['Reis','reis risotto reisnudeln'],['Kartoffeln','kartoffeln gnocchi'],['Geflügel','haehnchen putenbrust'],['Rindfleisch','rinderhack gemischteshack gulasch'],['Schweinefleisch','gemischteshack speck bratwurst schnitzel'],['Weizen','spaghetti penne couscous bulgur gnocchi spaetzle mie lasagneplatten tortillas fladenbrot burger mehl paniermehl sojasauce veganhack'],['Kürbis und Zucchini','hokkaido zucchini'],['Knoblauch','knoblauch currypaste pesto'],['Ingwer','ingwer currypaste curry'],['Cashew','cashew pesto'],['Koriander','koriander currypaste curry'],['Kreuzkümmel','kreuzkuemmel curry'],['Senf','senf curry bratwurst']].map(([n,z])=>[n,z.split(' ')]);
+const sippe=id=>SIPPE.find(x=>x[1][0]===id)||SIPPE.find(x=>x[1].includes(id)&&!SIPPE.some(y=>y[1][0]===id));
+const allergieZutaten=a=>{const id=a.slice(2);return a.startsWith('z_')&&Object.hasOwn(ING,id)?[...new Set([id,...(sippe(id)?.[1]||[])])]:[]};
+const allergieOk=a=>typeof a==='string'&&(Object.hasOwn(ALLERG,a)||a.startsWith('z_')&&Object.hasOwn(ING,a.slice(2)));
+const allergieName=a=>Object.hasOwn(ALLERG,a)?ALLERG[a]:allergieZutaten(a).length?sippe(a.slice(2))?.[0]||ING[a.slice(2)].n.replace(/ \(.*/,''):a;
+if(typeof module!=="undefined")Object.assign(globalThis,{allergieZutaten,ING,REC,RBY,AISLES,ALLERG,CUISINE});

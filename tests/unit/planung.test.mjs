@@ -117,3 +117,12 @@ test('Kinder zählen nach Alter anteilig, Babys gar nicht', () => {
   const z = Object.keys(RBY.dal.z)[0]; assert.ok(Math.abs(needs(['dal'], s)[z] / needs(['dal'], settings())[z] - 3.95 / 2) < 1e-9);
   const p = { on: true, kcal: 2000, share: 40 }; assert.ok(Math.abs(app.portion('dal', { ...s, prof: p }) - app.portion('dal', settings({ prof: p }))) < 1e-9, 'eigene Portion bleibt gleich');
 });
+
+/* ---- Allergie gegen einzelne Zutaten ---- */
+test('Zutaten-Allergie: Zutat und Verwandtes kommen nirgends vor, auch nicht in festgehaltenen Gerichten', () => {
+  for (const x of app.SIPPE) for (const z of x[1]) assert.ok(ING[z], z);
+  assert.deepEqual([...app.allergieZutaten('z_aubergine')], ['aubergine']); assert.ok(app.allergieZutaten('z_kirschtomaten').includes('passata')); assert.ok(app.allergieZutaten('z_tomatendose').includes('kirschtomaten'));
+  for (const a of ['z_aubergine', 'z_passata', 'z_zwiebel', 'z_chili', 'z_haehnchen']) { const weg = app.allergieZutaten(a), s = [{ id: 'auberginenofen', lock: true }, ...slots(5)];
+    for (const seed of [1, 2]) { const l = makePlan(s, settings({ allergies: [a], budget: 90 }), { rnd: seeded(seed) }); if (l) for (const id of l) assert.ok(!weg.some(z => z in RBY[id].z), `${a}: ${id}`); } }
+  assert.ok(app.allergieOk('z_aubergine')); for (const a of ['z_gibtsnicht', 'z_constructor', 'aubergine', '', null]) assert.ok(!app.allergieOk(a)); assert.equal(app.allergieName('z_aubergine'), 'Aubergine');
+});

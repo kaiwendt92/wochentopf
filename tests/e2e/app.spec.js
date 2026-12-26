@@ -123,3 +123,15 @@ test('Kinder essen mit: Zahl je Alter, größere Mengen, Hinweis im Rezept', asy
   const d = page.locator('dialog');await expect(d).toContainText('3,2 Portionen');await expect(d).toContainText('Für 2 Erwachsene und 2 Kinder');await expect(d).toContainText('Hacke Nüsse');await page.click('[aria-label="Eine Portion mehr"]');await expect(d).toContainText('4 Portionen');await expect(d).not.toContainText('Für 2 Erwachsene und');await page.keyboard.press('Escape');
   await nav(page, 'Start');await expect(page.locator('text=Kinder essen mit')).toHaveAttribute('aria-pressed', 'true');await page.click('text=Keine Kinder');await expect(page.locator('.krows')).toHaveCount(0);
 });
+
+test('Allergie gegen eine einzelne Zutat: suchen, wählen, gilt im Plan', async ({ page }) => {
+  await next(page);await page.click('text=Nächste Woche');await next(page);await page.fill('#qa', 'Auber');await page.click('#qal >> text=Aubergine');await expect(page.locator('#qa')).toHaveValue('');await expect(page.locator('#qal [aria-pressed=true]')).toHaveText('Aubergine');
+  await page.fill('#qa', 'Tomat');await page.click('#qal >> text=Tomaten');await expect(page.locator('#qal')).toContainText('schließt mit aus');await page.fill('#qa', 'Mango');await expect(page.locator('#qal')).toContainText('kommt in keinem Rezept');
+  await next(page);await next(page);await page.click('[data-a=make]');await expect(page.locator('.big').first()).toBeVisible();expect((await stand(page)).P.s.allergies.length).toBe(2);await nav(page, 'Einkauf');await expect(page.locator('main')).not.toContainText(/Aubergine|omaten(?!suppe)/);
+});
+test('Angebotssuche: Schnellwahl ist nur markiert, wenn sie zur Eingabe passt', async ({ page }) => {
+  await plan(page);await nav(page, 'Angebote');await expect(page.locator('[data-a=oqs][aria-pressed=true]')).toHaveText('Joghurt');await page.fill('#oq', 'Mango');await expect(page.locator('[data-a=oqs][aria-pressed=true]')).toHaveCount(0);await page.fill('#oq', 'butter');await expect(page.locator('[data-a=oqs][aria-pressed=true]')).toHaveText('Butter');
+});
+test('Portion in Gramm aus dem Gewicht des fertigen Gerichts', async ({ page }) => {
+  await plan(page);await page.locator('.meal [data-a=rec]').first().click();await expect(page.locator('#topfg')).toContainText('50 %');await page.fill('#topf', '1200');await expect(page.locator('#topfg')).toHaveText('Deine Portion: 600 g');
+});
