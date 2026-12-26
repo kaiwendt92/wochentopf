@@ -1,0 +1,8 @@
+// Cloudflare: liefert die App als reine Dateien aus, ohne eigenen Server-Code. Was öffentlich ist, steht in .assetsignore.
+{
+  "name": "wochentopf",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": { "directory": "./" }
+}

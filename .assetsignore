@@ -1,0 +1,13 @@
+# Nur die App selbst ausliefern, alles andere bleibt draußen
+/*
+!/index.html
+!/app.js
+!/plan.js
+!/data.js
+!/konto.js
+!/konfig.js
+!/preise.json
+!/angebote.json
+!/fonts
+!/vendor
+!/_headers
