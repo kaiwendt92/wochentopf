@@ -12,5 +12,9 @@ module.exports = defineConfig({
     { name: 'handy', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
     { name: 'rechner', use: { viewport: { width: 1100, height: 900 } } }
   ],
-  webServer: { command: 'python3 -m http.server 8123', url: 'http://127.0.0.1:8123', reuseExistingServer: true, stderr: 'ignore' }
+  webServer: [
+    { command: 'python3 -m http.server 8123', url: 'http://127.0.0.1:8123', reuseExistingServer: true, stderr: 'ignore' },
+    // Nachgebauter Supabase-Dienst mit echtem Postgres, siehe tests/dienst. SIGTERM, damit er seine Datenbank aufräumt.
+    { command: 'exec node tests/dienst/start.mjs', url: 'http://127.0.0.1:8124/bereit', reuseExistingServer: false, gracefulShutdown: { signal: 'SIGTERM', timeout: 10000 } }
+  ]
 });

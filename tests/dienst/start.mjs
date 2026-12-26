@@ -1,0 +1,123 @@
+// Nachgebauter Supabase-Dienst für die Oberflächentests: Anmeldung, Data API und Realtime auf einem lokalen Port.
+// Alle Daten, Rechte und Funktionen kommen aus der echten Migration in einem lokalen Postgres, nichts davon ist nachgestellt.
+import http from 'node:http';import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';import { starten } from '../db/cluster.mjs';
+const PORT = +process.env.DIENST_PORT || 8124, KEY = 'oeffentlich-test', GEHEIM = randomBytes(16);
+const cluster = starten(); process.env.TEST_DATABASE_URL = cluster.url;
+const db = await import('../db/db.mjs'), { lit } = db;
+let zu = false;
+const ende = async () => { if (zu) return; zu = true; await db.teardown().catch(() => {}); cluster.stop(); process.exit(0) };
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, ende);
+try { await db.setup() } catch (e) { console.error(e); cluster.stop(); process.exit(1) }
+
+/* Änderungen merken wie die Publikation: nur INSERT und UPDATE auf dokumente und haushalte */
+await db.admin(`create schema test; create table test.strom (nr bigserial primary key, tabelle text, art text, neu jsonb);
+  create function test.merken() returns trigger language plpgsql security definer as $$ begin insert into test.strom (tabelle, art, neu) values (tg_table_name, tg_op, to_jsonb(new)); return null; end $$;
+  create trigger strom after insert or update on public.dokumente for each row execute function test.merken();
+  create trigger strom after insert or update on public.haushalte for each row execute function test.merken();`);
+
+/* ---- Anmeldung ---- */
+const b64 = x => Buffer.from(x).toString('base64url'), sign = s => createHmac('sha256', GEHEIM).update(s).digest('base64url');
+const token = (sub, sek) => { const s = b64('{"alg":"HS256","typ":"JWT"}') + '.' + b64(JSON.stringify({ sub, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + sek, sid: b64(randomBytes(6)) })); return s + '.' + sign(s) };
+const pruefe = t => { const [a, b, c] = String(t || '').split('.'); if (!c || sign(a + '.' + b) !== c) return null; const p = JSON.parse(Buffer.from(b, 'base64url')); return p.exp * 1000 > Date.now() ? p.sub : null };
+const codes = new Map, refresh = new Map;let gueltig = 3600;
+const sitzung = u => { const r = b64(randomBytes(12)); refresh.set(r, u); return { access_token: token(u.id, gueltig), token_type: 'bearer', expires_in: gueltig, expires_at: Math.floor(Date.now() / 1000) + gueltig, refresh_token: r, user: { id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } } };
+const person = async email => (await db.rows(`select id, email from auth.users where lower(email) = lower(${lit(email)})`))[0];
+const nein = (status, error_code, msg) => ({ status, body: { code: status, error_code, msg } });
+async function auth(pfad, q, b) {
+  if (pfad === 'otp') {
+    const u = await person(b.email);
+    if (!u) return b.create_user === false ? nein(422, 'otp_disabled', 'Signups not allowed for otp') : nein(422, 'signup_disabled', 'Signups not allowed for this instance');
+    // Acht Stellen statt sechs: die Länge ist im echten Projekt einstellbar, die App darf sie nicht voraussetzen
+    codes.set(u.email, { code: String(randomInt(1e7, 1e8)), bis: Date.now() + 36e5 }); return { body: {} };
+  }
+  if (pfad === 'verify') {
+    const u = await person(b.email), c = u && codes.get(u.email);
+    if (b.type !== 'email' || !c || c.code !== b.token || c.bis < Date.now()) return nein(403, 'otp_expired', 'Token has expired or is invalid');
+    codes.delete(u.email); return { body: sitzung(u) };
+  }
+  if (pfad === 'token' && q.get('grant_type') === 'refresh_token') { const u = refresh.get(b.refresh_token); if (!u) return nein(400, 'refresh_token_not_found', 'Invalid Refresh Token'); refresh.delete(b.refresh_token); return { body: sitzung(u) } }
+  if (pfad === 'logout') return { status: 204 };
+  return nein(404, 'not_found', pfad);
+}
+
+/* ---- Data API ---- */
+const fehler = (e, uid) => ({ status: e.state === '42501' ? (uid ? 403 : 401) : e.state === '42883' ? 404 : e.state ? 400 : 500, body: { code: e.state === '42883' ? 'PGRST202' : e.state || 'XX000', message: e.message, details: null, hint: null } });
+const name = s => { if (!/^[a-z_]+$/.test(s)) throw Object.assign(new Error('ungültiger Name ' + s), { state: '42601' }); return s };
+async function rest(req, pfad, q, b, uid) {
+  try {
+    if (pfad.startsWith('rpc/')) { const r = await db.rpc(uid, name(pfad.slice(4)), b); await verteilen(); return { body: r } }
+    if (req.method !== 'GET') return fehler({ state: '42501', message: 'permission denied' }, uid);
+    const spalten = (q.get('select') || '*').split(',').map(s => s === '*' ? s : name(s)).join(','), wo = [];let ordnung = '', ab = 0, max = 1000;
+    for (const [k, v] of q) {
+      if (k === 'select') continue;
+      if (k === 'order') ordnung = ' order by ' + v.split(',').map(x => { const [s, r] = x.split('.'); return name(s) + (r === 'desc' ? ' desc' : '') }).join(',');
+      else if (k === 'offset') ab = +v; else if (k === 'limit') max = Math.min(1000, +v);
+      else if (v.startsWith('eq.')) wo.push(`${name(k)} = ${lit(v.slice(3))}`); else if (v === 'is.null') wo.push(`${name(k)} is null`);
+      else throw Object.assign(new Error('nicht nachgebaut: ' + k + '=' + v), { state: '0A000' });
+    }
+    const sql = `select ${spalten} from public.${name(pfad)}${wo.length ? ' where ' + wo.join(' and ') : ''}`, l = await db.read(uid, `${sql}${ordnung} limit ${max} offset ${ab}`);
+    const n = /count=exact/.test(req.headers.prefer || '') ? (await db.read(uid, `select count(*)::int as n from (${sql}) x`))[0].n : '*';
+    return { status: n !== '*' && l.length < n ? 206 : 200, body: l, kopf: { 'content-range': `${l.length ? `${ab}-${ab + l.length - 1}` : '*'}/${n}` } };
+  } catch (e) { return fehler(e, uid) }
+}
+
+/* ---- Realtime (Phoenix, Protokoll 2.0.0) ---- */
+const abos = new Set;let zuletzt = 0, kette = Promise.resolve(), stumm = false;
+const verteilen = () => kette = kette.then(async () => {
+  const l = await db.rows(`select * from test.strom where nr > ${zuletzt} order by nr`);if (l.length) zuletzt = l.at(-1).nr;
+  if (!stumm) for (const x of l) for (const a of abos) {
+    const w = a.filter.map((f, i) => ({ f, i })).filter(({ f }) => f.table === x.tabelle && (f.event === '*' || f.event === x.art) && (!f.filter || (([s, v]) => String(x.neu[s]) === v)(f.filter.split('=eq.'))));
+    if (!w.length) continue;
+    // Zeilenrechte gelten auch hier, geprüft mit der echten Regel
+    const uid = pruefe(a.token), ok = uid && (await db.read(uid, x.tabelle === 'dokumente' ? `select 1 as x from public.dokumente where haushalt_id = ${lit(x.neu.haushalt_id)} and pfad = ${lit(x.neu.pfad)}` : `select 1 as x from public.haushalte where id = ${lit(x.neu.id)}`)).length;
+    if (ok) a.sende(null, 'postgres_changes', { ids: w.map(y => y.i + 1), data: { schema: 'public', table: x.tabelle, type: x.art, commit_timestamp: new Date().toISOString(), columns: Object.entries(x.neu).map(([k, v]) => ({ name: k, type: v && typeof v === 'object' || k === 'inhalt' ? 'jsonb' : typeof v === 'number' ? 'int8' : 'text' })), record: x.neu, errors: null } });
+  }
+}).catch(e => console.error('Realtime:', e.message));
+function nachricht(sende, meine, text) {
+  const [join, ref, topic, ev, p] = JSON.parse(text), antwort = r => sende([join, ref, topic, 'phx_reply', { status: 'ok', response: r }]);
+  if (ev === 'phx_join') {
+    const f = p.config.postgres_changes || [], a = { topic, filter: f, token: p.access_token, sende: (r, e, x) => sende([join, r, topic, e, x]) };meine.set(topic, a);
+    antwort({ postgres_changes: f.map((x, i) => ({ id: i + 1, ...x })) });
+    // Das echte Abo steht erst kurz nach der Antwort
+    setTimeout(() => { if (meine.get(topic) !== a) return; abos.add(a); a.sende(null, 'system', { extension: 'postgres_changes', status: 'ok', channel: topic, message: 'Subscribed to PostgreSQL' }) }, 150);
+  } else if (ev === 'phx_leave') { abos.delete(meine.get(topic)); meine.delete(topic); antwort({}) } else if (ev === 'access_token') { const a = meine.get(topic); if (a) a.token = p.access_token } else antwort({});
+}
+const leitungen = new Set;
+function websocket(req, s) {
+  s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')}\r\n\r\n`);
+  const meine = new Map, rahmen = (op, d) => { const n = d.length, k = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.from([128 | op, 126, n >> 8, n & 255]) : (() => { const b = Buffer.alloc(10); b[0] = 128 | op; b[1] = 127; b.writeBigUInt64BE(BigInt(n), 2); return b })(); if (!s.destroyed) s.write(Buffer.concat([k, d])) };
+  const weg = () => { for (const a of meine.values()) abos.delete(a); meine.clear(); leitungen.delete(s) };let puffer = Buffer.alloc(0);leitungen.add(s);
+  s.on('data', d => {
+    puffer = Buffer.concat([puffer, d]);
+    for (;;) {
+      if (puffer.length < 6) return;let n = puffer[1] & 127, i = 2;if (n === 126) { n = puffer.readUInt16BE(2); i = 4 } else if (n === 127) { n = Number(puffer.readBigUInt64BE(2)); i = 10 }
+      if (puffer.length < i + 4 + n) return;const m = puffer.subarray(i, i + 4), t = Buffer.from(puffer.subarray(i + 4, i + 4 + n)), op = puffer[0] & 15;for (let j = 0; j < n; j++) t[j] ^= m[j & 3];puffer = puffer.subarray(i + 4 + n);
+      if (op === 8) { rahmen(8, t.subarray(0, 2)); s.end(); return weg() } if (op === 9) rahmen(10, t); if (op === 1) try { nachricht(x => rahmen(1, Buffer.from(JSON.stringify(x))), meine, t.toString()) } catch (e) { console.error('WebSocket:', e.message) }
+    }
+  });
+  s.on('close', weg);s.on('error', weg);
+}
+
+/* ---- Nur für Tests ---- */
+const test = {
+  person: async b => { const [u] = await db.rows(`select id from auth.users where email = ${lit(b.email)}`); if (u) return u; const id = crypto.randomUUID(); await db.admin(`insert into auth.users values (${lit(id)}, ${lit(b.email)})`); return { id } },
+  code: b => ({ code: codes.get(b.email)?.code || null }), verfallen: b => { codes.get(b.email).bis = 0; return {} },
+  sql: async b => ({ zeilen: await db.rows(b.sql) }), admin: async b => { await db.admin(b.sql); await verteilen(); return {} },
+  rpc: async b => { const r = await db.rpc(b.uid, b.f, b.args); await verteilen(); return r },
+  trennen: b => { stumm = !!b.stumm; for (const s of leitungen) s.destroy(); return {} }, stumm: b => { stumm = !!b.stumm; return {} }
+};
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x'), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': req.headers['access-control-request-headers'] || '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end() }
+  let r;try {
+    let t = '';for await (const d of req) t += d;const b = t ? JSON.parse(t) : {}, [, a, , ...p] = url.pathname.split('/'), pfad = p.join('/');
+    if (url.pathname === '/bereit') r = { body: {} };
+    else if (a === 'test') r = { body: await test[url.pathname.slice(6)](b) };
+    else if (req.headers.apikey !== KEY) r = { status: 401, body: { message: 'Invalid API key' } };
+    else { const t = (req.headers.authorization || '').replace('Bearer ', ''), uid = pruefe(t); r = a === 'auth' ? await auth(pfad, url.searchParams, b) : t && t !== KEY && !uid ? { status: 401, body: { code: 'PGRST303', message: 'JWT expired' } } : await rest(req, pfad, url.searchParams, b, uid) }
+  } catch (e) { console.error(e); r = { status: 500, body: { message: e.message } } }
+  res.writeHead(r.status || 200, { ...cors, 'content-type': 'application/json', ...r.kopf });res.end(r.status === 204 ? '' : JSON.stringify(r.body));
+});
+server.on('upgrade', websocket);
+server.listen(PORT, '127.0.0.1', () => console.log('Dienst bereit auf ' + PORT));
