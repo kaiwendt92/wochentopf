@@ -31,6 +31,13 @@ function matches(r,s){
  return true}
 // Bedarf aller Gerichte: {zutat: menge}
 function needs(ids,s){const n={};for(const i of ids){const r=RBY[i];if(r){const e=eaters(i,s);for(const x in r.z)n[x]=(n[x]||0)+r.z[x]*e/2}}return n}
+// Was angebrochen schnell verdirbt. Zwiebeln, Kartoffeln, Trockenware, Tiefkühlware und Hartkäse halten sich.
+const FRESH=new Set('tomatendose passata kokosmilch mais kichererbsen kidney schwarzebohnen weissebohnen pesto paprika zucchini aubergine brokkoli blumenkohl champignons kirschtomaten gurke romana lauch spitzkohl hokkaido fruehlingszwiebel petersilie koriander avocado fladenbrot burger sahne schmand joghurt sojajoghurt hafersahne magerquark huettenkaese feta mozzarella halloumi tofu raeuchertofu veganhack haehnchen putenbrust rinderhack gemischteshack speck bratwurst schnitzel gulasch gnocchi spaetzle'.split(' '));
+// Korb: Kosten, Wert der verderblichen Reste, genutzte Angebote und ihre Ersparnis
+function basket(ids,s,have=[],X={}){const n=needs(ids,s),r={c:0,w:0,left:[],deals:0,save:0};for(const id in n){const g=ING[id];if(g.a===6||have.includes(id))continue;const q=buy(id,n[id],s,X);r.c+=q.total;
+ if(q.src==='off'){r.deals++;r.save+=Math.max(0,Math.ceil(n[id]/g.pack-1e-6)*prep(id,s,X).est-q.total)}
+ if(FRESH.has(id)){const got=q.k*(q.o?q.o.size/g.g:g.pack),rest=got-n[id],v=q.total*rest/got;if(rest>0){r.w+=v;if(rest/got>=.15||v>=.8)r.left.push({id,rest,v,share:rest/(got/q.k)})}}}
+ r.c=r2(r.c);r.left.sort((a,b)=>b.v-a.v);return r}
 // Kassensumme: ganze Packungen, ohne Vorrat und Vorhandenes
 function cost(ids,s,have=[],X={}){const n=needs(ids,s);let c=0;for(const x in n)if(ING[x].a!==6&&!have.includes(x))c+=buy(x,n[x],s,X).total;return r2(c)}
 function taste(r,s,have,favs){let v=0;
@@ -52,7 +59,7 @@ function makePlan(slots,s,{have=[],own={},favs=[],avoid=[],rnd=Math.random}={}){
    if(slots[i].lunch)v+=r.t<=25?1.5:-2;
    if(seen[id])v-=14;seen[id]=1;
    if(i){const q=RBY[a[i-1]];if(q.k===r.k)v-=1.5;if(q.main===r.main)v-=3}});
-  const c=cost(a,s,have,own);return v-c*.06-(c>s.budget?20+(c-s.budget)*40:0)};
+  const k=basket(a,s,have,own),c=k.c,D=[0,1,3][s.deal??1];return v+D*(k.deals*1.2+k.save*.1)-k.w*1.2-c*[.2,.3,.7][s.deal??1]-(c>s.budget?20+(c-s.budget)*40:0)};
  const pick=()=>cand[rnd()*cand.length|0];let best=null,bs=-1/0;
  for(let run=0;run<6;run++){let a=fixed.map(x=>x||pick()),cur=score(a);
   if(cur>bs){best=[...a];bs=cur}
@@ -61,4 +68,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],avoid=[],rnd=Math.random}={}){
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];[b[i],b[j]]=[b[j],b[i]]}else b[i]=pick();
    const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{matches,needs,cost,makePlan,buy,prep,MARKETS,target,portion,eaters,miss});
+if(typeof module!=='undefined')Object.assign(globalThis,{matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss});

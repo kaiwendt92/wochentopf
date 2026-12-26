@@ -9,6 +9,7 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 - Profil mit Kalorien- und Makrozielen, daraus eigene Portionsgröße je Gericht
 - Budget für den Rest der Woche oder die nächste Woche
 - Ernährungsform, Allergien, ungeliebte Zutaten, Küche, Kochzeit
+- Plant auf Wunsch nach Prospektangeboten und vermeidet Reste
 - Vorhandene Zutaten werden bevorzugt verkocht und nicht berechnet
 - Gerichte tauschen, behalten, streichen oder neu mischen
 - Frühere Pläne ansehen, gegen aktuelle Angebote prüfen und wiederholen
