@@ -61,7 +61,7 @@ Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) 
    - `_headers` setzt die Schutzregeln (Content-Security-Policy).
    - Der lokale Stand zieht nicht mit um, er bleibt unter der alten Adresse.
 2. **Projekt (erledigt):** „Wochentopf Frankfurt“ im Free-Tarif, Region `eu-central-1`.
-3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` ist eingespielt, Funktionen, Regeln und Einschränkungen stimmen mit der getesteten Fassung überein. Künftige Änderungen als neue Migration.
+3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` und `0002_startpasswort.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
 4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
 5. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus. In den Einstellungen des E-Mail-Anbieters dort „Require current password when changing password“ (Wortlaut kann abweichen) einschalten und die Mindestlänge auf 10 setzen: Die Prüfungen in der App allein lassen sich umgehen. „Require reauthentication“ aus lassen, das bräuchte Mails.
 6. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“ und „Auto Confirm User“, dazu ein zufälliges Startpasswort. Dieses der Person direkt geben. „Send invitation“ nicht nutzen, das verschickt eine Mail.
