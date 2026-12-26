@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-25",
+ "stand": "2026-12-26",
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
@@ -65,11 +65,6 @@
     1.11,
     "2026-01-24",
     "Broccoli, Kl. I"
-   ],
-   "lidl": [
-    2.49,
-    "2025-12-29",
-    "Broccoli"
    ],
    "netto": [
     1.49,
@@ -159,7 +154,7 @@
    "kaufland": [
     1.69,
     "2026-12-18",
-    "American Style Erdnusscreme crunchy"
+    "American Style Erdnusscreme Creamy"
    ],
    "lidl": [
     1.79,
@@ -179,9 +174,9 @@
     "Hirtenkäse"
    ],
    "edeka": [
-    1.51,
-    "2025-12-29",
-    "Hirtenkäse"
+    2.99,
+    "2026-01-24",
+    "Feta g.U."
    ],
    "netto": [
     0.98,
@@ -339,7 +334,7 @@
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt Natur 3,5 % Fett"
+    "Joghurt mild 1,5% Fett"
    ],
    "rewe": [
     0.9,
@@ -398,11 +393,6 @@
     0.8,
     "2026-01-24",
     "Knoblauch"
-   ],
-   "netto": [
-    0.4,
-    "2026-07-30",
-    "Knoblauch frisch"
    ]
   },
   "kokosmilch": {
@@ -413,7 +403,7 @@
    ],
    "rewe": [
     1.19,
-    "2026-09-18",
+    "2026-10-23",
     "Kokosmilch"
    ]
   },
@@ -453,6 +443,11 @@
     1.38,
     "2026-10-24",
     "Speisequark 20% Fett"
+   ],
+   "rewe": [
+    1.98,
+    "2026-08-29",
+    "Speisequark Magerstufe"
    ]
   },
   "mais": {
@@ -476,9 +471,9 @@
     "Milch"
    ],
    "edeka": [
-    1.25,
-    "2026-08-03",
-    "H-Vollmilch 3,8% Fett"
+    1.35,
+    "2026-06-10",
+    "Frische Vollmilch"
    ],
    "kaufland": [
     0.88,
@@ -494,6 +489,11 @@
     0.95,
     "2026-12-08",
     "Frische Vollmilch"
+   ],
+   "norma": [
+    0.95,
+    "2026-10-23",
+    "Frische Vollmilch, 3,5 % Fett"
    ],
    "penny": [
     0.95,
@@ -545,8 +545,8 @@
     "Mozzarella"
    ],
    "edeka": [
-    1.59,
-    "2026-02-06",
+    0.78,
+    "2026-06-02",
     "Mozzarella"
    ]
   },
@@ -555,6 +555,11 @@
     1.22,
     "2026-08-20",
     "Rote Paprika"
+   ],
+   "penny": [
+    1.25,
+    "2026-08-06",
+    "Paprika-Mix"
    ],
    "rewe": [
     1.34,
@@ -577,7 +582,7 @@
    ],
    "edeka": [
     0.79,
-    "2026-04-21",
+    "2026-06-18",
     "Nudeln - Farfalle"
    ],
    "lidl": [
@@ -606,6 +611,11 @@
     0.99,
     "2026-09-07",
     "Pesto alla Genovese"
+   ],
+   "rewe": [
+    0.99,
+    "2026-10-23",
+    "Pesto Alla Genovese"
    ]
   },
   "raeuchertofu": {
@@ -657,11 +667,6 @@
     "2026-06-20",
     "GUT&GÜNSTIG Schlagsahne"
    ],
-   "lidl": [
-    0.99,
-    "2025-12-29",
-    "Schlagsahne"
-   ],
    "netto": [
     0.89,
     "2026-12-08",
@@ -673,11 +678,6 @@
     1.19,
     "2026-12-18",
     "Schmand 24%"
-   ],
-   "kaufland": [
-    0.79,
-    "2026-06-06",
-    "Frischer Schmand"
    ],
    "netto": [
     1.29,
@@ -824,7 +824,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-11-30",
+    "2026-12-10",
     "Veganes Hack"
    ]
   },
