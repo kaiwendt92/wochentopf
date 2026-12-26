@@ -49,6 +49,16 @@ test('Startpasswort: eigenes vergeben, altes gilt nicht mehr, andere Geräte wer
   await ändern(neu, neu);await titel(p, 'Konto und Haushalt');await expect(m).toContainText('Dein neues Passwort gilt ab jetzt');await expect(ok(p)).not.toContainText('Startpasswort');expect(JSON.stringify(await speicher(p))).not.toContain(neu);
   await p.click('text=Abmelden');await expect(ok(p)).toBeHidden();await konto(p);await absenden(p, mail, PASS);await expect(m).toContainText('stimmt nicht');await absenden(p, mail, neu);await titel(p, 'Konto und Haushalt');
 });
+test('Startpasswort: meldet ein anderes Fenster eine andere Person an, wird deren Passwort nicht geändert', async ({ browser }) => {
+  const [ma, mb] = [adresse('a'), adresse('b')];await dienst('person', { email: ma, start: true });await dienst('person', { email: mb, start: true });
+  const p = await geraet(browser), q = await p.context().newPage();await q.goto('/');await konto(q);await q.fill('#kmail', mb);await q.fill('#kpass', PASS);
+  await konto(p);await absenden(p, ma, PASS);await titel(p, 'Eigenes Passwort vergeben');await p.fill('#kneu', 'neues Passwort von A');await p.fill('#kneu2', 'neues Passwort von A');
+  await q.click('#kf-mail .go');await titel(q, 'Eigenes Passwort vergeben');await p.waitForTimeout(500);if (await p.locator('#kf-pass').isVisible()) await p.click('#kf-pass .go');await p.waitForTimeout(700);
+  const x = await geraet(browser);await konto(x);await absenden(x, mb, PASS);await titel(x, 'Eigenes Passwort vergeben');await q.close();
+});
+test('nach Esc steht kein Passwort mehr im geschlossenen Dialog', async ({ browser }) => {
+  const p = await geraet(browser);await konto(p);await p.fill('#kpass', 'geheim');await p.keyboard.press('Escape');await expect(ok(p)).toBeHidden();expect(await p.evaluate(() => document.querySelector('#kpass')?.value || '')).toBe('');
+});
 test('Passwort ändern verlangt das bisherige Passwort', async ({ browser }) => {
   const p = await person(browser, 'p'), m = p.locator('.kmeld');await konto(p);await p.click('text=Passwort ändern');await titel(p, 'Passwort ändern');
   await p.fill('#kneu', 'ganz neues Passwort');await p.fill('#kneu2', 'ganz neues Passwort');await p.click('#kf-pass .go');await expect(m).toContainText('Gib dein bisheriges Passwort ein');

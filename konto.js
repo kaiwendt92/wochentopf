@@ -62,7 +62,7 @@ function lade(){return lib??=new Promise((ok,nein)=>{const s=document.createElem
 async function sitzung(){await lade();const {data,error}=await sb.auth.getSession();if(data?.session)return angemeldet(data.session);
  if(error){stoerung=true;leiste();return}
  if(u)abgemeldet(false)}
-async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen();profil=null;profilDa=false}u={id:s.user.id,email:s.user.email||'',start:!s.user.user_metadata?.eigenes_passwort};sitz=true;merkeKonto();await laden()}
+async function angemeldet(s){if(u&&u.id!==s.user.id){if(hh)raus();putzen();profil=null;profilDa=false;erst='';if(seite)app.dlg.close()}u={id:s.user.id,email:s.user.email||'',start:!s.user.user_metadata?.eigenes_passwort};sitz=true;merkeKonto();await laden()}
 const merkeKonto=()=>schreib(M,{id:u.id,email:u.email,hid:hh?.id||null});
 function putzen(){for(const p of [C,O,M])schluessel(p).forEach(entf)}
 /* Abmelden nimmt alles vom Gerät, was zu Konto und Haushalt gehört. Der alte lokale Stand bleibt. */
@@ -266,13 +266,15 @@ const ABSENDEN={
   await lade();const {data,error}=await sb.auth.signInWithPassword({email:mail,password});
   if(error){anmeldeFehler(error);if(error.code==='email_not_confirmed'){meld='Dein Konto ist noch nicht freigeschaltet. Sag der Person Bescheid, die dich eingeladen hat.';return}falsch='kpass';meld='E-Mail-Adresse oder Passwort stimmt nicht.';return}
   await angemeldet(data.session);await einladungenLaden().catch(()=>{});erst=u?.start&&!abbruch?password:'';weiter(erst?'passwort':'start')},'Wird geprüft …')},
- 'kf-pass':()=>{const alt=erst||roh('kalt'),neu=roh('kneu');return tu(async()=>{
+ 'kf-pass':()=>{const alt=erst||roh('kalt'),neu=roh('kneu'),wer=u?.id,fuer=app.dlg.querySelector('#kf-pass [type=email]').value;return tu(async()=>{
   if(!alt){falsch='kalt';meld='Gib dein bisheriges Passwort ein.';return}
   if(neu.length<LANG){falsch='kneu';meld=`Das neue Passwort braucht mindestens ${LANG} Zeichen.`;return}
   if(neu!==roh('kneu2')){falsch='kneu2';meld='Die beiden neuen Passwörter sind verschieden.';return}
   if(neu===alt){falsch='kneu';meld='Das neue Passwort muss anders sein als das bisherige.';return}
   // Wer nur das entsperrte Gerät in der Hand hat, soll das Passwort nicht ändern können
   if(!erst){const {error}=await sb.auth.signInWithPassword({email:u.email,password:alt});if(error){anmeldeFehler(error);falsch='kalt';meld='Das bisherige Passwort stimmt nicht.';return}}
+  // Ein anderes Fenster kann inzwischen eine andere Person angemeldet haben
+  const {data:jetzt}=await sb.auth.getSession();if(!u||u.id!==wer||u.email!==fuer||jetzt.session?.user.id!==wer)throw new Fehler('zugriff');
   const {error}=await sb.auth.updateUser({password:neu,current_password:alt,data:{eigenes_passwort:true}});
   if(error){anmeldeFehler(error);falsch='kneu';if(error.code==='weak_password')meld='Dieses Passwort ist zu leicht zu erraten. Nimm ein längeres.';else if(error.code==='same_password')meld='Das neue Passwort muss anders sein als das bisherige.';else throw new Fehler('unbekannt');return}
   erst='';u.start=false;const x=await sb.auth.signOut({scope:'others'}).catch(e=>({error:e}));weiter('start');meld='Dein neues Passwort gilt ab jetzt.'+(x.error?'':' Auf anderen Geräten musst du dich neu anmelden.')},'Wird gespeichert …')},
@@ -290,7 +292,7 @@ function start(a){app=a;Object.assign(app.A,AKTIONEN);
  document.addEventListener('submit',e=>{const g=ABSENDEN[e.target.id];if(g&&!e.submitter?.dataset.a){e.preventDefault();g()}});
  document.addEventListener('input',e=>{const t=e.target;if(!f||!app.dlg.contains(t))return;if(t.id==='kqd'){f.q=t.value;app.dlg.querySelector('#kld').innerHTML=app.pickList('k-dis',f.dislikes,f.q)}if(t.id==='kok')f.ok=t.checked;if(t.id==='khn')f.haus=t.value;if(t.id==='kan')f.ich=t.value;if(t.id==='kec')f.code=t.value;
   if(t.id.startsWith('kz_'))f.ziele[t.id.slice(3)]=Math.min(9999,parseInt(t.value.replace(/\D/g,''))||0)});
- app.dlg.addEventListener('close',()=>{if(app.dlg.open)return;if(tut)abbruch=true;seite=null;erst='';code=null;app.dlg.removeAttribute('aria-labelledby')});
+ app.dlg.addEventListener('close',()=>{if(app.dlg.open)return;if(tut)abbruch=true;seite=null;erst='';code=null;app.dlg.querySelectorAll('input[type=password]').forEach(x=>{x.value=''});app.dlg.removeAttribute('aria-labelledby')});
  // Bekannter Haushalt steht sofort da, geprüft wird gleich danach
  const m=lies(M);if(m?.id){u={id:m.id,email:m.email||''};if(m.hid)betreten(m.hid)}leiste();
  const los=()=>(sitz?laden():sitzung()).catch(()=>{stoerung=true;leiste();if(hh&&!hh.geladen)app.refresh()});
