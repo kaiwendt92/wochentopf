@@ -42,6 +42,12 @@ test('festgehaltene Gerichte bleiben stehen', () => {
   assert.equal(makePlan(s, settings(), { rnd: seeded(3) })[1], 'dal');
 });
 
+test('festgehaltenes Gericht weicht einer neuen Allergie oder Ernährungsform', () => {
+  const s = slots(3); s[0] = { id: 'bolognese', lock: true };
+  assert.ok(!RBY[makePlan(s, settings({ allergies: ['gluten'] }), { rnd: seeded(3) })[0]].al.includes('gluten'));
+  assert.ok(RBY[makePlan(s, settings({ diet: 'vegan' }), { rnd: seeded(3) })[0]].vegan);
+});
+
 test('eigene Portion trifft das Kalorienziel, andere essen normal', () => {
   const s = settings({ prof: { on: true, kcal: 2000, share: 40 } });
   for (const id of ['dal', 'bolognese', 'pquark']) { const f = portion(id, s); assert.ok(Math.abs(RBY[id].nut.kcal * f - 800) < 80, id); assert.ok(Math.abs(needs([id], s)[Object.keys(RBY[id].z)[0]] - RBY[id].z[Object.keys(RBY[id].z)[0]] * (1 + f) / 2) < 1e-6); }

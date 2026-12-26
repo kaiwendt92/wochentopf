@@ -18,12 +18,15 @@ function portion(id,s){const t=target(s);return t?Math.min(1.6,Math.max(.6,Math.
 const eaters=(id,s)=>s.portions-1+portion(id,s);
 // Abweichung vom Ziel, 0 = Treffer
 function miss(id,s){const t=target(s);if(!t)return 0;const f=portion(id,s),n=RBY[id].nut;let v=2*Math.abs(n.kcal*f/t.kcal-1);for(const m of ['p','c','f'])if(t[m]){const d=n[m]*f/t[m]-1;v+=m==='p'?(d>0?d*.3:-1.5*d):Math.abs(d)}return v}
-function matches(r,s){
+// Allergien und Ernährungsform gelten immer, auch für festgehaltene und frühere Gerichte
+function safe(r,s){
  if(s.diet==='vegan'&&!r.vegan)return false;
  if(s.diet==='veggie'&&!r.veg)return false;
  if(s.diet==='fisch'&&(r.kinds.has('m')||r.kinds.has('s')))return false;
  if(s.noPork&&r.kinds.has('s'))return false;
- if(r.al.some(a=>s.allergies.includes(a)))return false;
+ return !r.al.some(a=>s.allergies.includes(a))}
+function matches(r,s){
+ if(!safe(r,s))return false;
  if(s.dislikes.some(d=>d in r.z))return false;
  if(s.maxTime&&r.t>s.maxTime)return false;
  if(r.o&&!s.oven)return false;
@@ -54,7 +57,7 @@ function makePlan(slots,s,{have=[],own={},favs=[],avoid=[],rnd=Math.random}={}){
  const cand=REC.filter(r=>matches(r,s)).map(r=>r.i);if(!cand.length)return null;
  own={...own,tab:null};own.tab=Object.fromEntries(Object.keys(ING).map(id=>[id,prep(id,s,own)]));
  const base={};for(const r of REC)base[r.i]=taste(r,s,have,favs)+rnd()*4-(avoid.includes(r.i)?6:0);
- const fixed=slots.map(x=>x.lock&&x.id?x.id:null),free=fixed.flatMap((x,i)=>x?[]:[i]);
+ const fixed=slots.map(x=>x.lock&&x.id&&safe(RBY[x.id],s)?x.id:null),free=fixed.flatMap((x,i)=>x?[]:[i]);
  const score=a=>{let v=0;const seen={};a.forEach((id,i)=>{v+=base[id];const r=RBY[id];
    if(slots[i].lunch)v+=r.t<=25?1.5:-2;
    if(seen[id])v-=14;seen[id]=1;
@@ -68,4 +71,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],avoid=[],rnd=Math.random}={}){
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];[b[i],b[j]]=[b[j],b[i]]}else b[i]=pick();
    const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss});
+if(typeof module!=='undefined')Object.assign(globalThis,{safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss});

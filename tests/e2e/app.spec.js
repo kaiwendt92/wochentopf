@@ -51,6 +51,22 @@ test('früheren Plan prüfen und übernehmen', async ({ page }) => {
   expect((await stand(page)).P.slots.filter(s => s.id).length).toBeGreaterThan(0);
 });
 
+test('früherer Plan wird an neue Allergien angepasst', async ({ page }) => {
+  await plan(page); await nav(page, 'Start'); await plan(page, false);
+  await page.evaluate(() => {
+    const l = JSON.parse(localStorage.wochentopf), h = Object.values(l.H)[0];
+    h.slots.forEach((x, i) => { x.id = i % 2 ? 'dal' : 'bolognese'; });
+    l.S.allergies = ['gluten']; localStorage.wochentopf = JSON.stringify(l);
+  });
+  await page.reload();
+  await page.click('[data-a=arch]'); await page.locator('.old').first().click();
+  await expect(page.locator('dialog')).toContainText('ersetzt');
+  await page.click('text=Plan übernehmen');
+  const { P } = await stand(page);
+  expect(P.s.allergies).toEqual(['gluten']);
+  expect(P.slots.map(x => x.id)).not.toContain('bolognese');
+});
+
 test('Angebotssuche antwortet', async ({ page }) => {
   await plan(page); await nav(page, 'Angebote');
   await page.fill('#oq', 'Joghurt');
