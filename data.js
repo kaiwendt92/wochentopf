@@ -189,9 +189,18 @@ const REC=[
 {i:'prindbohnen',n:'Rindfleischtopf mit grünen Bohnen',k:'de',t:100,z:{gulasch:450,gruenebohnen:450,kartoffeln:300,zwiebel:2,tomatenmark:30,bruehe:2,paprikapulver:2,oel:1,salzpfeffer:3},s:['Fleisch portionsweise im heißen Öl kräftig anbraten. Zwiebeln würfeln und mitbraten, Tomatenmark und Paprikapulver kurz anrösten.','Brühe und 600 ml Wasser pro 2 Portionen zugeben und zugedeckt 60 Minuten schmoren.','Kartoffeln würfeln, zugeben und 12 Minuten garen. Bohnen zugeben und weitere 12 Minuten garen, bis alles weich ist.']}
 ];
 for(const [id,a] of Object.entries(ING))ING[id]={id,n:a[0],u:a[1],pack:a[2],price:a[3],a:a[4],al:a[5]?a[5].split(','):[],kind:a[6],kcal:a[7],p:a[8],c:a[9],f:a[10],g:a[11],col:a[12],sh:a[13]};
+/* Schmeckt auch am nächsten Tag. Ohne Gerichte mit rohem Salat, Knusprigem, Fisch vom Vortag und Spinat (den nicht wieder aufwärmen, wenn kleine Kinder mitessen) */
+const AUF=new Set('bolognese linsenbolo arrabbiata lasagne thunfischpasta rotescurry haehnchencurry mietofu erdnussnudeln teriyaki cashewtofu hackkohl linsensuppe kartoffelsuppe gulasch frikadellen kuerbissuppe taboule auberginenofen chilicc chilisin dal butterchicken alogobi glasnudelsalat pmediterran pputencurry pgeschnetzeltes pthunbohnen phaehnchenchili psojabolo psojachili plinsensalat pauflauf prindbohnen'.split(' '));
 const RBY=Object.fromEntries(REC.map(r=>[r.i,r]));
-for(const r of REC){const ids=Object.keys(r.z);r.al=[...new Set(ids.flatMap(x=>ING[x].al))];r.kinds=new Set(ids.map(x=>ING[x].kind));
+for(const r of REC){r.auf=AUF.has(r.i);const ids=Object.keys(r.z);r.al=[...new Set(ids.flatMap(x=>ING[x].al))];r.kinds=new Set(ids.map(x=>ING[x].kind));
  let q={kcal:0,p:0,c:0,f:0};for(const x of ids){const w=r.z[x]*ING[x].g/200;for(const m in q)q[m]+=ING[x][m]*w}
  for(const m in q)q[m]=Math.round(q[m]);r.nut=q;
  r.veg=!['m','s','f'].some(k=>r.kinds.has(k));r.vegan=r.veg&&!r.kinds.has('v');r.main=ids.find(x=>['m','s','f'].includes(ING[x].kind))||ids.find(x=>/tofu|linsen|bohnen|kidney|kichererbsen|eier|halloumi|veganhack|soja|quark|huettenkaese/.test(x))||ids[0]}
-if(typeof module!=="undefined")Object.assign(globalThis,{ING,REC,RBY,AISLES,ALLERG,CUISINE});
+/* Allergie gegen eine einzelne Zutat, gespeichert als z_<Zutat>. Verwandtes fällt immer mit weg: Wer keine Tomaten verträgt,
+   verträgt auch keine passierten. Im Zweifel eher zu viel als zu wenig. */
+const SIPPE=[['Tomaten','kirschtomaten tomatendose passata tomatenmark'],['Zwiebeln und Lauch','zwiebel fruehlingszwiebel lauch'],['Paprika und Chili','paprika paprikapulver chili currypaste curry'],['Bohnen','kidney schwarzebohnen weissebohnen gruenebohnen'],['Linsen','linsenrot tellerlinsen linsennudeln'],['Zitrusfrüchte','zitrone limette'],['Mais','mais staerke'],['Reis','reis risotto reisnudeln'],['Kartoffeln','kartoffeln gnocchi'],['Geflügel','haehnchen putenbrust'],['Rindfleisch','rinderhack gemischteshack gulasch'],['Schweinefleisch','gemischteshack speck bratwurst schnitzel'],['Weizen','spaghetti penne couscous bulgur gnocchi spaetzle mie lasagneplatten tortillas fladenbrot burger mehl paniermehl sojasauce veganhack'],['Kürbis und Zucchini','hokkaido zucchini'],['Knoblauch','knoblauch currypaste pesto'],['Ingwer','ingwer currypaste curry'],['Cashew','cashew pesto'],['Koriander','koriander currypaste curry'],['Kreuzkümmel','kreuzkuemmel curry'],['Senf','senf curry bratwurst']].map(([n,z])=>[n,z.split(' ')]);
+const sippe=id=>SIPPE.find(x=>x[1][0]===id)||SIPPE.find(x=>x[1].includes(id)&&!SIPPE.some(y=>y[1][0]===id));
+const allergieZutaten=a=>{const id=a.slice(2);return a.startsWith('z_')&&Object.hasOwn(ING,id)?[...new Set([id,...(sippe(id)?.[1]||[])])]:[]};
+const allergieOk=a=>typeof a==='string'&&(Object.hasOwn(ALLERG,a)||a.startsWith('z_')&&Object.hasOwn(ING,a.slice(2)));
+const allergieName=a=>Object.hasOwn(ALLERG,a)?ALLERG[a]:allergieZutaten(a).length?sippe(a.slice(2))?.[0]||ING[a.slice(2)].n.replace(/ \(.*/,''):a;
+if(typeof module!=="undefined")Object.assign(globalThis,{allergieZutaten,ING,REC,RBY,AISLES,ALLERG,CUISINE});
