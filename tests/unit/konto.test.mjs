@@ -27,6 +27,7 @@ test('Abneigungen mit Namen wie „constructor“ schließen nichts aus', () => 
   assert.equal(k.REC.filter(r => k.matches(r, s)).length, k.REC.length);assert.ok(k.makePlan([{}], s, { have: ['constructor'] }));
 });
 
+test('Tage im Plan sind echte Daten als Text', () => assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: {}, slots: [['2026-12-28'], '2026-99-99', 20261228, '2026-12-28'].map(d => ({ d, id: 'dal' })) }).slots), [{ d: '2026-12-28', id: 'dal' }]));
 test('Pläne haben höchstens 14 Gerichte', () => assert.equal(k.sauber('app/plan', { id: 'a', s: {}, slots: Array.from({ length: 62 }, () => ({ d: '2026-12-28', id: 'dal' })) }).slots.length, 14));
 
 test('gemeinsame Dokumente enthalten nur erlaubte Felder', () => {

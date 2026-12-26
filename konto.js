@@ -21,7 +21,7 @@ function sauber(pfad,v){
   return v.k==='chk'&&typeof v.v==='string'&&/^[\w-]{1,40}$/.test(v.v)?{k:'chk',id:v.id,v:v.v}:v.k==='fav'?{k:'fav',id:v.id,v:1}:null}
  if(typeof v.id!=='string'||!/^[\w-]{1,40}$/.test(v.id)||art==='plans'&&v.id!==id||!Array.isArray(v.slots)||!obj(v.s))return null;
  const p={id:v.id,at:Math.round(zahl(v.at,0,1e15,0)),s:einst(v.s),have:Array.isArray(v.have)?v.have.filter(x=>hat(ING,x)):[],
-  slots:v.slots.filter(x=>obj(x)&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&(x.id==null||hat(RBY,x.id))).slice(0,14).map(x=>({d:x.d,id:x.id??null,...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{})}))};
+  slots:v.slots.filter(x=>obj(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!Number.isNaN(Date.parse(x.d))&&(x.id==null||hat(RBY,x.id))).slice(0,14).map(x=>({d:x.d,id:x.id??null,...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{})}))};
  if(Number.isFinite(v.c)&&Math.abs(v.c)<1e6)p.c=cent(v.c);return p}
 /* Kennt diese App-Version eine Allergie nicht, kann sie auch nicht richtig planen */
 const regelnOk=r=>!!r&&Array.isArray(r.allergies)&&r.allergies.every(a=>Object.hasOwn(ALLERG,a))&&Array.isArray(r.dislikes)&&['alles','fisch','veggie','vegan'].includes(r.diet)&&typeof r.noPork==='boolean';
