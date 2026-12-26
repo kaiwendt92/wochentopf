@@ -223,7 +223,7 @@ const SEITEN={
 };
 /* Eine Aktion zur Zeit, Fehler stehen verständlich im Dialog */
 async function tu(fn,warte='Einen Moment …'){if(tut)return;tut=true;abbruch=false;meld=falsch='';const vor=seite,b=document.activeElement?.closest('.konto button')||app.dlg.querySelector('form.kf .go');
- if(b){b.textContent=warte;b.setAttribute('aria-disabled','true')}app.dlg.setAttribute('aria-busy','true');try{await fn()}catch(e){if(!(e instanceof Fehler))console.error(e);meld=TEXT[e.code]||TEXT.unbekannt;if(['nicht_mitglied','bereits_im_haushalt','mitglied_unbekannt','einladung_unbekannt','nur_verwaltung','letztes_mitglied'].includes(e.code))await laden()}
+ if(b){b.textContent=warte;b.setAttribute('aria-disabled','true')}app.dlg.setAttribute('aria-busy','true');const alt=app.dlg.querySelector('.kmeld');if(alt)alt.textContent='';try{await fn()}catch(e){if(!(e instanceof Fehler))console.error(e);meld=TEXT[e.code]||TEXT.unbekannt;if(['nicht_mitglied','bereits_im_haushalt','mitglied_unbekannt','einladung_unbekannt','nur_verwaltung','letztes_mitglied'].includes(e.code))await laden()}
  finally{tut=false;app.dlg.removeAttribute('aria-busy')}if(seite===vor&&seite){zeig();if(falsch){const e=app.dlg.querySelector('#'+falsch);e?.focus();e?.select()}}else if(seite&&meld)zeig()}
 const einladungenLaden=async()=>{if(hh?.ich?.rolle!=='verwaltung')return;einladungen=(await hole(sb.from('einladungen').select('id,erstellt_am,gueltig_bis').is('eingeloest_am',null).is('widerrufen_am',null).order('erstellt_am'))).data;if(code&&!einladungen.some(e=>e.id===code.id))code=null};
 const zielForm=z=>{z=z||{};const r={on:!!z.on};for(const k of ['kcal','p','c','f','share'])r[k]=Number.isFinite(z[k])?Math.round(Math.min(9999,Math.max(0,z[k]))):app.PROF[k];return r};

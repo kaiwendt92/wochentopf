@@ -62,9 +62,11 @@ async function rest(req, pfad, q, b, uid) {
 }
 
 /* ---- Realtime (Phoenix, Protokoll 2.0.0) ---- */
-const abos = new Set;let zuletzt = 0, kette = Promise.resolve(), stumm = false;
+const abos = new Set, gesehen = new Set;let zuletzt = 0, kette = Promise.resolve(), stumm = false;
 const verteilen = () => kette = kette.then(async () => {
-  const l = await db.rows(`select * from test.strom where nr > ${zuletzt} order by nr`);if (l.length) zuletzt = l.at(-1).nr;
+  // Nummern werden vor dem Abschluss vergeben: Bei parallelen Schreibern kann eine kleinere später sichtbar werden
+  const l = (await db.rows(`select * from test.strom where nr > ${zuletzt - 500} order by nr`)).filter(x => !gesehen.has(x.nr));
+  for (const x of l) { gesehen.add(x.nr); zuletzt = Math.max(zuletzt, x.nr) } for (const n of gesehen) if (n <= zuletzt - 500) gesehen.delete(n);
   if (!stumm) for (const x of l) for (const a of abos) {
     const w = a.filter.map((f, i) => ({ f, i })).filter(({ f }) => f.table === x.tabelle && (f.event === '*' || f.event === x.art) && (!f.filter || (([s, v]) => String(x.neu[s]) === v)(f.filter.split('=eq.'))));
     if (!w.length) continue;

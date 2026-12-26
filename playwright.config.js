@@ -2,6 +2,7 @@ const { defineConfig, devices } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: 'tests/e2e',
   timeout: 30000,
+  workers: 1, // Tests schalten den gemeinsamen Dienst kurz stumm, parallel würden sie sich stören
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
