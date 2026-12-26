@@ -112,7 +112,10 @@ function zielTippen(g,pre,t,a,wo){const k=t.id.slice(pre.length);zielSetzen(g,k,
  for(const b of wo.querySelectorAll('[data-a=verteilung],[data-a=k-verteilung]'))b.setAttribute('aria-pressed',MAKRO[g.v]?g.v===b.dataset.v:b.dataset.v==='eig');
  const m=wo.querySelector('#mk,#kzt');if(m)m.innerHTML=macroTxt(g);return k==='kcal'?a:anteile(g)}
 /* Wer isst mit? Im Haushalt zählen die angelegten Kinder, die nicht abgewählt sind, sonst die eingetragene Zahl je Altersgruppe. */
-const wKinder=()=>{if(!K)return W.kinder;const r={};for(const k of K.kinder())if(k.gruppe!=='baby'&&ALTER[k.gruppe]&&!W.ohne.includes(k.id))r[k.gruppe]=(r[k.gruppe]||0)+1;return r};
+const wKinder=()=>K?hKinder(W.ohne):W.kinder;const hKinder=ohne=>{const r={};for(const k of K.kinder())if(k.gruppe!=='baby'&&ALTER[k.gruppe]&&!ohne.includes(k.id))r[k.gruppe]=(r[k.gruppe]||0)+1;return r};
+/* Kommt ein Kind dazu oder wird älter, passt der laufende Plan nicht mehr zu den Mengen */
+const esserNeu=()=>K&&P&&P.slots.some(x=>x.id&&x.d>=iso(new Date()))&&K.bekannt()&&esser({...P.s,kinder:hKinder(P.s.ohne)})!==esser(P.s);
+const esserBox=()=>esserNeu()?`<div class="box hin"><h3>Bei euch essen jetzt andere mit</h3><p>Der Plan rechnet für ${wer(P.s)}. Jetzt müsste er für ${wer({...P.s,kinder:hKinder(P.s.ohne)})} reichen.</p>${btn('sec','esserneu','Mengen anpassen')}</div>`:'';
 const wer=s=>{const n=kinderZahl(s);return n?`${s.portions} ${s.portions===1?'Erwachsenen':'Erwachsene'} und ${n} ${n===1?'Kind':'Kinder'}`:`${s.portions} ${s.portions===1?'Person':'Personen'}`};
 const pz=v=>nf(Math.round(v*10)/10);
 function kinderTeil(){const n=esser({portions:W.portions,kinder:wKinder()}),z=kinderZahl({kinder:wKinder()}),txt=z?`<p class="dim" style="margin-top:8px">Zusammen etwa ${pz(n)} normale Portionen je Gericht. Kinder bekommen je nach Alter weniger.</p>`:'';
@@ -200,7 +203,7 @@ function planView(){if(!P)return `<h1>Noch kein Plan</h1><p style="margin:12px 0
  <div class="row sp" style="align-items:end"><p><span class="num big">${eur(c)}</span> von ${eur(b)}</p><b>${over?eur(c-b)+' drüber':eur(b-c)+' übrig'}</b></div><div class="meter"><i style="width:${Math.min(100,c/b*100||0)}%"></i></div>
  ${over?`<p><b>Dieser Plan liegt über deinem Budget.</b> Mische neu, tausche oder streiche ein Gericht. Bleibt es dabei, ist das Budget für deine Vorgaben zu knapp.</p>`:''}
  <p class="dim">${n} ${n===1?'Gericht':'Gerichte'} für ${wer(P.s)}${nr?`, dazu ${nr===1?'einmal':nr+'-mal'} Reste vom Vortag`:''}. Angebote zählen mit dem Prospektpreis, alles andere mit einem Richtpreis.</p>
- ${hausBox()}${bewBox()}${goalBox()}${saveBox()}
+ ${hausBox()}${esserBox()}${bewBox()}${goalBox()}${saveBox()}
  <div class="row">${btn('go','list','Zur Einkaufsliste')}${btn('sec','mix','Neu mischen')}${btn('sec','new','Von vorn planen')}</div></div>
  <div class="grid">${P.slots.map((x,i)=>{const lab=day(x.d,{weekday:'long',day:'numeric',month:'numeric'})+(P.s.lunch?x.lunch?', mittags':', abends':'');if(!x.id)return `<article class="meal"><div class="open"><span class="day">${lab}</span><h3>Kein Kochen geplant</h3></div><div class="act">${btn('','swap','Gericht wählen',`data-v="${i}"`)}</div></article>`;const r=RBY[x.id],my=mine(x.id,P.s),zwei=!x.rest&&topf(i).length>1;
   if(x.rest)return `<article class="meal">${btn('open','rec',`<span class="day">${lab}</span><h3>Reste: ${r.n}</h3>${passt(x)?'':`<b class="wn">Passt nicht zu ${K?'euren':'deinen'} Angaben</b>`}<span class="dim">Schon gekocht, ${my.kcal} kcal, ${my.p} g Eiweiß</span>`,`data-v="${r.i}"`)}<div class="pic">${plate(r.i)}</div><div class="act">${btn('','swap','Frisch kochen',`data-v="${i}"`)}${btn('','drop','Streichen',`data-v="${i}"`)}</div></article>`;
@@ -325,6 +328,7 @@ const A={
  back:()=>{if(step){step--;go('wiz')}else{W=null;touched=false;go('plan')}},next:()=>{if(badProf())return toast('Bitte ein Ziel ab 1.200 kcal eintragen.');step++;go('wiz')},make:()=>{if(badProf()){step=0;go('wiz');return toast('Bitte ein Ziel ab 1.200 kcal eintragen.')}frisch(()=>{if(W)create()})},
  rest:()=>frisch(()=>{if(P)restSheet()}),dealmix:()=>frisch(()=>{if(!P)return;P.s.deal=2;S={...S,deal:2};saveS();mix()}),
  mix:()=>frisch(()=>{if(P)mix()}),
+ esserneu:()=>{if(!K||!P)return;P.s.kinder=hKinder(P.s.ohne);saveP();render();toast('Die Mengen sind angepasst.')},
  unpassend:()=>{for(const x of P.slots)if(x.id&&!passt(x)){x.id=null;x.lock=false;delete x.rest}saveP();dlg.close();render();toast('Unpassende Gerichte sind gestrichen.')},
  ersetz:()=>frisch(()=>{if(P&&ersetze()){saveP();render();toast('Unpassende Gerichte sind ersetzt.')}}),
  kneu:()=>{K.konfliktWeg();render()},kmein:()=>frisch(()=>{const m=okPlan(structuredClone(K.konflikt()));if(!m)return;if(P&&P.id!==m.id){H[P.id]=P;put('plans/'+P.id,P)}const alt=P;P=m;if(!ersetze()){P=alt;return}K.konfliktWeg();saveP();render()}),

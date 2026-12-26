@@ -252,7 +252,7 @@ const LANG=10,anmeldeFehler=e=>{if(!e.status||e.status>=500)throw new Fehler('ne
 /* Startpasswort nach der Anmeldung, nur im Arbeitsspeicher und nur bis das eigene vergeben ist */
 let erst='';
 const roh=id=>app.dlg.querySelector('#'+id)?.value||'';
-const abschied=async()=>{abgemeldet(true);await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);schluessel(AUTH).forEach(entf);if(!abbruch){seite=null;app.dlg.close()}app.toast('Du bist abgemeldet.')};
+const abschied=async()=>{abgemeldet(true);await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);schluessel(AUTH).forEach(entf);if(!abbruch){seite=null;app.dlg.close()}const t=document.querySelector('#toast');if(app.dlg.contains(t))document.body.append(t);app.dlg.innerHTML='';app.toast('Du bist abgemeldet.')};
 const AKTIONEN={
  konto:()=>{if(!u){return geh('mail')}geh('start');if(sitz)laden().then(einladungenLaden).then(neuZeigen).catch(()=>{});else{meld=TEXT.netz;zeig()}},
  'k-geh':v=>geh(v),'k-pass':()=>geh('passwort'),

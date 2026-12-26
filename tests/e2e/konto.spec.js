@@ -452,3 +452,10 @@ test('Kinder im Haushalt: anlegen, Allergie gilt für alle, abwählen, ändern, 
   await konto(b);await b.click('[aria-label="Mia <b> ändern"]');await b.click('dialog >> text=Keine');await b.click('dialog >> text=4 bis 6 Jahre');await b.click('#kf-kind .go');await expect(ok(b)).toContainText('4 bis 6 Jahre, keine Allergien');
   await konto(a);await expect(ok(a)).toContainText('4 bis 6 Jahre, keine Allergien');await a.click('[aria-label="Mia <b> ändern"]');await a.click('dialog >> text=Löschen');await a.click('[data-a=k-kindweg]');await expect(ok(a)).toContainText('Kinder brauchen kein Konto');expect(await sql(`select 1 from public.kinder where haushalt_id = '${h}'`)).toEqual([]);
 });
+
+test('Kind kommt dazu: laufender Plan bietet neue Mengen an; nach dem Abmelden steht nichts mehr im Dialog', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a);await setze(a, h, 'app/plan', plan(['dal', 'bolognese'], { s: { ...plan(['dal']).s, portions: 1 } }), 0);await expect(a.locator('.meal')).toHaveCount(2);await expect(a.locator('[data-a=esserneu]')).toHaveCount(0);
+  const id = crypto.randomUUID();await dienst('rpc', { uid: a.uid, f: 'kind_speichern', args: { p_haushalt: h, p_id: id, p_name: 'Mia', p_gruppe: 'schule', p_allergien: [], p_abneigungen: [], p_einwilligung: true, p_version: 0 } });
+  await expect(a.locator('main')).toContainText('Jetzt müsste er für 1 Erwachsenen und 1 Kind reichen', { timeout: 5000 });await a.click('[data-a=esserneu]');await expect(a.locator('[data-a=esserneu]')).toHaveCount(0);await expect.poll(async () => (await dok(h, 'app/plan')).inhalt.s.kinder).toEqual({ schule: 1 });
+  await konto(a);await expect(ok(a)).toContainText('Mia');await a.click('text=Abmelden');await expect(ok(a)).toBeHidden();await expect(a.locator('#toast')).toHaveText('Du bist abgemeldet.');expect(await a.evaluate(() => document.documentElement.outerHTML.includes('Mia'))).toBe(false);
+});
