@@ -3,11 +3,6 @@
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
-   "aldi": [
-    0.89,
-    "2026-08-06",
-    "Auberginen Stk"
-   ],
    "edeka": [
     0.69,
     "2026-05-05",
@@ -65,6 +60,11 @@
     1.11,
     "2026-01-24",
     "Broccoli, Kl. I"
+   ],
+   "lidl": [
+    2.49,
+    "2025-12-29",
+    "Broccoli"
    ],
    "netto": [
     1.49,
@@ -144,17 +144,17 @@
    "aldi": [
     1.75,
     "2026-04-08",
-    "Erdnuss Creme creamy"
+    "Erdnuss Creme Crunchy"
    ],
    "edeka": [
     1.75,
     "2026-11-11",
-    "Erdnusscreme creamy"
+    "Erdnuss-Creme"
    ],
    "kaufland": [
     1.69,
     "2026-12-18",
-    "American Style Erdnusscreme Creamy"
+    "American Style Erdnusscreme crunchy"
    ],
    "lidl": [
     1.79,
@@ -162,9 +162,9 @@
     "Erdnuss Butter creamy"
    ],
    "netto": [
-    1.75,
-    "2026-11-02",
-    "Erdnuss Creme Creamy"
+    1.7,
+    "2026-08-21",
+    "Erdnuss Creme Crunchy"
    ]
   },
   "feta": {
@@ -334,7 +334,7 @@
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt mild 1,5% Fett"
+    "Joghurt Natur 3,5 % Fett"
    ],
    "rewe": [
     0.9,
@@ -358,11 +358,6 @@
    "aldi": [
     0.59,
     "2026-05-27",
-    "Kichererbsen"
-   ],
-   "rewe": [
-    0.59,
-    "2026-11-13",
     "Kichererbsen"
    ]
   },
@@ -393,6 +388,11 @@
     0.8,
     "2026-01-24",
     "Knoblauch"
+   ],
+   "netto": [
+    0.4,
+    "2026-07-30",
+    "Knoblauch frisch"
    ]
   },
   "kokosmilch": {
@@ -471,9 +471,9 @@
     "Milch"
    ],
    "edeka": [
-    1.35,
-    "2026-06-10",
-    "Frische Vollmilch"
+    1.25,
+    "2026-08-03",
+    "H-Vollmilch 3,8% Fett"
    ],
    "kaufland": [
     0.88,
@@ -582,7 +582,7 @@
    ],
    "edeka": [
     0.79,
-    "2026-06-18",
+    "2026-04-21",
     "Nudeln - Farfalle"
    ],
    "lidl": [
@@ -611,11 +611,6 @@
     0.99,
     "2026-09-07",
     "Pesto alla Genovese"
-   ],
-   "rewe": [
-    0.99,
-    "2026-10-23",
-    "Pesto Alla Genovese"
    ]
   },
   "raeuchertofu": {
@@ -661,11 +656,23 @@
     "Hackfleisch Rind zum Braten"
    ]
   },
+  "risotto": {
+   "rewe": [
+    1.99,
+    "2026-10-02",
+    "Risotto Reis"
+   ]
+  },
   "sahne": {
    "edeka": [
     0.89,
     "2026-06-20",
     "GUT&GÜNSTIG Schlagsahne"
+   ],
+   "lidl": [
+    0.99,
+    "2025-12-29",
+    "Schlagsahne"
    ],
    "netto": [
     0.89,
@@ -824,7 +831,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-12-10",
+    "2026-11-30",
     "Veganes Hack"
    ]
   },
