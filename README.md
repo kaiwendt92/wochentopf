@@ -37,7 +37,7 @@ Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen.
 
 ## Tests
 
-`npm ci`, dann `npm test` für Planung, Rezepte und Angebotsdaten oder `npm run test:e2e` für die Bedienung auf Handy- und Rechnergröße (einmalig vorher `npx playwright install chromium`). GitHub führt beides bei jeder Änderung aus. Neue Angebote werden nur übernommen, wenn die Datenprüfung besteht.
+`npm ci`, dann `npm test` für Planung, Rezepte und Angebotsdaten oder `npm run test:e2e` für die Bedienung auf Handy- und Rechnergröße (einmalig vorher `npx playwright install chromium`). `npm run test:db` prüft Rechte und Regeln der Datenbank gegen ein lokales Postgres 16, das der Test selbst startet und beendet. GitHub führt alles bei jeder Änderung aus. Neue Angebote werden nur übernommen, wenn die Datenprüfung besteht.
 
 Ablauf und Rollen für die Arbeit mit Claude Code stehen in `CLAUDE.md` und `.claude/agents/`.
 
