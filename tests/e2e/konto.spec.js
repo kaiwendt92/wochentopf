@@ -459,3 +459,10 @@ test('Kind kommt dazu: laufender Plan bietet neue Mengen an; nach dem Abmelden s
   await expect(a.locator('main')).toContainText('Jetzt müsste er für 1 Erwachsenen und 1 Kind reichen', { timeout: 5000 });await a.click('[data-a=esserneu]');await expect(a.locator('[data-a=esserneu]')).toHaveCount(0);await expect.poll(async () => (await dok(h, 'app/plan')).inhalt.s.kinder).toEqual({ schule: 1 });
   await konto(a);await expect(ok(a)).toContainText('Mia');await a.click('text=Abmelden');await expect(ok(a)).toBeHidden();await expect(a.locator('#toast')).toHaveText('Du bist abgemeldet.');expect(await a.evaluate(() => document.documentElement.outerHTML.includes('Mia'))).toBe(false);
 });
+test('Zutaten-Allergie: B wählt Aubergine und Tomaten im Profil, A plant ohne sie', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);
+  await konto(b);await b.click('text=Profil ändern');await b.fill('#kqa', 'auberg');await b.click('#kqal >> text=Aubergine');await b.fill('#kqa', 'tomat');await b.click('#kqal >> text=Tomaten');await b.click('text=Profil speichern');await expect(b.locator('.kmeld')).toContainText('gespeichert');
+  expect((await sql(`select allergien from public.profile where user_id = '${b.uid}'`))[0].allergien.length).toBe(2);
+  await neuerPlan(a);await expect(a.locator('.big').first()).toBeVisible();await expect.poll(() => dok(h, 'app/plan')).toBeTruthy();
+  await nav(a, 'Einkauf');await expect(a.locator('main')).not.toContainText(/Aubergine|omaten(?!suppe)|Passata/);
+});
