@@ -29,7 +29,7 @@ test('Funktionsrechte: genau die vorgesehenen, alle mit festem search_path', asy
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'intern')`);
   assert.deepEqual(f.filter(x => x.anon), []);
   assert.deepEqual(f.filter(x => x.auth).map(x => x.s + '.' + x.f).sort(), ['intern.mein_haushalt', 'intern.mein_verwalteter_haushalt', ...['dokument_speichern', 'einladung_erstellen', 'einladung_widerrufen', 'haushalt_anlegen', 'haushalt_beitreten', 'haushalt_regeln', 'haushalt_verlassen', 'mitglied_entfernen', 'profil_loeschen', 'profil_speichern'].map(x => 'public.' + x)]);
-  assert.deepEqual(f.filter(x => !x.c?.includes('search_path=""')), []);
+  assert.deepEqual(f.filter(x => !x.c?.includes('search_path=pg_catalog, pg_temp')), []);
   assert.deepEqual(f.filter(x => x.s === 'public' && !x.d), []);
 });
 
@@ -75,6 +75,24 @@ test('Profil: Einwilligung und Antwort auf Allergien sind Pflicht, „keine“ i
   await fehler(profil(x, { p_ziele: { x: 'x'.repeat(1024) } }), 'angaben_ungueltig');
   assert.deepEqual(await read(x, 'select 1 from public.profile'), []);
   await profil(x);assert.ok((await read(x, 'select einwilligung_am as e from public.profile'))[0].e);
+});
+
+test('Profil: ein Gerät mit altem Stand löscht keine Allergie', async () => {
+  const x = await person(null), neu = await profil(x, { p_allergien: ['nuss'], p_version: 0 });assert.equal(neu.status, 'gespeichert');
+  assert.deepEqual(await read(x, 'select version from public.profile'), [{ version: neu.version }]);
+  const zwei = await profil(x, { p_allergien: ['nuss', 'milch'], p_version: neu.version });assert.ok(zwei.version > neu.version);
+  const ist = { status: 'konflikt', version: zwei.version, profil: { allergien: ['milch', 'nuss'], abneigungen: [], ernaehrungsform: 'alles', kein_schwein: false, ziele: null } };
+  for (const v of [neu.version, 0, zwei.version + 1]) assert.deepEqual(await profil(x, { p_version: v }), ist);
+  assert.deepEqual((await read(x, 'select allergien from public.profile'))[0].allergien, ['milch', 'nuss']);
+  assert.deepEqual(await profil(x, { p_allergien: ['milch', 'nuss'], p_version: neu.version }), { status: 'gespeichert', version: zwei.version }, 'Wiederholung ist kein Konflikt');
+  await fehler(profil(x, { p_version: null }), 'version_fehlt');
+  await rpc(x, 'profil_loeschen');assert.deepEqual(await profil(x, { p_version: zwei.version }), { status: 'konflikt', version: 0, profil: null });
+});
+
+test('Profil: gleichzeitig gespeichert gewinnt genau eines', async () => {
+  const x = await person(null), alle = v => Promise.all(['ei', 'soja', 'senf'].map(a => rpc(x, 'profil_speichern', { p_allergien: [a], p_abneigungen: [], p_ernaehrungsform: 'alles', p_kein_schwein: !!v, p_ziele: null, p_einwilligung: true, p_version: v }, 'select pg_sleep(.2) \\g /dev/null')));
+  const eins = await alle(0);assert.equal(eins.filter(r => r.status === 'gespeichert').length, 1);
+  const zwei = await alle(eins[0].version);assert.equal(zwei.filter(r => r.status === 'gespeichert').length, 1);assert.equal(zwei.filter(r => r.status === 'konflikt').length, 2);
 });
 
 test('Profil nimmt alle Kennungen aus data.js an', async () => {
@@ -177,6 +195,11 @@ test('Grenzen: offene Einladungen und Größe des Haushalts', async () => {
   const { a, h } = await haushalt({});for (let i = 0; i < 9; i++) await beitreten(await person(), (await einladen(a, h)).code);
   const { code } = await einladen(a, h);await fehler(beitreten(await person(), code), 'haushalt_voll');
   for (let i = 0; i < 4; i++) await einladen(a, h);await fehler(einladen(a, h), 'zu_viele_einladungen');
+});
+
+test('höchstens 20 Einladungen je Stunde, auch wenn sie widerrufen werden', async () => {
+  const { a, h } = await haushalt({});for (let i = 0; i < 20; i++) await rpc(a, 'einladung_widerrufen', { p_haushalt: h, p_id: (await einladen(a, h)).id });
+  await fehler(einladen(a, h), 'zu_viele_einladungen');await admin(`update public.einladungen set erstellt_am = now() - interval '61 minutes' where haushalt_id = ${lit(h)}`);await einladen(a, h);
 });
 
 test('nach Entfernen und nach Verlassen ist der Zugriff sofort weg, offene Codes auch', async () => {
@@ -303,6 +326,19 @@ test('Schreiben und Entfernen gleichzeitig: kein Deadlock, danach ist Schluss', 
   await fehler(speichern(b, h, 'items/chk-b', { k: 'chk' }), 'nicht_mitglied');
 });
 
+test('Entfernen läuft, Schreiben kommt dazwischen: Schreiben wartet und wird abgelehnt', async () => {
+  const { a, b, h } = await haushalt(), weg = rpc(a, 'mitglied_entfernen', { p_haushalt: h, p_user: b }, 'select pg_sleep(.8) \\g /dev/null');
+  await new Promise(r => setTimeout(r, 300));await fehler(speichern(b, h, 'items/chk-a', { k: 'chk' }), 'nicht_mitglied');await weg;
+  assert.deepEqual(await read(a, 'select 1 from public.dokumente'), []);
+});
+
+test('Schreiben läuft, Entfernen kommt dazwischen: danach wird nichts mehr geschrieben', async () => {
+  const { a, b, h } = await haushalt();let fertig = false;
+  const s = speichern(b, h, 'items/chk-a', { k: 'chk' }, null, 'select pg_sleep(.8) \\g /dev/null').then(() => fertig = true);
+  await new Promise(r => setTimeout(r, 300));await rpc(a, 'mitglied_entfernen', { p_haushalt: h, p_user: b }, `select 1 / (select count(*) from public.dokumente) \\g /dev/null`);
+  await s;assert.ok(fertig);
+});
+
 test('private Felder werden in jeder Tiefe und in jedem Dokument abgelehnt', async () => {
   const { a, h } = await haushalt({}), wert = { allergies: ['nuss'], dislikes: [], diet: 'alles', noPork: false, prof: null };
   for (const [k, v] of Object.entries(wert)) {
@@ -325,14 +361,39 @@ test('ungültige Pfade, Formen und Größen', async () => {
   await fehler(speichern(a, h, 'app/plan', { v: 'x'.repeat(32768) }, 0), 'zu_gross');await speichern(a, h, 'app/plan', { v: 'x'.repeat(32000) }, 0);
 });
 
-test('Anzahl je Haushalt ist begrenzt, alte Löschmarkierungen verschwinden', async () => {
+test('riesig ausgeschriebene Zahlen und tiefe Verschachtelung werden billig abgelehnt', async () => {
+  const { a, h } = await haushalt({}), ruf = (pfad, json) => write(a, `set local statement_timeout = '2s';select public.dokument_speichern(${lit(h)}, '${pfad}', '${json}', 0)`);
+  const ziel = json => write(a, `set local statement_timeout = '2s';select public.profil_speichern('{}', '{}', 'alles', false, '${json}', true, 0)`);
+  for (const z of ['1e131071', '-1e131071', '1e16', '1e-16383', '0e-16383', '[[1e100000]]']) {
+    await fehler(ruf('items/a', `{"v":${z}}`), 'inhalt_ungueltig');await fehler(ruf('app/plan', `{"s":[{"x":${z}}]}`), 'inhalt_ungueltig');await fehler(ziel(`{"p":${z}}`), 'angaben_ungueltig');
+  }
+  await fehler(ruf('app/plan', `{"v":[${Array(2000).fill('1e131071')}]}`), 'inhalt_ungueltig');await fehler(ruf('app/plan', `{"v":[${Array(20000).fill('1e131071')}]}`), 'zu_gross');
+  await fehler(ziel(`{"v":[${Array(20000).fill('1e131071')}]}`), 'angaben_ungueltig');
+  await fehler(ruf('app/plan', `{"v":${'['.repeat(3000)}${']'.repeat(3000)}}`), 'inhalt_ungueltig');
+  await fehler(ruf('app/plan', `{"v":${'['.repeat(10)}1${']'.repeat(10)}}`), 'inhalt_ungueltig');await ruf('items/tief', `{"v":${'['.repeat(9)}1${']'.repeat(9)}}`);
+  const p = plan({ at: Date.now(), c: 0.1 + 0.2, rest: 5.551115123125783e-17, minus: -12.5, null: 0 });await speichern(a, h, 'app/plan', p, 0);
+  assert.deepEqual((await read(a, `select inhalt from public.dokumente where pfad = 'app/plan'`))[0].inhalt, p);
+  await assert.rejects(admin(`insert into public.dokumente (haushalt_id, pfad, inhalt) values (${lit(h)}, 'items/z', '{"v":1e131071}')`), e => e.state === '23514');
+});
+
+test('Mengengrenze hält auch bei gleichzeitigen Schreibern', async () => {
+  const { a, b, h } = await haushalt();await admin(`insert into public.dokumente (haushalt_id, pfad, inhalt) select ${lit(h)}, 'plans/n' || i, '{}' from generate_series(1, 498) i`);
+  const r = await Promise.allSettled([a, b, a, b, a].map((u, i) => speichern(u, h, 'plans/neu' + i, { x: 1 }, null, 'select pg_sleep(.1) \\g /dev/null')));
+  assert.equal(r.filter(x => x.status === 'fulfilled').length, 2);assert.ok(r.filter(x => x.status === 'rejected').every(x => x.reason.message === 'zu_viele_dokumente'));
+});
+
+test('Anzahl je Haushalt ist begrenzt, Löschmarkierungen blockieren nichts', async () => {
   const { a, h } = await haushalt({});
   await admin(`insert into public.dokumente (haushalt_id, pfad, inhalt) select ${lit(h)}, 'plans/n' || i, '{}' from generate_series(1, 499) i`);
   await speichern(a, h, 'plans/letzter', { x: 1 });await fehler(speichern(a, h, 'plans/zuviel', { x: 1 }), 'zu_viele_dokumente');await speichern(a, h, 'plans/letzter', { x: 2 });
   await speichern(a, h, 'items/chk-a', { k: 'chk' });
-  await speichern(a, h, 'plans/n1', null);await fehler(speichern(a, h, 'plans/zuviel', { x: 1 }), 'zu_viele_dokumente');
-  await admin(`update public.dokumente set geaendert_am = now() - interval '91 days' where haushalt_id = ${lit(h)} and pfad in ('plans/n1', 'plans/n2')`);await speichern(a, h, 'plans/zuviel', { x: 1 });
+  await speichern(a, h, 'plans/n1', null);await speichern(a, h, 'plans/dafuer', { x: 1 });
+  await fehler(speichern(a, h, 'plans/n1', { x: 1 }), 'zu_viele_dokumente', 'auch Wiederbeleben zählt');
+  await admin(`update public.dokumente set geaendert_am = now() - interval '31 days' where haushalt_id = ${lit(h)} and pfad in ('plans/n1', 'plans/n2')`);await speichern(a, h, 'items/chk-b', { k: 'chk' });
   assert.deepEqual((await rows(`select pfad from public.dokumente where haushalt_id = ${lit(h)} and pfad in ('plans/n1', 'plans/n2')`)).map(x => x.pfad), ['plans/n2']);
+  await admin(`insert into public.dokumente (haushalt_id, pfad, geaendert_am) select ${lit(h)}, 'items/weg' || i, now() - i * interval '1 second' from generate_series(1, 3500) i`);
+  await speichern(a, h, 'items/own-neu', { k: 'own' });const w = (await rows(`select pfad from public.dokumente where haushalt_id = ${lit(h)} and inhalt is null order by geaendert_am desc`)).map(x => x.pfad);
+  assert.equal(w.length, 1000);assert.equal(w[0], 'items/weg1');assert.equal(w[999], 'items/weg1000');
 });
 
 /* ---- Realtime ---- */

@@ -46,7 +46,9 @@ export async function person(o = {}) {
   if (o !== null) await profil(id, o);
   return id;
 }
-export const profil = (id, o = {}) => rpc(id, 'profil_speichern', { p_allergien: [], p_abneigungen: [], p_ernaehrungsform: 'alles', p_kein_schwein: false, p_ziele: null, p_einwilligung: true, ...o });
+/* Ohne p_version wird wie in der App auf dem aktuellen Stand aufgebaut */
+export const profil = async (id, o = {}) => rpc(id, 'profil_speichern', { p_allergien: [], p_abneigungen: [], p_ernaehrungsform: 'alles', p_kein_schwein: false, p_ziele: null, p_einwilligung: true,
+  p_version: 'p_version' in o ? o.p_version : (await read(id, 'select version from public.profile'))[0]?.version ?? 0, ...o });
 export const anlegen = async uid => (await rpc(uid, 'haushalt_anlegen', { p_name: 'Zuhause', p_anzeigename: 'Test' })).haushalt_id;
 export const einladen = (uid, h) => rpc(uid, 'einladung_erstellen', { p_haushalt: h });
 export const beitreten = (uid, code, o = {}) => rpc(uid, 'haushalt_beitreten', { p_code: code, p_anzeigename: 'Gast', p_einwilligung: true, ...o });

@@ -9,7 +9,7 @@
 - **Haushalt:** genau einer je Person. Beitritt mit Einmalcode, 7 Tage gültig, widerrufbar.
 - **Gemeinsam:** Plan, frühere Pläne, Haken, eigene Artikel, Preise, Favoriten, Märkte, Budget und übrige Planeinstellungen.
 - **Privat:** Allergien, Abneigungen, Ernährungsform, „kein Schwein“, Kalorien- und Makroziele. Nur die Person selbst liest sie.
-- **Gemeinsame Regeln:** Eine Datenbankfunktion liefert Mitgliedern die Vereinigung ohne Namen: Allergien, Abneigungen, Ernährungsform, „kein Schwein“. Gegenüber dem anderen Mitglied ist das zu zweit erschließbar. Die App sagt das vor dem Beitritt. Ziele und Makros liefert die Funktion nicht.
+- **Gemeinsame Regeln:** Eine Datenbankfunktion liefert Mitgliedern die Vereinigung ohne Namen: Allergien, Abneigungen, Ernährungsform, „kein Schwein“. Rückschlüsse auf Einzelne sind trotzdem möglich: zu zweit sofort, ab drei Personen etwa durch Vergleich vor und nach einem Beitritt, Austritt oder einer Änderung. Die App sagt das vor dem Beitritt. Ziele und Makros liefert die Funktion nicht.
 - **Portionen:** Im Haushalt zählt jede Portion einfach. Kalorienziele ändern nur die eigene Anzeige.
 - **Übernahme:** Beim Anlegen eines Haushalts fragt die App, ob lokale Daten übernommen werden. Beim Beitritt gilt der Stand des Haushalts. Der lokale Stand bleibt unverändert und liegt unter eigenem Schlüssel.
 - **Gleichzeitig:** Haken sind Einzelwerte, die letzte Änderung gilt. Der Plan hat eine Versionsnummer.
@@ -22,7 +22,7 @@
 - **A4** Einladungscode gilt einmal und 7 Tage. Beitritt erst nach Hinweis und Angabe zu Allergien („keine“ ist erlaubt).
 - **A5** Fremde und anonyme Zugriffe lesen und schreiben nichts; nach Verlassen oder Entfernen sofort ebenso.
 - **A6** Kein Mitglied kann fremde Profile lesen, die Funktion nennt keine Namen.
-- **A7** Gemeinsame Daten, auch Plan und frühere Pläne, enthalten keine Allergien, Abneigungen, Ernährungsform oder Ziele. Die Datenbank lehnt sie ab.
+- **A7** Gemeinsame Daten, auch Plan und frühere Pläne, enthalten keine Allergien, Abneigungen, Ernährungsform oder Ziele. Dafür sorgt die App: Sie sendet nur Felder aus einer festen Liste. Die Datenbank lehnt als Sicherheitsnetz die genauen Feldnamen in jeder Tiefe ab, erkennt aber keine Angaben unter anderem Namen oder in Freitext.
 - **A8** Allergie von B schließt Gerichte aus, wenn A plant, mischt, tauscht oder einen alten Plan übernimmt, auch bei festgehaltenen Gerichten.
 - **A9** Sind die Regeln nicht abrufbar, entsteht kein neuer Plan; der bestehende bleibt lesbar.
 - **A10** Ändert B Allergien, markiert die App unpassende Gerichte im laufenden Plan.
@@ -56,7 +56,9 @@ Quelle: `supabase/migrations/0001_haushalte.sql`. Tests: `npm run test:db`. In S
 - **Letztes Mitglied geht:** Der Haushalt wird mit allen Daten endgültig gelöscht, weil niemand mehr herankäme. Das verlangt `p_loeschen_bestaetigt`. Wird ein Konto im Dashboard gelöscht, passiert dasselbe ohne Rückfrage.
 - **Austritt oder Entfernen** widerruft alle offenen Einladungen. Das eigene Profil bleibt bei der Person.
 - **Einwilligung:** wird beim ersten Profil und bei jedem Beitritt mit Zeitpunkt festgehalten. Widerruf: austreten, dann `profil_loeschen`.
-- **Grenzen:** 10 Mitglieder, 5 offene Einladungen, 5 Beitrittsversuche je Person und Stunde, 500 frühere Pläne, 3000 Einzelwerte (Löschmarkierungen zählen mit und verschwinden nach 90 Tagen), 4 KB je Einzelwert, 32 KB je übrigem Dokument.
+- **Grenzen:** 10 Mitglieder, 5 offene Einladungen, 20 neue Einladungen je Stunde (auch widerrufene zählen), 5 Beitrittsversuche je Konto und Stunde, 500 frühere Pläne, 3000 Einzelwerte, 4 KB je Einzelwert, 32 KB je übrigem Dokument, 1 KB Ziele (gemessen in der Datenbank, etwas mehr als der JSON-Text). Höchstens 10 Ebenen tief, Zahlen bis 1e15 und 40 Nachkommastellen.
+- **Löschmarkierungen** zählen nicht zur Menge. Sie verschwinden nach 30 Tagen, und je Haushalt bleiben nur die 1000 neuesten.
+- **Bewusst hingenommen:** Ein Zweitkonto hat eigene Beitrittsversuche. Konten legt aber nur der Betreiber an, und gegen 60 Bit Zufall hilft das nicht. Wird ein Konto im Dashboard gelöscht, während es gerade speichert, kann Postgres sehr selten eine Seite mit `40P01` (Deadlock) abbrechen. Die Daten bleiben stimmig, Wiederholen genügt.
 
 ### Funktionen (`supabase.rpc`)
 
@@ -64,7 +66,7 @@ Nur angemeldet aufrufbar. Alle Parameter außer den mit `?` markierten müssen m
 
 | Funktion | Parameter | Rückgabe |
 | --- | --- | --- |
-| `profil_speichern` | `p_allergien`, `p_abneigungen` (Listen, „keine“ = `[]`), `p_ernaehrungsform` (`alles`, `fisch`, `veggie`, `vegan`), `p_kein_schwein`, `p_ziele` (Objekt wie `prof` oder `null`), `p_einwilligung` | `{status:'gespeichert'}` |
+| `profil_speichern` | `p_allergien`, `p_abneigungen` (Listen, „keine“ = `[]`), `p_ernaehrungsform` (`alles`, `fisch`, `veggie`, `vegan`), `p_kein_schwein`, `p_ziele` (Objekt wie `prof` oder `null`), `p_einwilligung`, `p_version` | `{status:'gespeichert', version}` oder `{status:'konflikt', version, profil}` |
 | `profil_loeschen` | | `{status:'geloescht'}` |
 | `haushalt_anlegen` | `p_name` (bis 60 Zeichen), `p_anzeigename` (bis 40) | `{status:'angelegt', haushalt_id}` |
 | `einladung_erstellen` | `p_haushalt` | `{status:'erstellt', id, code, gueltig_bis}`, Code nur dieses eine Mal |
@@ -74,6 +76,8 @@ Nur angemeldet aufrufbar. Alle Parameter außer den mit `?` markierten müssen m
 | `mitglied_entfernen` | `p_haushalt`, `p_user` | `{status:'entfernt'}` |
 | `haushalt_regeln` | `p_haushalt` | `{version, allergies, dislikes, diet, noPork}`, Feldnamen wie in `plan.js` |
 | `dokument_speichern` | `p_haushalt`, `p_pfad`, `p_inhalt` (`null` löscht), `p_version?` | `{status:'gespeichert', version}` oder `{status:'konflikt', version, inhalt}` |
+
+**Profil:** `p_version` ist die `version` aus `profile`, auf der die Änderung beruht, `0` wenn es noch kein Profil gibt. Die Zahl nur weitergeben, nicht selbst berechnen: Sie beginnt nicht bei 1. Bei `konflikt` ist nichts gespeichert. `profil` enthält den aktuellen eigenen Stand (`allergien, abneigungen, ernaehrungsform, kein_schwein, ziele`) oder ist `null` mit `version` 0, wenn das Profil gelöscht wurde. Den aktuellen Stand zeigen und bestätigen lassen, nicht still mit der neuen Version wiederholen: sonst geht eine Allergie verloren.
 
 **Achtung:** `code_ungueltig`, `zu_viele_versuche` und `konflikt` sind keine Fehler, `error` ist dann `null`. Immer `data.status` prüfen. Falsche, abgelaufene, verbrauchte und widerrufene Codes sind absichtlich nicht unterscheidbar.
 
@@ -87,7 +91,7 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 
 ### Dokumente speichern
 
-- Pfade wie in `app.js`: `app/settings`, `app/plan`, `items/<id>`, `plans/<id>`. Vor dem Speichern `allergies`, `dislikes`, `diet`, `noPork` und `prof` entfernen, auch aus `s` in Plänen, sonst `private_felder`. Ebenfalls gesperrt sind die Spaltennamen aus `profile` und `kcal`. `goals` (etwa „Schnell gekocht“) ist erlaubt.
+- Pfade wie in `app.js`: `app/settings`, `app/plan`, `items/<id>`, `plans/<id>`. Nur Felder aus einer festen Liste senden, auch in `s` der Pläne. `allergies`, `dislikes`, `diet`, `noPork` und `prof` lehnt die Datenbank mit `private_felder` ab. Ebenfalls gesperrt sind die Spaltennamen aus `profile` und `kcal`. `goals` (etwa „Schnell gekocht“) ist erlaubt.
 - `app/plan` braucht `p_version`: die Version, auf der die Änderung beruht, `0` wenn es noch keinen Plan gab. Bei `konflikt` ist nichts gespeichert, `inhalt` ist der aktuelle Plan. Denselben Inhalt noch einmal zu senden ist kein Konflikt.
 - Bei allen anderen Pfaden `p_version` weglassen, dann gilt die letzte Änderung.
 - In der Warteschlange die `haushalt_id` mitspeichern. Kommt `nicht_mitglied`, verwerfen und nicht an einen neuen Haushalt senden.
@@ -96,7 +100,7 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 
 | Tabelle | Sichtbar | Spalten |
 | --- | --- | --- |
-| `profile` | nur das eigene | `user_id, allergien, abneigungen, ernaehrungsform, kein_schwein, ziele, einwilligung_am, geaendert_am` |
+| `profile` | nur das eigene | `user_id, allergien, abneigungen, ernaehrungsform, kein_schwein, ziele, einwilligung_am, version, geaendert_am` |
 | `haushalte` | der eigene | `id, name, regeln_version, erstellt_am` |
 | `mitglieder` | eigener Haushalt | `user_id, haushalt_id, anzeigename, rolle` (`verwaltung`, `mitglied`), `beigetreten_am` |
 | `einladungen` | nur für die Verwaltung | `id, haushalt_id, erstellt_am, gueltig_bis, eingeloest_am, widerrufen_am`; Spalten einzeln nennen, `*` wird abgelehnt |
