@@ -6,7 +6,10 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 
 ## Funktionen
 
-- Profil mit Kalorien- und Makrozielen, daraus eigene Portionsgröße je Gericht
+- Profil mit Kalorien- und Makrozielen, die sich gegenseitig umrechnen (ausgewogen, eiweißreich oder eigene Verteilung), daraus eigene Portionsgröße je Gericht
+- Auf Wunsch für 2 Tage kochen, der Tag danach steht als Reste im Plan
+- Kinder essen mit: Portion nach Alter, im Haushalt mit eigenen Allergien
+- Gerichte bewerten, der Planer richtet sich danach
 - Budget für den Rest der Woche oder die nächste Woche
 - Ernährungsform, Allergien, ungeliebte Zutaten, Küche, Kochzeit
 - Plant auf Wunsch nach Prospektangeboten und vermeidet Reste
@@ -16,7 +19,11 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 - Angebotssuche: welcher Markt hat ein Produkt diese oder nächste Woche am günstigsten im Prospekt
 - App-Preise von Lidl Plus, Kaufland Card XTRA, Penny, Norma und Edeka, je App wählbar
 - Einkaufsliste nach Regal oder Markt, mit Prospektangeboten
-- 72 Rezepte, davon 20 eiweißreich, mit Nährwerten, Kochmodus und Timer
+- 104 Rezepte (72 warme, 16 fürs Frühstück, 16 kalte) mit Nährwerten, Kochmodus und Timer
+- Zubereitung wahlweise mit Airfryer (zwei Fächer, 9,5 l) oder Thermomix TM5, wo es passt
+- Eigene Filiale je Markt mit Link zum richtigen Prospekt
+- Datenschutzhinweis, Datenexport und Kontolöschung in der App
+- Frühstück, Mittag- und Abendessen einzeln planbar, warm oder kalt, mit eigenen Mitessern je Mahlzeit
 
 Bei Allergien immer die Packung prüfen.
 
@@ -30,6 +37,10 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt.
 | `data.js` | Zutaten, Preise und Rezepte |
 | `plan.js` | Planungslogik |
 | `app.js` | Oberfläche und Speicherung |
+| `konto.js`, `konfig.js` | Konto, Haushalt und Abgleich, nur mit eingetragener Verbindung aktiv |
+| `vendor/` | supabase-js, unverändert und nur bei Konfiguration geladen |
+| `supabase/` | Datenbank für Haushalte |
+| `_headers` | Schutzregeln für Cloudflare Pages |
 | `preise.json` | Echte Marktpreise, automatisch erzeugt |
 | `tools/` | Abruf und Zuordnung der Preise |
 
@@ -37,7 +48,7 @@ Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen.
 
 ## Tests
 
-`npm ci`, dann `npm test` für Planung, Rezepte und Angebotsdaten oder `npm run test:e2e` für die Bedienung auf Handy- und Rechnergröße (einmalig vorher `npx playwright install chromium`). GitHub führt beides bei jeder Änderung aus. Neue Angebote werden nur übernommen, wenn die Datenprüfung besteht.
+`npm ci`, dann `npm test` für Planung, Rezepte und Angebotsdaten oder `npm run test:e2e` für die Bedienung auf Handy- und Rechnergröße (einmalig vorher `npx playwright install chromium`, dazu Postgres 16 wie unten). `npm run test:db` prüft Rechte und Regeln der Datenbank gegen ein lokales Postgres 16, das der Test selbst startet und beendet. GitHub führt alles bei jeder Änderung aus. Neue Angebote werden nur übernommen, wenn die Datenprüfung besteht.
 
 Ablauf und Rollen für die Arbeit mit Claude Code stehen in `CLAUDE.md` und `.claude/agents/`.
 
@@ -55,6 +66,10 @@ Für Zutaten ohne Angebot holt der Workflow deutsche Preise der letzten zwölf M
 
 ## Speicherung
 
-Eingaben bleiben im Browser (`localStorage`) und werden nicht zwischen Geräten abgeglichen.
+Eingaben bleiben im Browser (`localStorage`). Mit eingetragener Verbindung in `konfig.js` können sich eingeladene Personen anmelden und Plan und Einkaufsliste im Haushalt teilen, siehe `docs/konten-haushalte.md`.
 
 Die Schriften Figtree und Gabarito stehen unter der SIL Open Font License, siehe `fonts/`.
+
+## Nährwerte
+
+Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, DOI [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die Zuordnung je Zutat und die wenigen Ausnahmen stehen in `tools/naehrwerte.json`. Werte auf eine Nachkommastelle gerundet, Brennwert aus Eiweiß, Kohlenhydraten, Fett und Ballaststoffen berechnet.
