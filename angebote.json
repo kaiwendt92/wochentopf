@@ -1,4 +1,4 @@
-{"stand":"2026-12-27T16:36:21.566Z","maerkte":{"kaufland":{"ok":true,"stand":"2026-12-27","n":387,"next":true},"aldisued":{"ok":true,"stand":"2026-12-27","n":58,"next":true},"edeka":{"ok":true,"stand":"2026-12-27","n":230,"next":true},"penny":{"ok":false,"stand":"2026-12-26","grund":"nur 0 Angebote gefunden","n":140,"next":true},"norma":{"ok":true,"stand":"2026-12-27","n":147,"next":true},"lidl":{"ok":true,"hand":true,"stand":"2026-12-25","n":42,"next":true}},"o":[
+{"stand":"2026-12-27T21:28:14.579Z","maerkte":{"kaufland":{"ok":true,"stand":"2026-12-27","n":387,"next":true},"aldisued":{"ok":true,"stand":"2026-12-27","n":58,"next":true},"edeka":{"ok":true,"stand":"2026-12-27","n":230,"next":true},"penny":{"ok":false,"stand":"2026-12-26","grund":"nur 0 Angebote gefunden","n":140,"next":true},"norma":{"ok":true,"stand":"2026-12-27","n":147,"next":true},"lidl":{"ok":true,"hand":true,"stand":"2026-12-25","n":42,"next":true}},"o":[
 {"m":"kaufland","n":"Span. Zitronen XXL","q":"je 1-kg-Netz","p":1.99,"v":"2026-12-28","b":"2027-01-02","g":1.99,"e":"kg","z":["zitrone"]},
 {"m":"kaufland","n":"Span./ital. Clementinen","q":"je 1-kg-Netz","p":1.79,"v":"2026-12-28","b":"2027-01-02","g":1.79,"e":"kg"},
 {"m":"kaufland","n":"Türk. Granatapfel, lose","q":"je Stück","p":0.99,"v":"2026-12-28","b":"2027-01-02","g":0.99,"e":"Stück"},
@@ -548,7 +548,7 @@
 {"m":"edeka","n":"Zart gereiftes Rindfleisch: Rindersteaks","q":"100 g","p":2.79,"v":"2026-12-28","b":"2027-01-02","g":27.9,"e":"kg"},
 {"m":"edeka","n":"Rindersteaks aus dem Entrecôte","q":"100 g","p":2.49,"v":"2026-12-28","b":"2027-01-02","g":24.9,"e":"kg"},
 {"m":"edeka","n":"Frische Bratwurst fränkische Art","q":"100 g","p":1.29,"v":"2026-12-28","b":"2027-01-02","g":12.9,"e":"kg","z":["bratwurst"]},
-{"m":"edeka","n":"Knackige Wiener Würstchen lang","q":"100 g","p":0.79,"v":"2026-12-28","b":"2027-01-02","g":7.9,"e":"kg"},
+{"m":"edeka","n":"Knackige Wiener Würstchen lang","q":"100 g","p":0.79,"v":"2026-12-28","b":"2027-01-02","g":7.9,"e":"kg","z":["wiener"]},
 {"m":"edeka","n":"Frühstücksschinken","q":"100 g","p":1.79,"v":"2026-12-28","b":"2027-01-02","g":17.9,"e":"kg"},
 {"m":"edeka","n":"Zarter Wacholderschinken","q":"100 g","p":1.99,"v":"2026-12-28","b":"2027-01-02","g":19.9,"e":"kg"},
 {"m":"edeka","n":"Premium-Geflügelwurst-Aufschnitt gemischt","q":"100 g","p":1.49,"v":"2026-12-28","b":"2027-01-02","g":14.9,"e":"kg"},
@@ -872,7 +872,7 @@
 {"m":"norma","n":"Milkana Schmelzkäse","q":"je 190 g","p":1.99,"v":"2026-12-28","b":"2027-01-02","g":10.47,"e":"kg"},
 {"m":"norma","n":"Nestlé Pirulo Kaktus 4 friends oder Oreo Mini Bites","q":"z.B. Oreo Mini Bites je 105 ml","p":1.59,"v":"2026-12-28","b":"2027-01-02","g":15.14,"e":"l"},
 {"m":"norma","n":"Surig Essig-Essenz","q":"je 400 g","p":0.99,"v":"2026-12-28","b":"2027-01-02","g":2.48,"e":"kg"},
-{"m":"norma","n":"Dörffler Wiener Würstchen","q":"je 1 kg, Abtr.-Gew. 500 g","p":4.99,"v":"2026-12-28","b":"2027-01-02","g":9.98,"e":"kg"},
+{"m":"norma","n":"Dörffler Wiener Würstchen","q":"je 1 kg, Abtr.-Gew. 500 g","p":4.99,"v":"2026-12-28","b":"2027-01-02","g":9.98,"e":"kg","z":["wiener"]},
 {"m":"norma","n":"Meggle Kräuter Butter","q":"je 5 x 20 g","p":1.49,"v":"2026-12-28","b":"2027-01-02","g":14.9,"e":"kg"},
 {"m":"norma","n":"Livavis Kollagen Plus","q":"je 175 g","p":7.99,"v":"2026-12-28","b":"2027-01-02","g":45.66,"e":"kg"},
 {"m":"norma","n":"Dream-Früchte Riesen-Mandarinen","q":"je 2,2 kg","p":3.99,"v":"2026-12-28","b":"2027-01-02","g":1.81,"e":"kg"},
