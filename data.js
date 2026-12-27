@@ -1,9 +1,9 @@
 // Zutaten: id:[Name, Einheit, Packungsgröße, Preis € (Schätzung Discounter), Regal, Allergene, Art, kcal, Eiweiß, Kohlenhydrate, Fett (je 100 g/ml), Gramm je Einheit, Farbe, Form]
-// Regal: 0 Obst & Gemüse, 1 Kühlregal, 2 Fleisch & Fisch, 3 Trockenwaren & Konserven, 4 Brot, 5 Tiefkühl, 6 Vorrat (Grundausstattung, zählt nicht ins Budget)
+// Regal: 0 Obst & Gemüse, 1 Kühlregal, 2 Fleisch & Fisch, 3 Trockenwaren & Konserven, 4 Brot, 5 Tiefkühl, 6 Vorrat (Grundausstattung, zählt nicht ins Budget), 7 Getränke
 // Art: '' pflanzlich, v tierisch (Milch, Ei, Honig), f Fisch/Meeresfrüchte, m Fleisch, s Schwein
 // Form auf dem Teller: n Nudeln, g Körner, s Sauce, l Blatt, c Würfel, d Scheibe, b Bohne, k Strunk, '' unsichtbar
-const AISLES=['Obst & Gemüse','Kühlregal','Fleisch & Fisch','Trockenwaren & Konserven','Brot','Tiefkühl','Vorrat'];
-const ALLERG={gluten:'Gluten',milch:'Milch / Laktose',ei:'Ei',nuss:'Schalenfrüchte',erdnuss:'Erdnuss',soja:'Soja',sesam:'Sesam',fisch:'Fisch',krebs:'Krebstiere',sellerie:'Sellerie',senf:'Senf'};
+const AISLES=['Obst & Gemüse','Kühlregal','Fleisch & Fisch','Trockenwaren & Konserven','Brot','Tiefkühl','Vorrat','Getränke'];
+const ALLERG={gluten:'Gluten',milch:'Milch / Laktose',ei:'Ei',nuss:'Schalenfrüchte',erdnuss:'Erdnuss',soja:'Soja',sesam:'Sesam',fisch:'Fisch',krebs:'Krebstiere',sellerie:'Sellerie',senf:'Senf',alkohol:'Alkohol'};
 const CUISINE={it:'Italienisch',as:'Asiatisch',de:'Hausmannskost',or:'Orientalisch',mx:'Mexikanisch',in:'Indisch',le:'Leicht & Salat'};
 /* Frühstück und Kaltes sind keine Küchen, sondern eigene Töpfe für die Planung */
 const KAT={fr:'Frühstück',ka:'Kalt und schnell'};
@@ -124,7 +124,8 @@ curry:['Currypulver','TL',18,.99,6,'senf','',325,14,26,14,2.5,'',''],
 oregano:['Oregano','TL',15,.79,6,'','',265,9,26.4,4.3,1,'',''],
 chili:['Chiliflocken','Prise',60,.99,6,'','',376,12,29.4,17.3,.5,'',''],
 bruehe:['Gemüsebrühe (Pulver)','TL',30,1.19,6,'sellerie','',200,8,25,5,5,'',''],
-sojasauce:['Sojasauce','EL',16,1.29,6,'soja,gluten','',66,6.3,5.5,0.9,15,'',''],
+// Sojasauce enthält durch die Gärung meist rund 2 % Alkohol
+sojasauce:['Sojasauce','EL',16,1.29,6,'soja,gluten,alkohol','',66,6.3,5.5,0.9,15,'',''],
 mehl:['Mehl','EL',100,.69,6,'gluten','',348,10.5,71.8,0.9,10,'',''],
 zucker:['Zucker','TL',200,.99,6,'','',400,0,100,0,4,'',''],
 essig:['Weißweinessig','EL',50,.79,6,'','',25,0,0,0,15,'',''],
@@ -325,7 +326,7 @@ function eigenRezept(v){if(!istObj(v)||typeof v.n!=='string'||typeof v.k!=='stri
  const n=klar(v.n,80),z=Object.entries(v.z).map(([x,m])=>[x,eigenZahl(m,.001,20000)]),s=v.s.filter(x=>typeof x==='string').map(x=>klar(x,1000)).filter(Boolean),t=eigenZahl(v.t,1,600),p=eigenZahl(v.p,1,12);
  if(!n||!t||!p||!s.length||s.length>30||s.length<v.s.length||!z.length||z.length>40||z.some(([x,m])=>!m||!/^[a-z]{2,30}$/.test(x)&&!EIGEN.test(x)))return null;
  return {n,k:v.k,t:Math.round(t),p:Math.round(p),z:Object.fromEntries(z),s,...(v.auf===true?{auf:true}:{}),...(v.o?{o:1}:{}),...(v.m?{m:1}:{}),...(v.weg===true?{weg:true}:{})}}
-const FARBEN=['#7fb03c','#f1e2b8','#c2603c','#d9a441','#b98a55','#8cc152','#c9a27a'];
+const FARBEN=['#7fb03c','#f1e2b8','#c2603c','#d9a441','#b98a55','#8cc152','#c9a27a','#e9d9a0'];
 /* Setzt alle eigenen Zutaten und Rezepte neu ein. {id: Inhalt}, ohne Angaben wird nur aufgeräumt. */
 function eigenEinsetzen(zutaten={},rezepte={}){for(const o of [ING,RBY])for(const id of Object.keys(o))if(id.startsWith('e-'))delete o[id];for(let i=REC.length;i--;)if(REC[i].eigen)REC.splice(i,1);
  const rang=['','v','f','m','s'];

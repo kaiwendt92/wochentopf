@@ -44,3 +44,8 @@ test('Der Planer nimmt eigene Rezepte, gelöschte nur noch, wenn sie festgehalte
   setze({}, { weg: true }); assert.ok(!REC.some(r => r.eigen)); const l = makePlan([{ id: 'e-pfanne', lock: true }, {}, {}], settings(), { rnd: seeded(3) }); assert.equal(l[0], 'e-pfanne'); assert.equal(new Set(l).size, 3);
   for (let i = 0; i < 10; i++) { setze({ al: ['ei'] }); assert.ok(!makePlan(slots(7), settings({ allergies: ['ei'] }), { rnd: seeded(i), gern: ['e-pfanne'], favs: ['e-pfanne'] }).includes('e-pfanne')) }
 });
+
+test('Alkohol zählt wie ein Allergen, auch bei Sojasauce', () => {
+  const s = settings({ allergies: ['alkohol'] }); setze({ n: 'Weißwein', al: ['alkohol'] }); assert.ok(!safe(RBY['e-pfanne'], s)); setze(); assert.ok(safe(RBY['e-pfanne'], s));
+  for (const r of REC) if ('sojasauce' in r.z) assert.ok(!safe(r, s), r.i); for (let i = 0; i < 10; i++) assert.ok(!makePlan(slots(7), s, { rnd: seeded(i) }).some(x => 'sojasauce' in RBY[x].z));
+});
