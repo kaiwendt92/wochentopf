@@ -1,0 +1,914 @@
+{
+ "quelle": "Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, DOI 10.25826/Data20251217-134202-0, CC BY 4.0. Brennwert: 4 kcal je g Eiweiß und Kohlenhydrate, 9 je g Fett, 2 je g Ballaststoffe.",
+ "bls": {
+  "spaghetti": {
+   "bls": "E401000",
+   "name": "Teigwaren eifrei, roh",
+   "kcal": 346,
+   "p": 12.4,
+   "c": 68.8,
+   "f": 1.6
+  },
+  "penne": {
+   "bls": "E401000",
+   "name": "Teigwaren eifrei, roh",
+   "kcal": 346,
+   "p": 12.4,
+   "c": 68.8,
+   "f": 1.6
+  },
+  "reis": {
+   "bls": "C352000",
+   "name": "Reis poliert, roh",
+   "kcal": 351,
+   "p": 7.9,
+   "c": 77.1,
+   "f": 0.6
+  },
+  "risotto": {
+   "bls": "C352000",
+   "name": "Reis poliert, roh",
+   "kcal": 351,
+   "p": 7.9,
+   "c": 77.1,
+   "f": 0.6
+  },
+  "couscous": {
+   "bls": "C119200",
+   "name": "Couscous (Hartweizen) roh",
+   "kcal": 350,
+   "p": 11.7,
+   "c": 68.9,
+   "f": 1.7
+  },
+  "bulgur": {
+   "bls": "C119100",
+   "name": "Bulgur (Hartweizen) roh",
+   "kcal": 353,
+   "p": 12.4,
+   "c": 68.0,
+   "f": 2.0
+  },
+  "gnocchi": {
+   "bls": "K270000",
+   "name": "Gnocchi roh",
+   "kcal": 152,
+   "p": 3.9,
+   "c": 31.9,
+   "f": 0.6
+  },
+  "spaetzle": {
+   "bls": "E438032",
+   "name": "Eier-Frischteigwaren gekocht",
+   "kcal": 172,
+   "p": 7.3,
+   "c": 29.6,
+   "f": 2.3
+  },
+  "reisnudeln": {
+   "bls": "C559000",
+   "name": "Reisnudeln roh",
+   "kcal": 365,
+   "p": 7.2,
+   "c": 81.9,
+   "f": 0.6
+  },
+  "mie": {
+   "bls": "E401000",
+   "name": "Teigwaren eifrei, roh",
+   "kcal": 346,
+   "p": 12.4,
+   "c": 68.8,
+   "f": 1.6
+  },
+  "lasagneplatten": {
+   "bls": "E401000",
+   "name": "Teigwaren eifrei, roh",
+   "kcal": 346,
+   "p": 12.4,
+   "c": 68.8,
+   "f": 1.6
+  },
+  "kartoffeln": {
+   "bls": "K120100",
+   "name": "Kartoffel ungeschält, roh",
+   "kcal": 86,
+   "p": 2.0,
+   "c": 18.5,
+   "f": 0.1
+  },
+  "suesskartoffel": {
+   "bls": "K420100",
+   "name": "Batate/Süßkartoffel, roh",
+   "kcal": 119,
+   "p": 1.6,
+   "c": 25.2,
+   "f": 0.6
+  },
+  "fladenbrot": {
+   "bls": "B311000",
+   "name": "Weizenbrot/Weißbrot",
+   "kcal": 272,
+   "p": 8.7,
+   "c": 50.5,
+   "f": 3.0
+  },
+  "burger": {
+   "bls": "B511000",
+   "name": "Weizenbrötchen",
+   "kcal": 280,
+   "p": 10.1,
+   "c": 54.0,
+   "f": 1.8
+  },
+  "linsennudeln": {
+   "bls": "H730000",
+   "name": "Linse rot reif",
+   "kcal": 334,
+   "p": 25.6,
+   "c": 48.8,
+   "f": 2.2
+  },
+  "sojaschnetzel": {
+   "bls": "H765000",
+   "name": "Sojaschnetzel/Sojagranulat, texturiert, trocken",
+   "kcal": 351,
+   "p": 50.2,
+   "c": 13.5,
+   "f": 6.7
+  },
+  "linsenrot": {
+   "bls": "H730000",
+   "name": "Linse rot reif",
+   "kcal": 334,
+   "p": 25.6,
+   "c": 48.8,
+   "f": 2.2
+  },
+  "tellerlinsen": {
+   "bls": "H725100",
+   "name": "Linse reif",
+   "kcal": 323,
+   "p": 23.4,
+   "c": 44.8,
+   "f": 1.7
+  },
+  "kichererbsen": {
+   "bls": "H720902",
+   "name": "Kichererbse reif, Konserve, abgetropft",
+   "kcal": 136,
+   "p": 7.5,
+   "c": 15.5,
+   "f": 2.7
+  },
+  "kidney": {
+   "bls": "H742902",
+   "name": "Kidneybohne reif, Konserve, abgetropft",
+   "kcal": 126,
+   "p": 8.5,
+   "c": 15.1,
+   "f": 1.0
+  },
+  "schwarzebohnen": {
+   "bls": "H742902",
+   "name": "Kidneybohne reif, Konserve, abgetropft",
+   "kcal": 126,
+   "p": 8.5,
+   "c": 15.1,
+   "f": 1.0
+  },
+  "weissebohnen": {
+   "bls": "H742902",
+   "name": "Kidneybohne reif, Konserve, abgetropft",
+   "kcal": 126,
+   "p": 8.5,
+   "c": 15.1,
+   "f": 1.0
+  },
+  "tomatendose": {
+   "bls": "G568900",
+   "name": "Tomate geschält, Konserve",
+   "kcal": 23,
+   "p": 1.2,
+   "c": 3.2,
+   "f": 0.3
+  },
+  "passata": {
+   "bls": "R161200",
+   "name": "Tomaten passiert/Tomatenpüree",
+   "kcal": 29,
+   "p": 1.2,
+   "c": 3.9,
+   "f": 0.1
+  },
+  "tomatenmark": {
+   "bls": "R160000",
+   "name": "Tomatenmark",
+   "kcal": 81,
+   "p": 3.4,
+   "c": 13.2,
+   "f": 0.2
+  },
+  "mais": {
+   "bls": "G570902",
+   "name": "Zuckermais Konserve, abgetropft",
+   "kcal": 79,
+   "p": 2.7,
+   "c": 10.8,
+   "f": 1.9
+  },
+  "currypaste": {
+   "bls": "R_000033",
+   "name": "Currypaste rot",
+   "kcal": 78,
+   "p": 4.0,
+   "c": 6.0,
+   "f": 2.0
+  },
+  "erdnussbutter": {
+   "bls": "H880200",
+   "name": "Erdnussbutter/Erdnusscreme",
+   "kcal": 606,
+   "p": 24.1,
+   "c": 16.1,
+   "f": 47.8
+  },
+  "cashew": {
+   "bls": "H170100",
+   "name": "Cashewkern",
+   "kcal": 618,
+   "p": 21.0,
+   "c": 26.0,
+   "f": 47.1
+  },
+  "thunfisch": {
+   "bls": "T121902",
+   "name": "Thunfisch im eigenen Saft, Konserve, abgetropft",
+   "kcal": 95,
+   "p": 22.9,
+   "c": 0,
+   "f": 0.4
+  },
+  "zwiebel": {
+   "bls": "G480100",
+   "name": "Speisezwiebel roh",
+   "kcal": 34,
+   "p": 1.2,
+   "c": 6.0,
+   "f": 0.1
+  },
+  "knoblauch": {
+   "bls": "G490100",
+   "name": "Knoblauch roh",
+   "kcal": 97,
+   "p": 6.0,
+   "c": 3.0,
+   "f": 0.4
+  },
+  "moehre": {
+   "bls": "G620100",
+   "name": "Karotte/Möhre, roh",
+   "kcal": 40,
+   "p": 0.8,
+   "c": 6.5,
+   "f": 0.4
+  },
+  "paprika": {
+   "bls": "G543100",
+   "name": "Gemüsepaprika rot, roh",
+   "kcal": 36,
+   "p": 1.0,
+   "c": 6.2,
+   "f": 0.2
+  },
+  "zucchini": {
+   "bls": "G582100",
+   "name": "Zucchini roh",
+   "kcal": 22,
+   "p": 1.3,
+   "c": 3.0,
+   "f": 0.3
+  },
+  "aubergine": {
+   "bls": "G510100",
+   "name": "Aubergine roh",
+   "kcal": 19,
+   "p": 0.6,
+   "c": 3.0,
+   "f": 0.2
+  },
+  "brokkoli": {
+   "bls": "G312100",
+   "name": "Broccoli roh",
+   "kcal": 35,
+   "p": 3.6,
+   "c": 2.3,
+   "f": 0.6
+  },
+  "blumenkohl": {
+   "bls": "G311100",
+   "name": "Blumenkohl roh",
+   "kcal": 35,
+   "p": 2.4,
+   "c": 5.3,
+   "f": 0.3
+  },
+  "champignons": {
+   "bls": "K701100",
+   "name": "Champignon roh",
+   "kcal": 29,
+   "p": 3.7,
+   "c": 2.9,
+   "f": 0.3
+  },
+  "kirschtomaten": {
+   "bls": "G561100",
+   "name": "Tomate roh",
+   "kcal": 22,
+   "p": 0.9,
+   "c": 3.2,
+   "f": 0.1
+  },
+  "gurke": {
+   "bls": "G520100",
+   "name": "Gurke roh",
+   "kcal": 17,
+   "p": 1.1,
+   "c": 2.0,
+   "f": 0.2
+  },
+  "romana": {
+   "bls": "G107100",
+   "name": "Römischer Salat/Romanasalat, roh",
+   "kcal": 14,
+   "p": 1.2,
+   "c": 1.3,
+   "f": 0.1
+  },
+  "lauch": {
+   "bls": "G470100",
+   "name": "Porree/Lauch, roh",
+   "kcal": 36,
+   "p": 2.1,
+   "c": 5.0,
+   "f": 0.2
+  },
+  "spitzkohl": {
+   "bls": "G344100",
+   "name": "Spitzkohl roh",
+   "kcal": 31,
+   "p": 1.2,
+   "c": 4.5,
+   "f": 0.2
+  },
+  "hokkaido": {
+   "bls": "G581000",
+   "name": "Kürbis Hokkaido (C. maxima) roh",
+   "kcal": 30,
+   "p": 1.4,
+   "c": 5.3,
+   "f": 0.2
+  },
+  "ingwer": {
+   "bls": "R211200",
+   "name": "Ingwer/Ingwerwurzel, roh",
+   "kcal": 48,
+   "p": 1.9,
+   "c": 6.8,
+   "f": 0.8
+  },
+  "limette": {
+   "bls": "F602600",
+   "name": "Limettensaft",
+   "kcal": 24,
+   "p": 0.5,
+   "c": 1.5,
+   "f": 0.2
+  },
+  "zitrone": {
+   "bls": "F601600",
+   "name": "Zitronensaft",
+   "kcal": 30,
+   "p": 0.6,
+   "c": 1.7,
+   "f": 0.3
+  },
+  "fruehlingszwiebel": {
+   "bls": "G482100",
+   "name": "Frühlingszwiebel/Lauchzwiebel, roh",
+   "kcal": 27,
+   "p": 1.9,
+   "c": 3.0,
+   "f": 0.2
+  },
+  "petersilie": {
+   "bls": "G250100",
+   "name": "Petersilienblatt roh",
+   "kcal": 33,
+   "p": 4.1,
+   "c": 1.3,
+   "f": 0.4
+  },
+  "koriander": {
+   "bls": "G_000001",
+   "name": "Korianderblatt roh",
+   "kcal": 37,
+   "p": 3.5,
+   "c": 1.9,
+   "f": 0.7
+  },
+  "avocado": {
+   "bls": "F502100",
+   "name": "Avocado roh",
+   "kcal": 132,
+   "p": 1.4,
+   "c": 1.4,
+   "f": 12.5
+  },
+  "spinat": {
+   "bls": "G211200",
+   "name": "Spinat tiefgefroren",
+   "kcal": 20,
+   "p": 2.3,
+   "c": 1.0,
+   "f": 0.3
+  },
+  "edamame": {
+   "bls": "G750100",
+   "name": "Sojabohne unreif (Edamame) roh",
+   "kcal": 146,
+   "p": 13.0,
+   "c": 6.2,
+   "f": 6.8
+  },
+  "erbsen": {
+   "bls": "G760200",
+   "name": "Erbse grün, tiefgefroren",
+   "kcal": 77,
+   "p": 4.9,
+   "c": 10.0,
+   "f": 0.7
+  },
+  "gruenebohnen": {
+   "bls": "G710200",
+   "name": "Bohne grün, tiefgefroren",
+   "kcal": 29,
+   "p": 1.9,
+   "c": 3.7,
+   "f": 0.3
+  },
+  "eier": {
+   "bls": "E111100",
+   "name": "Hühnerei roh",
+   "kcal": 135,
+   "p": 13.2,
+   "c": 0.3,
+   "f": 9.0
+  },
+  "milch": {
+   "bls": "M111300",
+   "name": "Vollmilch frisch, 3,5 % Fett, pasteurisiert",
+   "kcal": 62,
+   "p": 3.5,
+   "c": 4.0,
+   "f": 3.5
+  },
+  "butter": {
+   "bls": "Q611000",
+   "name": "Butter mild gesäuert",
+   "kcal": 747,
+   "p": 1.2,
+   "c": 0.6,
+   "f": 82.2
+  },
+  "sahne": {
+   "bls": "M173800",
+   "name": "Schlagsahne mind. 30 % Fett",
+   "kcal": 308,
+   "p": 2.3,
+   "c": 3.3,
+   "f": 31.7
+  },
+  "schmand": {
+   "bls": "M172700",
+   "name": "Sauerrahm/Schmand, mind. 20 % Fett",
+   "kcal": 206,
+   "p": 2.8,
+   "c": 3.0,
+   "f": 20.0
+  },
+  "joghurt": {
+   "bls": "M141300",
+   "name": "Joghurt mild, mind. 3,5 % Fett",
+   "kcal": 67,
+   "p": 4.0,
+   "c": 4.1,
+   "f": 3.5
+  },
+  "sojajoghurt": {
+   "bls": "H844000",
+   "name": "Soja-Joghurtalternative ungesüßt",
+   "kcal": 44,
+   "p": 4.2,
+   "c": 0.3,
+   "f": 2.7
+  },
+  "feta": {
+   "bls": "M012200",
+   "name": "Feta mind. 45 % Fett i. Tr.",
+   "kcal": 284,
+   "p": 15.7,
+   "c": 0,
+   "f": 24.1
+  },
+  "mozzarella": {
+   "bls": "M032100",
+   "name": "Mozzarella mind. 45 % Fett i. Tr.",
+   "kcal": 259,
+   "p": 17.1,
+   "c": 0,
+   "f": 21.0
+  },
+  "reibekaese": {
+   "bls": "M401600",
+   "name": "Edamer mind. 45 % Fett i. Tr.",
+   "kcal": 355,
+   "p": 24.3,
+   "c": 0,
+   "f": 28.3
+  },
+  "hartkaese": {
+   "bls": "M300400",
+   "name": "Hartkäse mind. 30 % Fett i. Tr.",
+   "kcal": 391,
+   "p": 35.6,
+   "c": 0.1,
+   "f": 27.4
+  },
+  "magerquark": {
+   "bls": "M713100",
+   "name": "Speisequark Magerstufe, Magerquark < 10 % Fett i. Tr.",
+   "kcal": 66,
+   "p": 11.8,
+   "c": 3.7,
+   "f": 0.2
+  },
+  "huettenkaese": {
+   "bls": "M711300",
+   "name": "Körniger Frischkäse mind. 20 % Fett i. Tr.",
+   "kcal": 109,
+   "p": 13.3,
+   "c": 3.6,
+   "f": 4.3
+  },
+  "halloumi": {
+   "bls": "M524500",
+   "name": "Halloumi Grillkäse",
+   "kcal": 315,
+   "p": 21.5,
+   "c": 0.1,
+   "f": 25.1
+  },
+  "tofu": {
+   "bls": "H861000",
+   "name": "Tofu",
+   "kcal": 115,
+   "p": 15.5,
+   "c": 0,
+   "f": 5.6
+  },
+  "haehnchen": {
+   "bls": "V416100",
+   "name": "Hähnchen Brustfilet, roh",
+   "kcal": 109,
+   "p": 23.2,
+   "c": 0,
+   "f": 1.8
+  },
+  "putenbrust": {
+   "bls": "V486100",
+   "name": "Pute Brust, ohne Haut, roh",
+   "kcal": 105,
+   "p": 24.1,
+   "c": 0,
+   "f": 1.0
+  },
+  "rinderhack": {
+   "bls": "U010100",
+   "name": "Rind Hackfleisch, roh",
+   "kcal": 224,
+   "p": 19.1,
+   "c": 0,
+   "f": 16.4
+  },
+  "gemischteshack": {
+   "bls": "U050100",
+   "name": "Rind/Schwein, Hackfleisch gemischt, roh",
+   "kcal": 236,
+   "p": 18.8,
+   "c": 0,
+   "f": 17.8
+  },
+  "speck": {
+   "bls": "W411300",
+   "name": "Schwein Bauchspeck, Rohpökelware, geräuchert",
+   "kcal": 304,
+   "p": 16.6,
+   "c": 0.5,
+   "f": 26.2
+  },
+  "bratwurst": {
+   "bls": "W222100",
+   "name": "Bratwurst mittelgrob",
+   "kcal": 292,
+   "p": 15.2,
+   "c": 0.1,
+   "f": 25.6
+  },
+  "schnitzel": {
+   "bls": "U541100",
+   "name": "Schwein Schnitzel (Oberschale) roh",
+   "kcal": 106,
+   "p": 22.2,
+   "c": 0,
+   "f": 1.9
+  },
+  "gulasch": {
+   "bls": "U151100",
+   "name": "Rind Gulasch (Bug) roh",
+   "kcal": 128,
+   "p": 20.2,
+   "c": 0,
+   "f": 5.3
+  },
+  "lachs": {
+   "bls": "T410100",
+   "name": "Lachs roh",
+   "kcal": 180,
+   "p": 19.9,
+   "c": 0,
+   "f": 11.2
+  },
+  "seelachs": {
+   "bls": "T207200",
+   "name": "Köhler/Seelachs, tiefgefroren",
+   "kcal": 81,
+   "p": 17.8,
+   "c": 0,
+   "f": 1.1
+  },
+  "garnelen": {
+   "bls": "T753200",
+   "name": "Garnele/Granat/Krabbe, tiefgefroren",
+   "kcal": 87,
+   "p": 18.6,
+   "c": 0,
+   "f": 1.4
+  },
+  "haferflocken": {
+   "bls": "C133000",
+   "name": "Hafer Flocken",
+   "kcal": 348,
+   "p": 13.2,
+   "c": 53.3,
+   "f": 6.7
+  },
+  "leinsamen": {
+   "bls": "H410400",
+   "name": "Leinsamen geschrotet",
+   "kcal": 468,
+   "p": 22.3,
+   "c": 1.7,
+   "f": 36.5
+  },
+  "konfituere": {
+   "bls": "S132000",
+   "name": "Konfitüre extra",
+   "kcal": 235,
+   "p": 0.4,
+   "c": 56.3,
+   "f": 0.2
+  },
+  "walnuss": {
+   "bls": "H120100",
+   "name": "Walnuss",
+   "kcal": 721,
+   "p": 16.1,
+   "c": 3.0,
+   "f": 70.6
+  },
+  "gewuerzgurken": {
+   "bls": "G520802",
+   "name": "Gurke gesäuert (Gewürzgurke) abgetropft",
+   "kcal": 32,
+   "p": 0.9,
+   "c": 5.5,
+   "f": 0
+  },
+  "banane": {
+   "bls": "F503100",
+   "name": "Banane roh",
+   "kcal": 79,
+   "p": 1.3,
+   "c": 15.9,
+   "f": 0.4
+  },
+  "apfel": {
+   "bls": "F110100",
+   "name": "Apfel roh",
+   "kcal": 58,
+   "p": 0.4,
+   "c": 11.7,
+   "f": 0.5
+  },
+  "radieschen": {
+   "bls": "G691100",
+   "name": "Radieschen roh",
+   "kcal": 18,
+   "p": 1.1,
+   "c": 2.3,
+   "f": 0.1
+  },
+  "beeren": {
+   "bls": "F092100",
+   "name": "Beerenmischung mit Sauerkirschen, ungesüßt, roh",
+   "kcal": 50,
+   "p": 1.1,
+   "c": 7.9,
+   "f": 0.3
+  },
+  "vollkornbrot": {
+   "bls": "B101000",
+   "name": "Vollkornbrot",
+   "kcal": 210,
+   "p": 7.2,
+   "c": 38.0,
+   "f": 1.0
+  },
+  "frischkaese": {
+   "bls": "M710800",
+   "name": "Frischkäsezubereitung Natur, mind. 60 % Fett i. Tr.",
+   "kcal": 252,
+   "p": 6.6,
+   "c": 3.7,
+   "f": 23.2
+  },
+  "gouda": {
+   "bls": "M402600",
+   "name": "Gouda 48 % Fett i. Tr.",
+   "kcal": 379,
+   "p": 22.5,
+   "c": 0,
+   "f": 31.6
+  },
+  "skyr": {
+   "bls": "M710100",
+   "name": "Skyr, Frischkäse < 10 % Fett i. Tr.",
+   "kcal": 64,
+   "p": 10.3,
+   "c": 3.2,
+   "f": 0.8
+  },
+  "hummus": {
+   "bls": "H960000",
+   "name": "Hummus/Kichererbsenmus",
+   "kcal": 324,
+   "p": 5.9,
+   "c": 8.0,
+   "f": 28.5
+  },
+  "zimt": {
+   "bls": "R_000002",
+   "name": "Zimt gemahlen",
+   "kcal": 258,
+   "p": 3.6,
+   "c": 26.5,
+   "f": 3.5
+  },
+  "oel": {
+   "bls": "Q180000",
+   "name": "Rapsöl/Rüböl",
+   "kcal": 900,
+   "p": 0,
+   "c": 0,
+   "f": 100.0
+  },
+  "olivenoel": {
+   "bls": "Q120000",
+   "name": "Olivenöl",
+   "kcal": 899,
+   "p": 0,
+   "c": 0,
+   "f": 99.9
+  },
+  "paprikapulver": {
+   "bls": "R_000015",
+   "name": "Paprikapulver",
+   "kcal": 319,
+   "p": 14.1,
+   "c": 19.1,
+   "f": 12.9
+  },
+  "kreuzkuemmel": {
+   "bls": "R_000005",
+   "name": "Kreuzkümmel getrocknet",
+   "kcal": 356,
+   "p": 13.9,
+   "c": 22.6,
+   "f": 16.6
+  },
+  "oregano": {
+   "bls": "R_000009",
+   "name": "Oregano getrocknet",
+   "kcal": 265,
+   "p": 9.0,
+   "c": 26.4,
+   "f": 4.3
+  },
+  "chili": {
+   "bls": "R_000017",
+   "name": "Cayennepfeffer",
+   "kcal": 376,
+   "p": 12.0,
+   "c": 29.4,
+   "f": 17.3
+  },
+  "sojasauce": {
+   "bls": "R143000",
+   "name": "Sojasauce/Sojasoße",
+   "kcal": 66,
+   "p": 6.3,
+   "c": 5.5,
+   "f": 0.9
+  },
+  "mehl": {
+   "bls": "C214100",
+   "name": "Weizen Mehl, Type 405",
+   "kcal": 348,
+   "p": 10.5,
+   "c": 71.8,
+   "f": 0.9
+  },
+  "zucker": {
+   "bls": "S111000",
+   "name": "Zucker weiß (Raffinadezucker/Weißzucker)",
+   "kcal": 400,
+   "p": 0,
+   "c": 100.0,
+   "f": 0
+  },
+  "essig": {
+   "bls": "R121000",
+   "name": "Weinessig",
+   "kcal": 25,
+   "p": 0,
+   "c": 0,
+   "f": 0
+  },
+  "senf": {
+   "bls": "R132000",
+   "name": "Senf mittelscharf",
+   "kcal": 111,
+   "p": 5.5,
+   "c": 2.9,
+   "f": 7.0
+  },
+  "honig": {
+   "bls": "S120000",
+   "name": "Honig",
+   "kcal": 298,
+   "p": 0.4,
+   "c": 74.1,
+   "f": 0
+  },
+  "staerke": {
+   "bls": "C446000",
+   "name": "Mais Stärke",
+   "kcal": 348,
+   "p": 0.4,
+   "c": 85.9,
+   "f": 0.1
+  },
+  "paniermehl": {
+   "bls": "B821000",
+   "name": "Paniermehl/Semmelbrösel/Semmelmehl",
+   "kcal": 364,
+   "p": 11.6,
+   "c": 67.5,
+   "f": 4.0
+  }
+ },
+ "packung": {
+  "tortillas": "BLS führt keine Weizentortillas",
+  "kokosmilch": "BLS-Wert gilt für 22 % Fett, übliche Dosen haben 17 bis 18 %",
+  "pesto": "BLS-Wert gilt für selbst gemachtes Pesto",
+  "hafersahne": "nicht im BLS",
+  "raeuchertofu": "nicht im BLS",
+  "veganhack": "nicht im BLS",
+  "haferdrink": "BLS-Wert liegt deutlich unter üblichen Packungen",
+  "putenaufschnitt": "nicht im BLS",
+  "curry": "nicht im BLS",
+  "bruehe": "BLS führt nur die fertige Brühe",
+  "salzpfeffer": "ohne Nährwert"
+ }
+}

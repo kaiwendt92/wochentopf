@@ -49,6 +49,10 @@ const esser=s=>r2(s.portions+Object.keys(ALTER).reduce((n,k)=>n+(s.kinder?.[k]||
 const eaters=(id,s0,mz)=>{const s=beiMz(s0,mz),m=s.mengen;if(!m?.n)return esser(s)-1+portion(id,s,mz);const k=Math.min(m.n,s.portions);return r2(esser(s)-k+k*Math.min(1.6,Math.max(.6,m.tag/m.n*tagesteil(s,mz)/RBY[id].nut.kcal)))};
 // Abweichung vom Ziel, 0 = Treffer
 function miss(id,s,k){const t=target(s,k);if(!t)return 0;const f=portion(id,s,k),n=RBY[id].nut;let v=2*Math.abs(n.kcal*f/t.kcal-1);for(const m of ['p','c','f'])if(t[m]){const d=n[m]*f/t[m]-1;v+=m==='p'?(d>0?d*.3:-1.5*d):Math.abs(d)}return v}
+/* Geräte: Airfryer oder Thermomix ersetzen Ofen und Pürierstab, wenn es für das Gericht eine Anleitung gibt */
+const mitGeraet=(r,s,g)=>!!s.geraete?.includes(g)&&Object.hasOwn(GERAET[g],r.i);
+// Kürzeste Zubereitung mit dem, was in der Küche steht
+const zeit=(r,s)=>Math.min(...[r.o&&!s.oven||r.m&&!s.blender&&!s.geraete?.includes('tm')?1e3:r.t,...Object.keys(GERAET).filter(g=>mitGeraet(r,s,g)).map(g=>GERAET[g][r.i][0])]);
 // Allergien und Ernährungsform gelten immer, auch für festgehaltene und frühere Gerichte
 function safe(r,s){
  if(s.diet==='vegan'&&!r.vegan)return false;
@@ -59,9 +63,7 @@ function safe(r,s){
 function matches(r,s){
  if(!safe(r,s))return false;
  if(s.dislikes.some(d=>Object.hasOwn(r.z,d)))return false;
- if(s.maxTime&&r.t>s.maxTime)return false;
- if(r.o&&!s.oven)return false;
- if(r.m&&!s.blender)return false;
+ const t=zeit(r,s);if(t>999||s.maxTime&&t>s.maxTime)return false;
  return true}
 // Bedarf aller Gerichte: {zutat: menge}. ids: Rezept oder [Rezept, Mahlzeit]
 function needs(ids,s){const n={};for(const y of ids){const i=typeof y==='string'?y:y[0],r=RBY[i];if(r){const e=eaters(i,s,typeof y==='string'?undefined:y[1]);for(const x in r.z)n[x]=(n[x]||0)+r.z[x]*e/2}}return n}
@@ -121,4 +123,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],gern=[],nie=[],avoid=[],rnd=Ma
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];if(gleich(i,j))[b[i],b[j]]=[b[j],b[i]];else b[i]=pick(i)}else b[i]=pick(i);
    b=voll(b);const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil});
+if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet});

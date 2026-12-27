@@ -263,7 +263,7 @@ test('A16 Mengen und Summen sind trotz eigener Kalorienziele gleich', async ({ b
   expect(await a.locator('.big').first().textContent()).toBe(await b.locator('.big').first().textContent());
   for (const p of [a, b]) await nav(p, 'Einkauf');expect(await a.locator('.lists').innerText()).toBe(await b.locator('.lists').innerText());
   for (const p of [a, b]) { await nav(p, 'Plan');await p.locator('[data-a=rec]').first().click() }
-  expect(await a.locator('dialog table').innerText()).toBe(await b.locator('dialog table').innerText());
+  expect(await a.locator('dialog .zt').innerText()).toBe(await b.locator('dialog .zt').innerText());
 });
 
 /* ---- Befunde aus QA und Security ---- */
@@ -468,9 +468,9 @@ test('Zutaten-Allergie: B wählt Aubergine und Tomaten im Profil, A plant ohne s
 });
 test('Mengen nach Zielen: erst mit Schalter im Profil, dann für alle gleich und live', async ({ browser }) => {
   const a = await person(browser, 'a', { profil: { p_ziele: { on: true, kcal: 1850, p: 0, c: 0, f: 0, share: 40 } } }), b = await person(browser, 'b', { profil: { p_ziele: { on: true, kcal: 1400, p: 0, c: 0, f: 0, share: 40, teilen: true } } }), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['dal']), 0);
-  await expect(a.locator('.meal')).toHaveCount(1);await expect(a.locator('main')).toContainText('nach euren Tageszielen');await a.locator('[data-a=rec]').first().click();const vor = await a.locator('dialog table').innerText();await a.keyboard.press('Escape');
+  await expect(a.locator('.meal')).toHaveCount(1);await expect(a.locator('main')).toContainText('nach euren Tageszielen');await a.locator('[data-a=rec]').first().click();const vor = await a.locator('dialog .zt').innerText();await a.keyboard.press('Escape');
   await konto(a);await a.click('text=Profil ändern');await a.click('text=Nach meinem Ziel');await expect(a.locator('dialog')).toContainText('Kalorienziel lässt sich daraus oft ausrechnen');await a.click('text=Profil speichern');await expect(a.locator('.kmeld')).toContainText('gespeichert');await a.keyboard.press('Escape');
-  for (const p of [a, b]) await p.locator('[data-a=rec]').first().click();await expect(a.locator('dialog table')).not.toHaveText(vor, { useInnerText: true });expect(await a.locator('dialog table').innerText()).toBe(await b.locator('dialog table').innerText());
+  for (const p of [a, b]) await p.locator('[data-a=rec]').first().click();await expect(a.locator('dialog .zt')).not.toHaveText(vor, { useInnerText: true });expect(await a.locator('dialog .zt').innerText()).toBe(await b.locator('dialog .zt').innerText());
   await expect(a.locator('#topfg')).toContainText('59 %');await expect(b.locator('#topfg')).toContainText('41 %');
   expect(JSON.stringify(await sql(`select inhalt from public.dokumente where haushalt_id = '${h}'`))).not.toMatch(/mengen|kcal|1850/);
 });

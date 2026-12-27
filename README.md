@@ -20,6 +20,7 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 - App-Preise von Lidl Plus, Kaufland Card XTRA, Penny, Norma und Edeka, je App wählbar
 - Einkaufsliste nach Regal oder Markt, mit Prospektangeboten
 - 104 Rezepte (72 warme, 16 fürs Frühstück, 16 kalte) mit Nährwerten, Kochmodus und Timer
+- Zubereitung wahlweise mit Airfryer (zwei Fächer, 9,5 l) oder Thermomix TM5, wo es passt
 - Frühstück, Mittag- und Abendessen einzeln planbar, warm oder kalt, mit eigenen Mitessern je Mahlzeit
 
 Bei Allergien immer die Packung prüfen.
@@ -66,3 +67,7 @@ Für Zutaten ohne Angebot holt der Workflow deutsche Preise der letzten zwölf M
 Eingaben bleiben im Browser (`localStorage`). Mit eingetragener Verbindung in `konfig.js` können sich eingeladene Personen anmelden und Plan und Einkaufsliste im Haushalt teilen, siehe `docs/konten-haushalte.md`.
 
 Die Schriften Figtree und Gabarito stehen unter der SIL Open Font License, siehe `fonts/`.
+
+## Nährwerte
+
+Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, DOI [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die Zuordnung je Zutat und die wenigen Ausnahmen stehen in `tools/naehrwerte.json`. Werte auf eine Nachkommastelle gerundet, Brennwert aus Eiweiß, Kohlenhydraten, Fett und Ballaststoffen berechnet.

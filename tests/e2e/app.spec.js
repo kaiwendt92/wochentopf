@@ -147,3 +147,10 @@ test('Älterer Plan mit Mittag und Abend bleibt lesbar', async ({ page }) => {
   await plan(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf);for (const s of [l.P.s, l.S]) { delete s.mz;s.lunch = true }l.P.slots = l.P.slots.flatMap(x => [{ ...x, lunch: true }, x]);localStorage.wochentopf = JSON.stringify(l) });
   await page.reload();await expect(page.locator('.meal').first()).toContainText('mittags');await nav(page, 'Start');await expect(page.locator('[data-a=mz][aria-pressed=true]')).toHaveCount(2);
 });
+test('Airfryer und Thermomix: angeben, Zubereitung wechseln, danach kochen, Nährwerte aufklappen', async ({ page }) => {
+  await next(page);await page.click('text=Nächste Woche');await next(page);await next(page);await page.click('[data-a=ger][data-v=air]');await page.click('[data-a=ger][data-v=tm]');await page.click('[data-a=make]');await expect(page.locator('.big').first()).toBeVisible();
+  await nav(page, 'Rezepte');await page.click('[data-a=rf][data-v=tm]');await page.fill('#q', 'Kartoffelsuppe');await page.locator('#rg [data-a=rec]').first().click();const d = page.locator('dialog');
+  await expect(d).toContainText('Stufe 5');await expect(d).toContainText('35 Minuten');await d.locator('[data-a=weg][data-v=air]').waitFor({ state: 'detached' });for (let i = 0; i < 2; i++) await d.locator('[data-a=rp]').nth(1).click();await expect(d).toContainText('zwei Durchgängen');
+  await d.locator('summary').click();await expect(d.locator('.nw')).toContainText('Kartoffeln');await d.locator('[data-a=weg]').nth(1).click();await d.locator('[data-a=cook]').click();await expect(d.locator('.st')).toContainText('Zwiebel halbieren');await page.keyboard.press('Escape');
+  await page.click('[data-a=rf][data-v=air]');await page.fill('#q', 'Bratkartoffeln');await page.locator('#rg [data-a=rec]').first().click();await expect(d).not.toContainText('200 °C');await d.locator('[data-a=weg][data-v=air]').click();await expect(d).toContainText('200 °C');await d.locator('[data-a=weg]').first().click();await expect(d).not.toContainText('200 °C');
+});

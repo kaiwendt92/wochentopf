@@ -31,7 +31,7 @@ test('Tage im Plan sind echte Daten als Text', () => assert.deepEqual(j(k.sauber
 test('Pläne haben höchstens 21 Gerichte', () => assert.equal(k.sauber('app/plan', { id: 'a', s: {}, slots: Array.from({ length: 62 }, () => ({ d: '2026-12-28', id: 'dal' })) }).slots.length, 21));
 
 test('gemeinsame Dokumente enthalten nur erlaubte Felder', () => {
-  const s = { budget: 60, portions: 2, markets: ['lidl'], goals: ['protein'], ...privat }, erlaubt = ['apps', 'blender', 'budget', 'cuisines', 'deal', 'goals', 'markets', 'maxTime', 'mz', 'oven', 'portions', 'prep'];
+  const s = { budget: 60, portions: 2, markets: ['lidl'], goals: ['protein'], ...privat }, erlaubt = ['apps', 'blender', 'budget', 'cuisines', 'deal', 'geraete', 'goals', 'markets', 'maxTime', 'mz', 'oven', 'portions', 'prep'];
   assert.ok(Object.keys(k.sauber('app/settings', s)).every(x => erlaubt.includes(x)));
   const p = k.sauber('app/plan', { id: 'p1', at: 1, c: 5, s, have: ['reis', 'gibtsnicht'], slots: [{ d: '2026-12-28', id: 'dal', lock: true, ...privat }], ...privat });
   assert.deepEqual(Object.keys(p).sort(), ['at', 'c', 'have', 'id', 's', 'slots']);assert.ok(Object.keys(p.s).every(x => erlaubt.includes(x)));
