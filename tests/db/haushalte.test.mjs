@@ -506,3 +506,12 @@ test('Registrierung: Obergrenze von 100 Konten', async () => {
   await admin(`${ohnePruefung}insert into auth.users (id, email) select gen_random_uuid(), 'voll-' || i from generate_series(1, 100) i`);await assert.rejects(neu(), /voll/);
   await admin(`${ohnePruefung}delete from auth.users where email like 'voll-%'`);await neu();
 });
+
+test('Eigene Rezepte und Zutaten: nur im Haushalt, nur mit passender Kennung, mit Höchstzahl', async () => {
+  const { a, b, h } = await haushalt(), fremd = await haushalt({}), x = await person();
+  for (const p of ['rezepte/e-abc123', 'zutaten/e-abc123']) { assert.equal((await speichern(a, h, p, { n: 'x' })).status, 'gespeichert');assert.equal((await speichern(b, h, p, { n: 'y' })).status, 'gespeichert');for (const y of [fremd.a, x]) await fehler(speichern(y, h, p, { n: 'z' }), 'nicht_mitglied') }
+  for (const p of ['rezepte/dal', 'zutaten/kartoffeln', 'rezepte/e-kurz', 'rezepte/e-ABC123', 'zutaten/e-abc123/x', 'rezepte/e-' + 'a'.repeat(31), 'rezepte/e-abc123\n']) await fehler(speichern(a, h, p, { n: 1 }), 'pfad_ungueltig');
+  await fehler(speichern(a, h, 'rezepte/e-abc123', { n: 1, allergies: ['ei'] }), 'private_felder');await fehler(speichern(a, h, 'zutaten/e-abc123', { n: Array.from({ length: 900 }, () => Math.random().toString(36)).join('') }), 'zu_gross');
+  const sicht = async u => (await read(u, `select pfad from public.dokumente where pfad like 'rezepte/%' or pfad like 'zutaten/%'`)).length;assert.equal(await sicht(b), 2);assert.equal(await sicht(fremd.a), 0);assert.equal(await sicht(x), 0);
+  await admin(`insert into public.dokumente (haushalt_id, pfad, inhalt) select ${lit(h)}, 'rezepte/e-' || lpad(i::text, 8, '0'), '{"n":1}' from generate_series(1, 299) i`);await fehler(speichern(a, h, 'rezepte/e-zuviel1', { n: 1 }), 'zu_viele_dokumente');assert.equal((await speichern(a, h, 'zutaten/e-geht001', { n: 1 })).status, 'gespeichert');
+});

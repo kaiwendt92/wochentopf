@@ -528,3 +528,41 @@ test('Einladungslink mit bestehendem Konto: führt zum Beitritt, im Haushalt nur
     const g = await person(browser, 'g', { profil: null });await konto(g);await g.click('text=Profil ausfüllen');await g.click('[data-a=k-alg][data-v=nuss]');await g.evaluate(x => { location.hash = 'einladung=' + x }, code);await expect(g.locator('#toast')).toContainText('Einladung gemerkt');await expect(g.locator('[data-a=k-alg][data-v=nuss]')).toHaveAttribute('aria-pressed', 'true');await g.click('dialog button:text-is("Zurück")');await expect(g.locator('dialog')).toContainText('Du hast eine Einladung');await g.click('text=Abmelden');await expect(g.locator('dialog')).toBeHidden();expect(Object.keys(await speicher(g))).not.toContain('wochentopf-einladung');
   const d = await geraet(browser);await d.evaluate(() => { location.hash = 'einladung=<img src=x>' });await d.waitForTimeout(200);await expect(d.locator('dialog')).toBeHidden();
 });
+
+/* ---- Eigene Rezepte und Zutaten ---- */
+const zutatAnlegen = async (p, name, { al, mit, tabelle } = {}) => { const d = p.locator('dialog');await p.fill('#rq', name);await p.click('[data-a=znew]');await expect(d.locator('h2')).toHaveText('Eigene Zutat');await expect(p.locator('#zn')).toHaveValue(name);
+  if (al) await p.click(`[data-a=zal][data-v=${al}]`);else await p.click('[data-a=zkeine]');await p.click('[data-a=zart][data-v=""]');
+  if (mit) { await p.fill('#zq', mit[0]);await p.click(`[data-a=zmit][data-v=${mit[1]}]`) } else await p.click('[data-a=znix]');
+  if (tabelle) { await p.fill('#zb', tabelle);await p.locator('[data-a=zbls]').first().click();await expect(p.locator('#zk')).not.toHaveValue('') } else for (const [f, v] of [['zk', '40'], ['zp', '4,5'], ['zc', '3'], ['zf', '0,3']]) await p.fill('#' + f, v);
+  await p.fill('#zpa', '500');await p.fill('#zpr', '1,99');await p.click('[data-a=zre][data-v="0"]');await p.click('[data-a=zspeich]') };
+test('Eigenes Rezept mit eigener Zutat: anlegen, im Haushalt sehen, planen, ändern, löschen', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b', { profil: { p_allergien: ['z_paprika'] } }), h = await haushalt(a, b), d = a.locator('dialog');await nav(a, 'Rezepte');await a.click('[data-a=rneu]');
+  await a.click('[data-a=rspeich]');await expect(a.locator('#efm')).toContainText('Gib dem Rezept einen Namen');await a.fill('#rn', 'Omas <b>Rosenkohl</b>');await a.click('[data-a=rart][data-v=wa]');await a.click('[data-a=rart][data-v=de]');await a.fill('#rt', '35');await a.fill('#rp', '4');
+  await a.fill('#rq', 'kartoffeln');await a.click('[data-a=rzu][data-v=kartoffeln]');await a.fill('#rm0', '600');await zutatAnlegen(a, 'Rosenkohl', { tabelle: 'rosenkohl roh' });await expect(d.locator('h2')).toHaveText('Eigenes Rezept');await expect(a.locator('#rn')).toHaveValue('Omas <b>Rosenkohl</b>');await expect(a.locator('#rm0')).toHaveValue('600');await a.fill('#rm1', '500');
+  // Aus Versehen geschlossen: Der Entwurf bleibt
+  await a.keyboard.press('Escape');await a.click('text=Entwurf weiterschreiben');await expect(a.locator('#rm1')).toHaveValue('500');await a.fill('#rs', '1. Alles putzen.\n\n2. 20 Minuten <i>braten</i>.');await a.click('[data-a=rspeich]');
+  await expect(d).toContainText('Omas ‹b›Rosenkohl‹/b›');await expect(d).toContainText('für 4 Portionen geschrieben');await expect(d.locator('ol li')).toHaveText(['Alles putzen.', '20 Minuten ‹i›braten‹/i›.']);await expect(d).toContainText('Rosenkohl250 g');await zu(a);
+  await nav(b, 'Rezepte');await b.click('[data-a=rf][data-v=eigen]');await expect(b.locator('.meal')).toHaveCount(1, { timeout: 10000 });await expect(b.locator('.meal')).toContainText('Euer Rezept');
+  const pfad = (await sql(`select pfad, inhalt from public.dokumente where haushalt_id = '${h}' and pfad like 'rezepte/%'`))[0], id = pfad.pfad.slice(8);expect(pfad.inhalt.z.kartoffeln).toBe(300);
+  // Im Plan, auch nach dem Neuladen und für die andere Person
+  await setze(a, h, 'app/plan', { ...plan([id, 'dal', id]), id: 'eigen1' }, (await dok(h, 'app/plan'))?.version || 0);for (const p of [a, b]) { await p.reload();await verbunden(p);await nav(p, 'Plan');await expect(p.locator('.meal h3').first()).toHaveText('Omas ‹b›Rosenkohl‹/b›') }await nav(b, 'Einkauf');await expect(b.locator('main')).toContainText('Rosenkohl');
+  // b fügt eine Zutat hinzu, die Paprika enthält. Das passt nicht mehr zu b.
+  await nav(b, 'Rezepte');await b.click(`[data-a=rec][data-v="${id}"]`);await b.click('[data-a=rbearb]');await zutatAnlegen(b, 'Würzmischung', { mit: ['paprikap', 'paprikapulver'] });await b.fill('#rm2', '4');await b.click('[data-a=rspeich]');await expect(b.locator('dialog')).toContainText('Passt nicht zu den Allergien');await zu(b);
+  await nav(a, 'Plan');await expect(a.locator('main')).toContainText('3 Gerichte passen nicht mehr', { timeout: 10000 });await nav(a, 'Rezepte');await a.click('[data-a=rf][data-v=fit]');await expect(a.locator(`[data-v="${id}"]`)).toHaveCount(0);
+  // Löschen: weg aus der Liste, im Plan noch lesbar
+  await a.click('[data-a=rf][data-v=eigen]');await a.click(`[data-a=rec][data-v="${id}"]`);await a.click('[data-a=rbearb]');await a.click('[data-a=rloe]');await a.click('text=Wirklich löschen?');await expect(d).toBeHidden();await expect(a.locator('.meal')).toHaveCount(0);await nav(a, 'Plan');await expect(a.locator('.meal h3').first()).toContainText('Omas');
+  await nav(a, 'Rezepte');await a.click('[data-a=zliste]');await expect(d).toContainText('in keinem Rezept');await a.locator('[data-a=zloe]').first().click();await expect(d.locator('.of')).toHaveCount(1);
+});
+test('Zutat fragt nach, wenn der Name nach einem Allergen klingt, und verlangt alle Antworten', async ({ browser }) => {
+  const a = await person(browser, 'a');await haushalt(a);await nav(a, 'Rezepte');await a.click('[data-a=zliste]');await a.click('[data-a=znew]');const m = a.locator('#efm');
+  await a.fill('#zn', 'Erdnusssauce');await a.click('[data-a=zspeich]');await expect(m).toContainText('Allergene');await a.click('[data-a=zkeine]');await a.click('[data-a=zspeich]');await expect(m).toContainText('woraus');await a.click('[data-a=zart][data-v=""]');await a.click('[data-a=zspeich]');await expect(m).toContainText('enthaltene Zutaten');await a.click('[data-a=znix]');
+  for (const [f, v] of [['zk', '300'], ['zp', '10'], ['zc', '60'], ['zf', '40'], ['zpa', '250'], ['zpr', '2,49']]) await a.fill('#' + f, v);await a.click('[data-a=zre][data-v="3"]');await a.click('[data-a=zspeich]');await expect(m).toContainText('mehr als 100 g');await a.fill('#zf', '20');await a.click('[data-a=zspeich]');await expect(m).toContainText('klingt nach Erdnuss');
+  await a.click('[data-a=zal][data-v=erdnuss]');await a.click('[data-a=zspeich]');await expect(a.locator('dialog')).toContainText('enthält Erdnuss');
+});
+test('Rezept der App abwandeln, das Original bleibt', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a);await nav(a, 'Rezepte');await a.fill('#q', 'Linseneintopf');await a.click('[data-a=rec][data-v=linsensuppe]');await a.click('[data-a=rkopie]');await expect(a.locator('#rn')).toHaveValue('Linseneintopf mit Würstchen, unsere Art');await a.click('[data-a=rzweg][data-v=wiener]');await a.click('[data-a=rspeich]');
+  await expect(a.locator('dialog')).toContainText('Euer eigenes Rezept');await expect(a.locator('dialog .zt')).not.toContainText('Wiener');expect((await sql(`select count(*)::int as n from public.dokumente where haushalt_id = '${h}' and pfad like 'rezepte/%'`))[0].n).toBe(1);await zu(a);await a.click('[data-a=rec][data-v=linsensuppe]');await expect(a.locator('dialog .zt')).toContainText('Wiener');
+});
+test('Ohne Haushalt gibt es einen Hinweis statt des Formulars', async ({ browser }) => {
+  const p = await geraet(browser);await p.click('[data-a=next]').catch(() => {});await p.evaluate(() => {});const a = await person(browser, 'a');if (await a.locator('nav').isVisible()) { await nav(a, 'Rezepte');await expect(a.locator('main')).toContainText('legst du in einem Haushalt an');await expect(a.locator('[data-a=rneu]')).toHaveCount(0) }
+});

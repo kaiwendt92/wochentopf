@@ -8,6 +8,7 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 
 - Profil mit Kalorien- und Makrozielen, die sich gegenseitig umrechnen (ausgewogen, eiweißreich oder eigene Verteilung), daraus eigene Portionsgröße je Gericht
 - Gerichte im Plan verschieben: per Knopf oder am Rechner durch Ziehen, Reste ziehen mit
+- Eigene Rezepte und Zutaten je Haushalt, auch als Abwandlung eines vorhandenen Rezepts
 - Vorkochen: abends kochen und am nächsten Mittag Reste essen, oder die gleiche Mahlzeit am Folgetag, oder immer frisch
 - Kinder essen mit: Portion nach Alter, im Haushalt mit eigenen Allergien
 - Gerichte bewerten, der Planer richtet sich danach

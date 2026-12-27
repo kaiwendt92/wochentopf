@@ -131,9 +131,17 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 
 `error.code` `42501` heißt: keine Berechtigung, etwa ohne Anmeldung.
 
+### Eigene Rezepte und Zutaten
+
+- Kennungen beginnen mit `e-`, damit sie nie etwas aus der App überdecken. Migration: `0008_eigene_rezepte.sql`. Höchstens 300 Rezepte und 500 Zutaten je Haushalt, Gelöschte zählen mit.
+- **Prüfung in der App:** `eigenZutat` und `eigenRezept` in `data.js` laufen über `sauber` bei jedem Senden und Lesen und noch einmal beim Einsetzen. `klar` entfernt Zeichen, die im HTML etwas bedeuten, denn die Oberfläche setzt Namen und Schritte direkt ein. Die Datenbank prüft nur Pfad, Größe und Form.
+- **Allergien:** Allergene, Art und enthaltene Zutaten müssen beantwortet sein. Es gilt immer die strengere Angabe, auch die der enthaltenen Zutaten. Bei Allergien gegen einzelne Zutaten zählt zusätzlich der Name. Fehlt eine Zutat oder kennt die App-Version ein Allergen nicht, ist das Rezept unvollständig und wird nie eingeplant.
+- **Löschen** setzt nur `weg`, damit alte Pläne lesbar bleiben.
+- `bls.json` ist ein Auszug aus dem Bundeslebensmittelschlüssel 4.0 (CC BY 4.0) für die Nährwertsuche, ohne fertige Gerichte und gegarte Varianten.
+
 ### Dokumente speichern
 
-- Pfade wie in `app.js`: `app/settings`, `app/plan`, `items/<id>`, `plans/<id>`. Nur Felder aus einer festen Liste senden, auch in `s` der Pläne. Die Liste steht in `sauber` in `konto.js`, neue gemeinsame Felder dort ergänzen. `allergies`, `dislikes`, `diet`, `noPork` und `prof` lehnt die Datenbank mit `private_felder` ab. Ebenfalls gesperrt sind die Spaltennamen aus `profile` und `kcal`. `goals` (etwa „Schnell gekocht“) ist erlaubt.
+- Pfade wie in `app.js`: `app/settings`, `app/plan`, `items/<id>`, `plans/<id>`, dazu `rezepte/<id>` und `zutaten/<id>`. Nur Felder aus einer festen Liste senden, auch in `s` der Pläne. Die Liste steht in `sauber` in `konto.js`, neue gemeinsame Felder dort ergänzen. `allergies`, `dislikes`, `diet`, `noPork` und `prof` lehnt die Datenbank mit `private_felder` ab. Ebenfalls gesperrt sind die Spaltennamen aus `profile` und `kcal`. `goals` (etwa „Schnell gekocht“) ist erlaubt.
 - `app/plan` braucht `p_version`: die Version, auf der die Änderung beruht, `0` wenn es noch keinen Plan gab. Bei `konflikt` ist nichts gespeichert, `inhalt` ist der aktuelle Plan. Denselben Inhalt noch einmal zu senden ist kein Konflikt.
 - Bei allen anderen Pfaden `p_version` weglassen, dann gilt die letzte Änderung.
 - In der Warteschlange die `haushalt_id` mitspeichern. Kommt `nicht_mitglied`, verwerfen und nicht an einen neuen Haushalt senden.

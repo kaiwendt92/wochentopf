@@ -5,7 +5,7 @@
 /* ---- Prüfen und Bereinigen, ohne Seite und Speicher ---- */
 /* Gleicher Inhalt, gleicher Text, egal in welcher Reihenfolge die Datenbank die Felder liefert */
 const kanon=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);
-const pfadOk=p=>/^(app\/(settings|plan)|items\/[A-Za-z0-9._-]{1,80}|plans\/[A-Za-z0-9_-]{1,40})$/.test(p);
+const pfadOk=p=>/^(app\/(settings|plan)|items\/[A-Za-z0-9._-]{1,80}|plans\/[A-Za-z0-9_-]{1,40}|(rezepte|zutaten)\/e-[a-z0-9]{6,30})$/.test(p);
 /* Gemeinsame Dokumente bestehen nur aus den hier aufgezählten Feldern, beim Senden wie beim Lesen. Allergien, Ernährung,
    Abneigungen und Ziele stehen nicht dabei. Neue Felder müssen hier bewusst ergänzt werden. Unbrauchbares ergibt null. */
 function sauber(pfad,v){
@@ -15,13 +15,16 @@ function sauber(pfad,v){
   for(const k of ['apps','cuisines','goals','markets'])if(k in s)r[k]=texte(s[k]);return r};
  if(!obj(v))return null;const [art,id]=pfad.split('/');
  if(pfad==='app/settings'){const fi=filialenOk(v.filialen);return {...einst(v),...(Object.keys(fi).length?{filialen:fi}:{})}}
+ if(art==='zutaten')return eigenZutat(v);if(art==='rezepte')return eigenRezept(v);
+ // Eigene Rezepte und Zutaten sind vielleicht noch nicht geladen, ihre Kennung genügt
+ const rz=x=>hat(RBY,x)||typeof x==='string'&&EIGEN.test(x);
  if(art==='items'){if(typeof v.k!=='string'||typeof v.id!=='string'||v.k+'-'+v.id!==id)return null;
   if(v.k==='own')return obj(v.v)&&typeof v.v.n==='string'?{k:'own',id:v.id,v:{n:v.v.n.slice(0,200),on:!!v.v.on}}:null;
   if(v.k==='price'||v.k==='mp')return Number.isFinite(v.v)&&v.v>=0&&v.v<1e6?{k:v.k,id:v.id,v:cent(v.v)}:null;
-  return v.k==='chk'&&typeof v.v==='string'&&/^[\w-]{1,40}$/.test(v.v)?{k:'chk',id:v.id,v:v.v}:v.k==='fav'?{k:'fav',id:v.id,v:1}:v.k==='bew'&&hat(RBY,v.id)&&[-1,0,1].includes(v.v)?{k:'bew',id:v.id,v:v.v}:null}
+  return v.k==='chk'&&typeof v.v==='string'&&/^[\w-]{1,40}$/.test(v.v)?{k:'chk',id:v.id,v:v.v}:v.k==='fav'?{k:'fav',id:v.id,v:1}:v.k==='bew'&&rz(v.id)&&[-1,0,1].includes(v.v)?{k:'bew',id:v.id,v:v.v}:null}
  if(typeof v.id!=='string'||!/^[\w-]{1,40}$/.test(v.id)||art==='plans'&&v.id!==id||!Array.isArray(v.slots)||!obj(v.s))return null;
- const p={id:v.id,at:Math.round(zahl(v.at,0,1e15,0)),s:einst(v.s),have:Array.isArray(v.have)?v.have.filter(x=>hat(ING,x)):[],
-  slots:v.slots.filter(x=>obj(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!Number.isNaN(Date.parse(x.d))&&(x.id==null||hat(RBY,x.id))).slice(0,21).map(x=>({d:x.d,id:x.id??null,...(x.frueh?{frueh:true}:{}),...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{}),...(x.rest?{rest:x.rest==='a'&&x.lunch===true?'a':true}:{})}))};
+ const p={id:v.id,at:Math.round(zahl(v.at,0,1e15,0)),s:einst(v.s),have:Array.isArray(v.have)?v.have.filter(x=>hat(ING,x)||typeof x==='string'&&EIGEN.test(x)):[],
+  slots:v.slots.filter(x=>obj(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!Number.isNaN(Date.parse(x.d))&&(x.id==null||rz(x.id))).slice(0,21).map(x=>({d:x.d,id:x.id??null,...(x.frueh?{frueh:true}:{}),...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{}),...(x.rest?{rest:x.rest==='a'&&x.lunch===true?'a':true}:{})}))};
  if(Number.isFinite(v.c)&&Math.abs(v.c)<1e6)p.c=cent(v.c);return p}
 /* Kennt diese App-Version eine Allergie nicht, kann sie auch nicht richtig planen */
 const regelnOk=r=>!!r&&Array.isArray(r.allergies)&&r.allergies.every(allergieOk)&&Array.isArray(r.dislikes)&&['alles','fisch','veggie','vegan'].includes(r.diet)&&typeof r.noPork==='boolean';
@@ -43,7 +46,7 @@ const TEXT={netz:'Gerade keine Verbindung. Versuch es gleich noch einmal.',zugri
  nicht_mitglied:'Du gehörst nicht mehr zu diesem Haushalt.',nur_verwaltung:'Das darf nur, wer den Haushalt verwaltet.',einwilligung_fehlt:'Dafür brauchen wir deine Einwilligung.',angaben_fehlen:'Bitte beantworte alle Fragen, auch die zu Allergien.',
  angaben_ungueltig:'Eine Angabe passt nicht. Prüfe sie bitte noch einmal.',inhalt_ungueltig:'Der Eintrag ist ungültig.',profil_fehlt:'Fülle zuerst dein Profil aus.',name_ungueltig:'Der Name fehlt oder ist zu lang.',bereits_im_haushalt:'Du bist schon in einem Haushalt.',haushalt_voll:'Dieser Haushalt ist mit 10 Personen voll.',
  nur_betreiber:'Das darf nur, wer die App betreibt.',zu_viele_links:'Es sind schon 20 Links offen. Widerrufe zuerst welche.',letztes_mitglied:'Inzwischen bist du allein im Haushalt.',mitglied_unbekannt:'Diese Person ist nicht mehr im Haushalt.',einladung_unbekannt:'Diese Einladung gilt nicht mehr.',zu_viele_einladungen:'Mehr Einladungen gehen gerade nicht: höchstens 5 offene zugleich und 20 je Stunde.',
- zu_viele_kinder:'Mehr als 10 Kinder gehen nicht.',kind_unbekannt:'Dieses Kind ist nicht mehr eingetragen.',zu_viele_dokumente:'Der Speicher eures Haushalts ist voll. Lösche zuerst frühere Pläne oder eigene Artikel.',zu_gross:'Der Eintrag ist zu lang.',mail:'Das sieht nicht nach einer E-Mail-Adresse aus.',neu_anmelden:'Zur Sicherheit musst du dein Passwort noch einmal eingeben.',viel:'Gerade gab es zu viele Versuche. Warte ein paar Minuten.',unbekannt:'Das hat nicht geklappt. Versuch es später noch einmal.'};
+ zu_viele_kinder:'Mehr als 10 Kinder gehen nicht.',kind_unbekannt:'Dieses Kind ist nicht mehr eingetragen.',zu_viele_dokumente:'Der Speicher eures Haushalts ist voll. Lösche zuerst frühere Pläne, eigene Artikel oder Rezepte.',zu_gross:'Der Eintrag ist zu lang.',mail:'Das sieht nicht nach einer E-Mail-Adresse aus.',neu_anmelden:'Zur Sicherheit musst du dein Passwort noch einmal eingeben.',viel:'Gerade gab es zu viele Versuche. Warte ein paar Minuten.',unbekannt:'Das hat nicht geklappt. Versuch es später noch einmal.'};
 let app,sb=null,u=null,profil=null,profilDa=false,hh=null,sitz=false,stoerung=false,einladungen=[],betreiber=false,links=[],linkNeu=null;
 /* hh: {id,name,mitglieder,ich,regeln,docs:Map pfad→{v,n},offen:Map pfad→{v,n,basis,g},konflikt,geladen,subs,kanal,zu} */
 
@@ -116,7 +119,7 @@ async function dokumente(h){const neu=new Map;h.seit=new Set;let n=0,alle=0;
  do{const r=await hole(sb.from('dokumente').select('pfad,inhalt,version',{count:'exact'}).eq('haushalt_id',h.id).order('pfad').range(n,n+999));if(h.zu)return;alle=r.count??0;for(const x of r.data)neu.set(x.pfad,{v:x.inhalt,n:x.version});if(!r.data.length)break;n+=r.data.length}while(n<alle);
  // Was während des Ladens hereinkam, kann neuer sein als die geladenen Zeilen
  for(const p of h.seit){const c=h.docs.get(p),d=neu.get(p);if(c&&(!d||c.n>d.n))neu.set(p,c)}
- h.seit=null;const anders=c=>{const f=m=>kanon([...m].filter(([p])=>p.startsWith(c+'/')).sort(([a],[b])=>a<b?-1:1));return f(h.docs)!==f(neu)},cols=['app','items','plans'].filter(c=>!h.geladen||anders(c));h.docs=neu;h.geladen=true;merke(h);melde(h,cols)}
+ h.seit=null;const anders=c=>{const f=m=>kanon([...m].filter(([p])=>p.startsWith(c+'/')).sort(([a],[b])=>a<b?-1:1));return f(h.docs)!==f(neu)},cols=['zutaten','rezepte','app','items','plans'].filter(c=>!h.geladen||anders(c));h.docs=neu;h.geladen=true;merke(h);melde(h,cols)}
 function nimm(h,p,v,n){if(n<=(h.docs.get(p)?.n||0))return false;h.docs.set(p,{v,n});h.seit?.add(p);merke(h);return true}
 /* Stand für die Oberfläche: Serverstand, darüber alles noch nicht Gesendete */
 function melde(h,cols){for(const c of cols){const fn=h.subs[c];if(!fn||h.zu)continue;const l=new Map;for(const [p,d] of h.docs)if(p.startsWith(c+'/'))l.set(p,d.v);for(const [p,e] of h.offen)if(p.startsWith(c+'/'))l.set(p,e.v);
@@ -193,7 +196,7 @@ const DS_STAND='27. Dezember 2026';let dsVor=null;
 const datenschutz=()=>{const {esc}=app,wer=esc(cfg.betreiber||'Die Person, die dich eingeladen hat,'),k=cfg.kontakt?`Du erreichst ${cfg.betreiber?'ihn':'sie'} unter <b>${esc(cfg.kontakt)}</b>.`:'Schreib oder ruf einfach an, so wie du auch die Einladung bekommen hast.';
  return `<div class="kds"><p>Wochentopf ist ein privates, kostenloses Projekt für Familie und Freunde. Es gibt keine Werbung, keine Auswertung deines Verhaltens und keinen Verkauf von Daten.</p>
  <h3>Wer ist verantwortlich?</h3><p>${cfg.betreiber?wer:'Die Person, die dich eingeladen hat'}. ${k}</p>
- <h3>Was wird gespeichert?</h3><p><b>Ohne Konto:</b> Plan, Listen und Einstellungen bleiben im Speicher deines Browsers.</p><p><b>Mit Konto</b> liegen in der Datenbank:</p><ul><li>deine E-Mail-Adresse, dein Passwort (nur verschlüsselt als Prüfwert) und Zeitpunkte deiner Anmeldung</li><li>dein Profil: Allergien, Abneigungen, Ernährungsform und, wenn du willst, Kalorien- und Makroziele</li><li>dein Haushalt: Anzeigename, Pläne, Einkaufsliste, Bewertungen, Märkte und eingetragene Filialen</li><li>Kinder, falls ihr sie anlegt: Rufname, Altersgruppe, Allergien und Abneigungen, kein Geburtsdatum</li></ul><p>Auf deinem Gerät liegt eine Kopie, damit die App auch bei schlechtem Netz geht. Beim Abmelden wird sie entfernt. Was du ohne Konto oder ohne Haushalt planst, liegt nur in deinem Browser und bleibt dort, auch Allergien, die du dabei einträgst. Beim Löschen des Kontos kannst du es mit entfernen. Cookies nutzt die App nicht.</p>
+ <h3>Was wird gespeichert?</h3><p><b>Ohne Konto:</b> Plan, Listen und Einstellungen bleiben im Speicher deines Browsers.</p><p><b>Mit Konto</b> liegen in der Datenbank:</p><ul><li>deine E-Mail-Adresse, dein Passwort (nur verschlüsselt als Prüfwert) und Zeitpunkte deiner Anmeldung</li><li>dein Profil: Allergien, Abneigungen, Ernährungsform und, wenn du willst, Kalorien- und Makroziele</li><li>dein Haushalt: Anzeigename, Pläne, Einkaufsliste, eigene Rezepte und Zutaten, Bewertungen, Märkte und eingetragene Filialen</li><li>Kinder, falls ihr sie anlegt: Rufname, Altersgruppe, Allergien und Abneigungen, kein Geburtsdatum</li></ul><p>Auf deinem Gerät liegt eine Kopie, damit die App auch bei schlechtem Netz geht. Beim Abmelden wird sie entfernt. Was du ohne Konto oder ohne Haushalt planst, liegt nur in deinem Browser und bleibt dort, auch Allergien, die du dabei einträgst. Beim Löschen des Kontos kannst du es mit entfernen. Cookies nutzt die App nicht.</p>
  <h3>Wofür?</h3><p>Nur um Essen zu planen, das zu allen passt, und um Plan und Liste zu teilen. Allergien sind Gesundheitsangaben. Sie werden nur mit deiner ausdrücklichen Einwilligung gespeichert (Art. 6 Abs. 1 a und Art. 9 Abs. 2 a DSGVO). E-Mail-Adresse und Passwort braucht das Konto, um zu funktionieren (Art. 6 Abs. 1 b DSGVO).</p>
  <h3>Wer sieht es?</h3>${REGELTEXT}<p>${wer} betreibt die App und kann technisch auf die Datenbank zugreifen. Dein Passwort ist nicht lesbar.</p>
  <h3>Wo liegt es?</h3><ul><li><b>Supabase</b> speichert Konten und Daten in Frankfurt am Main.</li><li><b>Cloudflare</b> liefert die Seiten aus. Dabei wird deine IP-Adresse verarbeitet, das ist technisch nötig (Art. 6 Abs. 1 f DSGVO: sicherer Betrieb der App).</li></ul><p>Beide Anbieter sitzen außerhalb der EU oder haben dort Unternehmensteile. Ein Zugriff von dort ist nicht ganz ausgeschlossen. Sie führen eigene technische Protokolle, auch mit IP-Adressen.</p><p>Links zu Prospekten führen zu den Seiten der Märkte. Erst wenn du darauf tippst, erfahren sie davon.</p>
