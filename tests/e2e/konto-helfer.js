@@ -49,7 +49,7 @@ async function haushalt(a, ...rest) {
 /* Live-Abo steht: der Dienst meldet es nach dem Beitritt zum Kanal */
 const verbunden = p => p.waitForTimeout(700);
 const tage = (n, ab = 0) => Array.from({ length: n }, (_, i) => { const d = new Date();d.setDate(d.getDate() + i + ab);return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) });
-const plan = (ids, o = {}) => ({ id: 'plan' + Date.now().toString(36) + nr++, at: Date.now(), s: { budget: 60, portions: 2, markets: ['lidl'], apps: [], cuisines: [], goals: [], maxTime: 0, deal: 1, oven: true, blender: true, lunch: false }, have: [], slots: ids.map((id, i) => ({ d: tage(ids.length)[i], id })), ...o });
+const plan = (ids, o = {}) => ({ id: 'plan' + Date.now().toString(36) + nr++, at: Date.now(), s: { budget: 60, portions: 2, markets: ['lidl'], apps: [], cuisines: [], goals: [], maxTime: 0, deal: 1, oven: true, blender: true, mz: { a: {} } }, have: [], slots: ids.map((id, i) => ({ d: tage(ids.length)[i], id })), ...o });
 const setze = async (p, h, pfad, inhalt, version) => dienst('rpc', { uid: p.uid, f: 'dokument_speichern', args: { p_haushalt: h, p_pfad: pfad, p_inhalt: inhalt, ...(version == null ? {} : { p_version: version }) } });
 const dok = async (h, pfad) => (await sql(`select inhalt, version from public.dokumente where haushalt_id = '${h}' and pfad = '${pfad}'`))[0];
 const nav = (p, t) => p.click(`nav >> text=${t}`);

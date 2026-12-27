@@ -84,7 +84,7 @@ test('Restetage: gleichmäßig, nie zwei hintereinander, nur nach einem Kochtag'
 });
 test('Reste: gleiches Gericht wie am Vortag, zum Aufwärmen geeignet, doppelt eingekauft', () => {
   for (const lunch of [false, true]) for (const seed of [1, 2, 3]) {
-    const re = restetage(woche, 3), sl = woche.flatMap(d => (lunch ? [{ d, lunch: true }, { d }] : [{ d }]).map(x => re.has(d) ? { ...x, rest: true } : x)), s = settings({ budget: 90 }), l = makePlan(sl, s, { rnd: seeded(seed) }), v = kochslots(sl);
+    const re = restetage(woche, 3), sl = woche.flatMap(d => (lunch ? [{ d, lunch: true }, { d }] : [{ d }]).map(x => re.has(d) ? { ...x, rest: true } : x)), s = settings({ budget: 90, mz: lunch ? { m: {}, a: {} } : { a: {} } }), l = makePlan(sl, s, { rnd: seeded(seed) }), v = kochslots(sl);
     sl.forEach((x, i) => { if (!x.rest) return assert.equal(v[i], i); assert.equal(v[i], i - (lunch ? 2 : 1)); assert.equal(l[i], l[v[i]]); assert.ok(RBY[l[i]].auf, l[i]); });
     const koch = l.filter((_, i) => v[i] === i); assert.equal(new Set(koch).size, koch.length, 'Kochtage ohne Wiederholung');
   }
@@ -127,7 +127,32 @@ test('Zutaten-Allergie: Zutat und Verwandtes kommen nirgends vor, auch nicht in 
   assert.ok(app.allergieOk('z_aubergine')); for (const a of ['z_gibtsnicht', 'z_constructor', 'aubergine', '', null]) assert.ok(!app.allergieOk(a)); assert.equal(app.allergieName('z_aubergine'), 'Aubergine');
 });
 test('Mengen nach Zielen im Haushalt: 1850 und 1400 kcal statt zwei gleicher Portionen, Baby zählt nicht', () => {
-  const s = settings({ portions: 2, kinder: { baby: 1 } }), m = { n: 2, kcal: 1300 }, e = app.eaters('dal', { ...s, mengen: m });
-  assert.equal(app.eaters('dal', s), 2);assert.ok(Math.abs(e - 1300 / RBY.dal.nut.kcal) < .01);assert.ok(app.eaters('dal', { ...s, mengen: { n: 1, kcal: 560 } }) > 1.6);
-  assert.ok(Math.abs(app.eaters('dal', { ...s, lunch: true, mengen: { n: 2, kcal: 100 } }) - 1.2) < .01, 'Untergrenze');assert.ok(app.eaters('dal', { ...s, portions: 1, mengen: m }) < 1);assert.equal(app.eaters('dal', { ...s, mengen: null }), 2);
+  const s = settings({ portions: 2, kinder: { baby: 1 } }), m = { n: 2, tag: 3250 }, e = app.eaters('dal', { ...s, mengen: m });
+  assert.equal(app.eaters('dal', s), 2);assert.ok(Math.abs(e - 1300 / RBY.dal.nut.kcal) < .01);assert.ok(app.eaters('dal', { ...s, mengen: { n: 1, tag: 1400 } }) > 1.6);
+  assert.ok(Math.abs(app.eaters('dal', { ...s, lunch: true, mengen: { n: 2, tag: 100 } }) - 1.2) < .01, 'Untergrenze');assert.ok(app.eaters('dal', { ...s, portions: 1, mengen: m }) < 1);assert.equal(app.eaters('dal', { ...s, mengen: null }), 2);
+});
+
+/* ---- Frühstück, Mittag, Abend ---- */
+const alleMz = (o = {}) => woche.flatMap(d => ['f', 'm', 'a'].map(k => ({ d, ...app.mzFlag(k), ...o })));
+test('Drei Mahlzeiten: jede aus dem richtigen Topf, höchstens drei Frühstückssorten, im Budget', () => {
+  for (const seed of [1, 2, 3]) { const s = settings({ budget: 110, mz: { f: {}, m: {}, a: { kalt: true } } }), sl = alleMz(), l = makePlan(sl, s, { rnd: seeded(seed) });
+    l.forEach((id, i) => assert.equal(RBY[id].art, { f: 'fr', m: 'wa', a: 'ka' }[app.mzVon(sl[i])], id));
+    const f = l.filter((_, i) => sl[i].frueh); assert.equal(new Set(f).size, 3); assert.notEqual(f[0], f[1]); assert.equal(f[0], f[3]);
+    for (const k of ['m', 'a']) { const x = l.filter((_, i) => app.mzVon(sl[i]) === k); assert.equal(new Set(x).size, 7, k) }
+    const c = cost(l.map((id, i) => [id, app.mzVon(sl[i])]), s); assert.ok(c <= 110, `${c} €`); }
+});
+test('Allergien und Ernährung gelten bei jeder Mahlzeit, lieber kein Plan als ein falscher', () => {
+  const mz = { f: {}, m: { kalt: true }, a: {} };
+  for (const o of [{ allergies: ['gluten', 'milch'] }, { diet: 'vegan' }, { allergies: ['ei', 'nuss', 'soja'] }, { allergies: ['z_banane'] }]) { const s = settings({ mz, budget: 150, ...o }), l = makePlan(alleMz(), s, { rnd: seeded(4) }); assert.ok(l); for (const id of l) assert.ok(app.matches(RBY[id], s), id); }
+  assert.equal(makePlan(alleMz(), settings({ mz, dislikes: app.REC.filter(r => r.art === 'fr').flatMap(r => Object.keys(r.z)) }), { rnd: seeded(4) }), null);
+});
+test('Frühstück: Sorten bleiben beim Neumischen zusammen, Festgehaltenes bleibt', () => {
+  const sl = woche.map((d, i) => ({ d, frueh: true, id: i < 5 ? 'frskyr' : 'frquark', ...(i === 2 ? { lock: true } : {}) })), l = makePlan(sl, settings({ mz: { f: {} } }), { rnd: seeded(1) });
+  assert.ok(l.slice(0, 5).every(x => x === 'frskyr')); assert.equal(l[5], l[6]); assert.notEqual(l[5], 'frskyr');
+});
+test('Tagesziel verteilt sich, Mitesser zählen je Mahlzeit', () => {
+  const s = settings({ portions: 2, kinder: { schule: 1 }, mz: { f: {}, m: { p: 1, k: false }, a: {} }, prof: { on: true, kcal: 2000 } });
+  assert.deepEqual(['f', 'm', 'a'].map(k => Math.round(app.target(s, k).kcal)), [500, 700, 600]); assert.equal(Math.round(app.target(settings({ prof: s.prof }), 'a').kcal), 800);
+  const o = { ...s, prof: null }; assert.equal(app.eaters('dal', o, 'm'), 1); assert.equal(app.eaters('dal', o, 'a'), 2.75); assert.equal(app.eaters('dal', { ...o, portions: 1, mz: { m: { p: 4 } } }, 'm'), 1.75);
+  assert.ok(Math.abs(needs([['dal', 'm'], ['dal', 'a']], o).linsenrot - RBY.dal.z.linsenrot * 3.75 / 2) < 1e-9);
 });

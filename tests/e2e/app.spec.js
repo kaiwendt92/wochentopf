@@ -135,3 +135,15 @@ test('Angebotssuche: Schnellwahl ist nur markiert, wenn sie zur Eingabe passt', 
 test('Portion in Gramm aus dem Gewicht des fertigen Gerichts', async ({ page }) => {
   await plan(page);await page.locator('.meal [data-a=rec]').first().click();await expect(page.locator('#topfg')).toContainText('50 %');await page.fill('#topf', '1200');await expect(page.locator('#topfg')).toHaveText('Deine Portion: 600 g');
 });
+test('Frühstück, Mittag und kaltes Abendbrot: wählen, planen, tauschen, streichen', async ({ page }) => {
+  await next(page);await page.click('text=Nächste Woche');for (const k of ['f', 'm']) await page.click(`[data-a=mz][data-v=${k}]`);await page.click('[data-a=kalt][data-v=a1]');await page.click('[data-a=mzp][data-v=m1]');
+  await expect(page.locator('main')).toContainText('drei Sorten');await page.fill('#budget', '110');await next(page);await next(page);await page.click('[data-a=make]');
+  await expect(page.locator('.mzh').first()).toHaveText('Frühstück');await expect(page.locator('.meal')).toHaveCount(3 + 14);const P = (await stand(page)).P;expect(P.slots).toHaveLength(21);expect(P.s.mz).toEqual({ f: {}, m: { p: 1 }, a: { kalt: true } });
+  const erstes = page.locator('.meal').first(), name = await erstes.locator('h3').innerText();await erstes.locator('[data-a=swap]').click();await expect(page.locator('dialog')).toContainText('für alle Tage dieser Sorte');await page.locator('dialog .alt').first().click();await expect(erstes.locator('h3')).not.toHaveText(name);await expect(erstes.locator('[data-a=lock]')).toHaveText('Bleibt');
+  const neu = await erstes.locator('h3').innerText();await page.click('[data-a=mix]');await expect(erstes.locator('h3')).toHaveText(neu);await erstes.locator('[data-a=drop]').click();await expect(erstes).toContainText('Kein Frühstück geplant');await expect(page.locator('.meal')).toHaveCount(17);
+  await page.locator('.meal', { hasText: 'mittags' }).first().locator('[data-a=rec]').click();await expect(page.locator('dialog')).toContainText('1 Portion');await page.keyboard.press('Escape');await page.reload();await expect(page.locator('.meal')).toHaveCount(17);
+});
+test('Älterer Plan mit Mittag und Abend bleibt lesbar', async ({ page }) => {
+  await plan(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf);for (const s of [l.P.s, l.S]) { delete s.mz;s.lunch = true }l.P.slots = l.P.slots.flatMap(x => [{ ...x, lunch: true }, x]);localStorage.wochentopf = JSON.stringify(l) });
+  await page.reload();await expect(page.locator('.meal').first()).toContainText('mittags');await nav(page, 'Start');await expect(page.locator('[data-a=mz][aria-pressed=true]')).toHaveCount(2);
+});

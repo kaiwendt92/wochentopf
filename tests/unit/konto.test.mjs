@@ -28,10 +28,10 @@ test('Abneigungen mit Namen wie „constructor“ schließen nichts aus', () => 
 });
 
 test('Tage im Plan sind echte Daten als Text', () => assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: {}, slots: [['2026-12-28'], '2026-99-99', 20261228, '2026-12-28'].map(d => ({ d, id: 'dal' })) }).slots), [{ d: '2026-12-28', id: 'dal' }]));
-test('Pläne haben höchstens 14 Gerichte', () => assert.equal(k.sauber('app/plan', { id: 'a', s: {}, slots: Array.from({ length: 62 }, () => ({ d: '2026-12-28', id: 'dal' })) }).slots.length, 14));
+test('Pläne haben höchstens 21 Gerichte', () => assert.equal(k.sauber('app/plan', { id: 'a', s: {}, slots: Array.from({ length: 62 }, () => ({ d: '2026-12-28', id: 'dal' })) }).slots.length, 21));
 
 test('gemeinsame Dokumente enthalten nur erlaubte Felder', () => {
-  const s = { budget: 60, portions: 2, markets: ['lidl'], goals: ['protein'], ...privat }, erlaubt = ['apps', 'blender', 'budget', 'cuisines', 'deal', 'goals', 'lunch', 'markets', 'maxTime', 'oven', 'portions', 'prep'];
+  const s = { budget: 60, portions: 2, markets: ['lidl'], goals: ['protein'], ...privat }, erlaubt = ['apps', 'blender', 'budget', 'cuisines', 'deal', 'goals', 'markets', 'maxTime', 'mz', 'oven', 'portions', 'prep'];
   assert.ok(Object.keys(k.sauber('app/settings', s)).every(x => erlaubt.includes(x)));
   const p = k.sauber('app/plan', { id: 'p1', at: 1, c: 5, s, have: ['reis', 'gibtsnicht'], slots: [{ d: '2026-12-28', id: 'dal', lock: true, ...privat }], ...privat });
   assert.deepEqual(Object.keys(p).sort(), ['at', 'c', 'have', 'id', 's', 'slots']);assert.ok(Object.keys(p.s).every(x => erlaubt.includes(x)));
@@ -71,4 +71,10 @@ test('gleicher Inhalt wird unabhängig von der Reihenfolge erkannt', () => asser
 test('supabase-js liegt unverändert mit der dokumentierten Prüfsumme im Repo', () => {
   const datei = /vendor\/supabase-js-[\d.]+\.js/.exec(read('konto.js'))[0], summe = createHash('sha256').update(read(datei)).digest('hex'), doku = read('docs/konten-haushalte.md');
   assert.ok(doku.includes(datei) && doku.includes(summe));
+});
+test('Mahlzeiten in gemeinsamen Einstellungen: nur bekannte Felder, ältere Stände werden übersetzt', () => {
+  const m = x => j(k.sauber('app/settings', x).mz);
+  assert.deepEqual(m({}), { a: {} });assert.deepEqual(m({ lunch: true }), { m: {}, a: {} });assert.deepEqual(m({ mz: { a: { kalt: true, p: 1, k: false, kcal: 5 }, f: { kalt: true, p: 99 }, x: {}, constructor: {} } }), { f: {}, a: { p: 1, k: false, kalt: true } });
+  for (const x of [null, [], 'f', { f: 1 }, {}]) assert.deepEqual(m({ mz: x }), { a: {} });
+  assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: {}, slots: [{ d: '2026-12-28', id: 'frskyr', frueh: 'x' }] }).slots), [{ d: '2026-12-28', id: 'frskyr', frueh: true }]);
 });

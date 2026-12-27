@@ -19,7 +19,8 @@ Essensplaner für die Woche: Budget und Vorlieben angeben, Rezepte und Einkaufsl
 - Angebotssuche: welcher Markt hat ein Produkt diese oder nächste Woche am günstigsten im Prospekt
 - App-Preise von Lidl Plus, Kaufland Card XTRA, Penny, Norma und Edeka, je App wählbar
 - Einkaufsliste nach Regal oder Markt, mit Prospektangeboten
-- 72 Rezepte, davon 20 eiweißreich, mit Nährwerten, Kochmodus und Timer
+- 104 Rezepte (72 warme, 16 fürs Frühstück, 16 kalte) mit Nährwerten, Kochmodus und Timer
+- Frühstück, Mittag- und Abendessen einzeln planbar, warm oder kalt, mit eigenen Mitessern je Mahlzeit
 
 Bei Allergien immer die Packung prüfen.
 
