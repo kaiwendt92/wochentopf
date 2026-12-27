@@ -124,8 +124,8 @@ curry:['Currypulver','TL',18,.99,6,'senf','',325,14,26,14,2.5,'',''],
 oregano:['Oregano','TL',15,.79,6,'','',265,9,26.4,4.3,1,'',''],
 chili:['Chiliflocken','Prise',60,.99,6,'','',376,12,29.4,17.3,.5,'',''],
 bruehe:['Gemüsebrühe (Pulver)','TL',30,1.19,6,'sellerie','',200,8,25,5,5,'',''],
-// Sojasauce enthält durch die Gärung meist rund 2 % Alkohol
-sojasauce:['Sojasauce','EL',16,1.29,6,'soja,gluten,alkohol','',66,6.3,5.5,0.9,15,'',''],
+// Bewusst ohne „alkohol“ (Entscheidung vom 28.12.2026), obwohl durch die Gärung etwas enthalten sein kann. Das Profil weist darauf hin.
+sojasauce:['Sojasauce','EL',16,1.29,6,'soja,gluten','',66,6.3,5.5,0.9,15,'',''],
 mehl:['Mehl','EL',100,.69,6,'gluten','',348,10.5,71.8,0.9,10,'',''],
 zucker:['Zucker','TL',200,.99,6,'','',400,0,100,0,4,'',''],
 essig:['Weißweinessig','EL',50,.79,6,'','',25,0,0,0,15,'',''],
