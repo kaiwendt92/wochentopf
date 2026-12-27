@@ -11,7 +11,7 @@ const pfadOk=p=>/^(app\/(settings|plan)|items\/[A-Za-z0-9._-]{1,80}|plans\/[A-Za
 function sauber(pfad,v){
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x),hat=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),zahl=(x,lo,hi,sonst)=>{const n=Number(x);return x!=null&&Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):sonst};
  const texte=x=>Array.isArray(x)?x.filter(y=>typeof y==='string'&&/^[\w-]{1,40}$/.test(y)&&!(y in {})):[];
- const cent=x=>Math.round(x*100)/100,einst=s=>{const r={budget:cent(zahl(s.budget,0,999,50)),portions:Math.round(zahl(s.portions,1,12,2)),maxTime:Math.round(zahl(s.maxTime,0,999,0)),deal:Math.round(zahl(s.deal,0,2,1)),oven:s.oven!==false,blender:s.blender!==false,mz:mzOk(s),geraete:texte(s.geraete).filter(g=>Object.hasOwn(GERAETE,g)),prep:Math.round(zahl(s.prep,0,3,0))};if(obj(s.kinder))r.kinder=Object.fromEntries(Object.keys(ALTER).filter(k=>k!=='baby'&&zahl(s.kinder[k],0,9,0)>=1).map(k=>[k,Math.round(zahl(s.kinder[k],0,9,0))]));if('ohne'in s)r.ohne=texte(s.ohne).slice(0,20);
+ const cent=x=>Math.round(x*100)/100,einst=s=>{const r={budget:cent(zahl(s.budget,0,999,50)),portions:Math.round(zahl(s.portions,1,12,2)),maxTime:Math.round(zahl(s.maxTime,0,999,0)),deal:Math.round(zahl(s.deal,0,2,1)),oven:s.oven!==false,blender:s.blender!==false,mz:mzOk(s),geraete:texte(s.geraete).filter(g=>Object.hasOwn(GERAETE,g)),prep:Math.round(zahl(s.prep,0,3,0)),...(RESTE.includes(s.reste)?{reste:s.reste}:{}),...(s.rm>=1?{rm:Math.round(zahl(s.rm,1,6,6))}:{})};if(obj(s.kinder))r.kinder=Object.fromEntries(Object.keys(ALTER).filter(k=>k!=='baby'&&zahl(s.kinder[k],0,9,0)>=1).map(k=>[k,Math.round(zahl(s.kinder[k],0,9,0))]));if('ohne'in s)r.ohne=texte(s.ohne).slice(0,20);
   for(const k of ['apps','cuisines','goals','markets'])if(k in s)r[k]=texte(s[k]);return r};
  if(!obj(v))return null;const [art,id]=pfad.split('/');
  if(pfad==='app/settings'){const fi=filialenOk(v.filialen);return {...einst(v),...(Object.keys(fi).length?{filialen:fi}:{})}}
@@ -21,7 +21,7 @@ function sauber(pfad,v){
   return v.k==='chk'&&typeof v.v==='string'&&/^[\w-]{1,40}$/.test(v.v)?{k:'chk',id:v.id,v:v.v}:v.k==='fav'?{k:'fav',id:v.id,v:1}:v.k==='bew'&&hat(RBY,v.id)&&[-1,0,1].includes(v.v)?{k:'bew',id:v.id,v:v.v}:null}
  if(typeof v.id!=='string'||!/^[\w-]{1,40}$/.test(v.id)||art==='plans'&&v.id!==id||!Array.isArray(v.slots)||!obj(v.s))return null;
  const p={id:v.id,at:Math.round(zahl(v.at,0,1e15,0)),s:einst(v.s),have:Array.isArray(v.have)?v.have.filter(x=>hat(ING,x)):[],
-  slots:v.slots.filter(x=>obj(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!Number.isNaN(Date.parse(x.d))&&(x.id==null||hat(RBY,x.id))).slice(0,21).map(x=>({d:x.d,id:x.id??null,...(x.frueh?{frueh:true}:{}),...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{}),...(x.rest?{rest:true}:{})}))};
+  slots:v.slots.filter(x=>obj(x)&&typeof x.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!Number.isNaN(Date.parse(x.d))&&(x.id==null||hat(RBY,x.id))).slice(0,21).map(x=>({d:x.d,id:x.id??null,...(x.frueh?{frueh:true}:{}),...(x.lunch?{lunch:true}:{}),...(x.lock?{lock:true}:{}),...(x.rest?{rest:x.rest==='a'&&x.lunch===true?'a':true}:{})}))};
  if(Number.isFinite(v.c)&&Math.abs(v.c)<1e6)p.c=cent(v.c);return p}
 /* Kennt diese App-Version eine Allergie nicht, kann sie auch nicht richtig planen */
 const regelnOk=r=>!!r&&Array.isArray(r.allergies)&&r.allergies.every(allergieOk)&&Array.isArray(r.dislikes)&&['alles','fisch','veggie','vegan'].includes(r.diet)&&typeof r.noPork==='boolean';

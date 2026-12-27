@@ -90,6 +90,20 @@ test('Reste: gleiches Gericht wie am Vortag, zum Aufwärmen geeignet, doppelt ei
   }
   assert.ok(Math.abs(needs(['dal', 'dal'], settings()).linsenrot - 2 * needs(['dal'], settings()).linsenrot) < 1e-9);
 });
+test('Abends kochen, mittags Reste: Standard bei zwei warmen Mahlzeiten, nie zweimal das gleiche Mittagessen', () => {
+  const { resteArt, resteTage, resteFlag } = app, beide = { m: {}, a: {} }, bau = (s, t = woche) => { const re = resteTage(s, t); return t.flatMap(d => ['m', 'a'].map(k => ({ d, ...app.mzFlag(k), ...(re.has(d) ? resteFlag(s, k) : {}) }))) };
+  assert.equal(resteArt(settings({ mz: beide })), 'mittag'); assert.equal(resteArt(settings({ mz: beide, prep: 2 })), 'mittag'); assert.equal(resteArt(settings({ mz: beide, prep: 2, reste: 'gleich' })), 'gleich'); assert.equal(resteArt(settings({ mz: beide, reste: 'nie' })), 'nie');
+  assert.equal(resteArt(settings({ prep: 2, reste: 'nie' })), 'gleich', 'nur abends zählt die Zahl der Tage'); assert.equal(resteArt(settings()), 'nie'); assert.equal(resteArt(settings({ mz: { m: {}, a: { kalt: true } }, reste: 'mittag' })), 'nie', 'kaltes Abendessen');
+  // Mittags kalt: so oft Reste wie Restetage gewünscht, nie zweimal abends das Gleiche
+  const kalt = { m: { kalt: true }, a: {} }; assert.equal(resteArt(settings({ mz: kalt })), 'nie');
+  for (const [o, n] of [[{ prep: 2 }, 2], [{ rm: 4 }, 4], [{ rm: 6, prep: 1 }, 6]]) { const s = settings({ budget: 90, mz: kalt, ...o }), sl = bau(s), l = makePlan(sl, s, { rnd: seeded(4) }), a = l.filter((_, i) => !sl[i].lunch); assert.equal(sl.filter(x => x.rest).length, n); assert.equal(new Set(a).size, 7);
+    sl.forEach((x, i) => { if (x.lunch) x.rest ? assert.equal(l[i], l[i - 1]) : assert.equal(RBY[l[i]].art, 'ka'); }); }
+  for (const seed of [1, 2, 3]) { const s = settings({ budget: 90, mz: beide }), sl = bau(s), l = makePlan(sl, s, { rnd: seeded(seed) }), v = kochslots(sl);
+    sl.forEach((x, i) => { if (!x.lunch || i === 0) return assert.equal(v[i], i); assert.equal(x.rest, 'a'); assert.equal(v[i], i - 1); assert.equal(l[i], l[i - 1]); assert.ok(RBY[l[i]].auf); });
+    const m = l.filter((_, i) => sl[i].lunch), k = l.filter((_, i) => v[i] === i); assert.equal(new Set(m).size, m.length); assert.equal(k.length, 8); assert.equal(new Set(k).size, 8); }
+  assert.equal(resteTage(settings({ mz: beide }), ['2026-12-28', '2026-12-30']).size, 0, 'Lücke: nichts wird zwei Tage alt'); assert.equal(resteTage(settings({ mz: beide }), woche, 3).size, 3, 'nur so oft, wie Gerichte sich eignen');
+  assert.deepEqual([...kochslots([{ d: '2026-12-28', lunch: true, rest: 'a' }, { d: '2026-12-28' }])], [0, 1], 'Reste nie vor dem Kochen');
+});
 test('Reste folgen dem festgehaltenen Gericht und achten auf Allergien', () => {
   const sl = [{ d: tag(0), id: 'chilicc', lock: true }, { d: tag(1), rest: true, id: 'chilicc' }, { d: tag(2) }];
   assert.deepEqual([...makePlan(sl, settings(), { rnd: seeded(2) })].slice(0, 2), ['chilicc', 'chilicc']);
