@@ -625,6 +625,14 @@
    "c": 0.1,
    "f": 25.6
   },
+  "wiener": {
+   "bls": "W211200",
+   "name": "Wiener Würstchen",
+   "kcal": 287,
+   "p": 12.9,
+   "c": 0,
+   "f": 26.2
+  },
   "schnitzel": {
    "bls": "U541100",
    "name": "Schwein Schnitzel (Oberschale) roh",

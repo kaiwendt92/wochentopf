@@ -122,6 +122,24 @@ test('Mittags kalt mit gespeicherten Restetagen: Reste vom Vorabend statt zweima
   for (let i = 0; i < 3; i++) await next(page);await page.click('[data-a=make]');await expect(page.locator('.big').first()).toBeVisible();const n = (await stand(page)).P.slots, a = n.filter(x => !x.lunch && !x.frueh).map(x => x.id);
   expect(n.filter(x => x.rest === 'a' && x.lunch)).toHaveLength(3);expect(n.filter(x => x.rest === true)).toHaveLength(0);expect(new Set(a).size).toBe(7);
 });
+const fester = async page => { await zweiTage(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf), d = l.P.slots.map(x => x.d);l.P.s.mz = { m: { kalt: true }, a: {} };l.P.slots = [{ d: d[0], id: 'dal' }, { d: d[1], id: 'dal', lunch: true, rest: 'a' }, { d: d[1], id: 'gulasch' }, { d: d[2], id: 'kazaziki', lunch: true }, { d: d[2], id: 'chilicc' }, { d: d[3], id: null }];localStorage.wochentopf = JSON.stringify(l) });await page.reload();await nav(page, 'Plan') };
+const gerichte = async page => (await stand(page)).P.slots.map(x => x.id);
+test('Gericht über den Knopf verschieben, Reste ziehen mit', async ({ page }) => {
+  await fester(page);const dlg = page.locator('dialog');await page.click('[data-a=zieh][data-v="0"]');await expect(dlg).toContainText('Die Reste ziehen mit um');await expect(dlg.locator('.ort')).toHaveCount(1);await expect(dlg.locator('.ort')).toContainText('Dienstagabend');await expect(dlg.locator('.ort')).toContainText('tauscht mit Rindergulasch');await expect(dlg.locator('.ort')).toContainText('Gurkenquark mit Fladenbrot rückt');await expect(dlg).toContainText('Manche Plätze fehlen');
+  await dlg.locator('.ort').click();await expect(dlg).toBeHidden();await expect(page.locator('#toast')).toContainText('jetzt Dienstagabend');expect(await gerichte(page)).toEqual(['gulasch', 'kazaziki', 'dal', 'dal', 'chilicc', null]);
+  await page.click('[data-a=zieh][data-v="4"]');await dlg.locator('.ort', { hasText: 'noch frei' }).click();expect((await gerichte(page)).slice(4)).toEqual([null, 'chilicc']);await page.reload();expect((await gerichte(page)).slice(4)).toEqual([null, 'chilicc']);
+});
+test('Gericht mit der Maus ziehen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'rechner', 'nur mit Maus');await fester(page);const karte = i => page.locator(`[data-platz="${i}"]`), mitte = async i => { const b = await karte(i).boundingBox();return [b.x + 60, b.y + 40] };
+  const zieh = async (i, j) => { await karte(0).evaluate(x => scrollTo(0, x.getBoundingClientRect().top + scrollY - 110));const a = await mitte(i), b = await mitte(j);await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(a[0] + 15, a[1] + 5);await page.mouse.move(...b, { steps: 8 });await page.waitForTimeout(60) };
+  await zieh(0, 2);await expect(page.locator('.zugbild')).toHaveCount(1);await expect(karte(2)).toHaveClass(/drauf/);await expect(karte(1)).not.toHaveClass(/ziel/);await page.screenshot({ path: info.outputPath('ziehen.png') });await page.mouse.up();
+  expect(await gerichte(page)).toEqual(['gulasch', 'kazaziki', 'dal', 'dal', 'chilicc', null]);await expect(page.locator('dialog')).toBeHidden();await expect(page.locator('.zugbild')).toHaveCount(0);
+  const vor = await gerichte(page);await zieh(2, 3);await page.mouse.up();await expect(page.locator('#toast')).toContainText('Dorthin geht es nicht');expect(await gerichte(page)).toEqual(vor);await zieh(0, 1);await page.keyboard.press('Escape');await page.mouse.up();expect(await gerichte(page)).toEqual(vor);await page.keyboard.press('Escape');
+  await karte(0).locator('[data-a=rec]').click();await expect(page.locator('dialog')).toContainText('Rindergulasch');
+});
+test('Linseneintopf kommt mit Wiener Würstchen', async ({ page }) => {
+  await fester(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf);l.P.slots[0].id = l.P.slots[1].id = 'linsensuppe';localStorage.wochentopf = JSON.stringify(l) });await page.reload();await nav(page, 'Plan');await page.locator('[data-platz="0"] [data-a=rec]').click();await expect(page.locator('dialog')).toContainText('Wiener Würstchen (Saitenwürste)');await expect(page.locator('dialog')).not.toContainText('Bratw');
+});
 test('Mittags isst nur eine Person mit: Rezept und Einkauf nennen dieselbe Menge', async ({ page }) => {
   await zweiTage(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf), d = l.P.slots.map(x => x.d);l.P.s.mz = { m: { p: 1 }, a: {} };l.P.have = [];l.P.slots = [{ d: d[0], id: 'dal' }, { d: d[1], id: 'dal', lunch: true, rest: 'a' }];localStorage.wochentopf = JSON.stringify(l) });
   await page.reload();await nav(page, 'Plan');await page.locator('.meal').first().locator('[data-a=rec]').click();const dlg = page.locator('dialog');await expect(dlg).toContainText('Koche 3 Portionen');await expect(dlg).toContainText('3 Portionen+');

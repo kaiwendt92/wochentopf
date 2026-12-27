@@ -2,12 +2,12 @@ import test from 'node:test';import assert from 'node:assert/strict';import { ap
 const { ING, MARKETS } = app, D = /^\d{4}-\d\d-\d\d$/;
 
 test('Prospektnamen landen bei der richtigen Zutat', () => {
-  const soll = { 'Naturjoghurt': 'joghurt', 'Speisemöhren': 'moehre', 'Hackfleisch, gemischt': 'gemischteshack', 'Frisches Rinder-Hackfleisch': 'rinderhack', 'Original Feta od. Hirtenkäse': 'feta', 'Hähnchen-Innenfilets XXL': 'haehnchen', 'Frische Puten-Brustschnitzel': 'putenbrust', 'Weiße Kulturchampignons': 'champignons', 'Lauchzwiebeln': 'fruehlingszwiebel', 'Butter Genuss': 'butter', 'Körniger Frischkäse': 'huettenkaese' };
+  const soll = { 'Naturjoghurt': 'joghurt', 'Speisemöhren': 'moehre', 'Hackfleisch, gemischt': 'gemischteshack', 'Frisches Rinder-Hackfleisch': 'rinderhack', 'Original Feta od. Hirtenkäse': 'feta', 'Hähnchen-Innenfilets XXL': 'haehnchen', 'Frische Puten-Brustschnitzel': 'putenbrust', 'Weiße Kulturchampignons': 'champignons', 'Lauchzwiebeln': 'fruehlingszwiebel', 'Butter Genuss': 'butter', 'Körniger Frischkäse': 'huettenkaese', 'Knackige Wiener Würstchen lang': 'wiener', 'Schwäbische Saitenwürste': 'wiener', 'Saitenwürstle': 'wiener' };
   for (const [n, id] of Object.entries(soll)) assert.ok(matchOffer(n).includes(id), `${n} -> ${matchOffer(n)}`);
 });
 
 test('ähnlich klingende Produkte werden nicht verwechselt', () => {
-  const nie = { 'Putenbrust': 'putenbrust', 'Hähnchenbrust': 'haehnchen', 'Kräuter-Butter': 'butter', 'Rama mit Butter': 'butter', 'Lauchzwiebeln': 'lauch', 'Paprika Chips': 'paprika', 'Tomatensuppe': 'tomatendose', 'Kartoffelsalat': 'kartoffeln', 'Räuchertofu': 'tofu', 'Joghurt Crisp': 'joghurt', 'Sahne-Rolle Zitrone': 'zitrone' };
+  const nie = { 'Putenbrust': 'putenbrust', 'Hähnchenbrust': 'haehnchen', 'Kräuter-Butter': 'butter', 'Rama mit Butter': 'butter', 'Lauchzwiebeln': 'lauch', 'Paprika Chips': 'paprika', 'Tomatensuppe': 'tomatendose', 'Kartoffelsalat': 'kartoffeln', 'Räuchertofu': 'tofu', 'Joghurt Crisp': 'joghurt', 'Sahne-Rolle Zitrone': 'zitrone', 'Geflügel-Wiener Würstchen': 'wiener', 'Wiener Schnitzel': 'wiener', 'Vegane Wiener': 'wiener', 'Käsewiener': 'wiener' };
   for (const [n, id] of Object.entries(nie)) assert.ok(!matchOffer(n).includes(id), `${n} darf nicht ${id} sein`);
 });
 

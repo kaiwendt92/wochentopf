@@ -76,7 +76,7 @@ function matches(r,s){
 // Bedarf aller Gerichte: {zutat: menge}. ids: Rezept oder [Rezept, Mahlzeit]
 function needs(ids,s){const n={};for(const y of ids){const i=typeof y==='string'?y:y[0],r=RBY[i];if(r){const e=eaters(i,s,typeof y==='string'?undefined:y[1]);for(const x in r.z)n[x]=(n[x]||0)+r.z[x]*e/2}}return n}
 // Was angebrochen schnell verdirbt. Zwiebeln, Kartoffeln, Trockenware, Tiefkühlware und Hartkäse halten sich.
-const FRESH=new Set('tomatendose passata kokosmilch mais kichererbsen kidney schwarzebohnen weissebohnen pesto paprika zucchini aubergine brokkoli blumenkohl champignons kirschtomaten gurke romana lauch spitzkohl hokkaido fruehlingszwiebel petersilie koriander avocado fladenbrot burger sahne schmand joghurt sojajoghurt hafersahne magerquark huettenkaese skyr frischkaese hummus putenaufschnitt radieschen feta mozzarella halloumi tofu raeuchertofu veganhack haehnchen putenbrust rinderhack gemischteshack speck bratwurst schnitzel gulasch gnocchi spaetzle'.split(' '));
+const FRESH=new Set('tomatendose passata kokosmilch mais kichererbsen kidney schwarzebohnen weissebohnen pesto paprika zucchini aubergine brokkoli blumenkohl champignons kirschtomaten gurke romana lauch spitzkohl hokkaido fruehlingszwiebel petersilie koriander avocado fladenbrot burger sahne schmand joghurt sojajoghurt hafersahne magerquark huettenkaese skyr frischkaese hummus putenaufschnitt radieschen feta mozzarella halloumi tofu raeuchertofu veganhack haehnchen putenbrust rinderhack gemischteshack speck bratwurst wiener schnitzel gulasch gnocchi spaetzle'.split(' '));
 // Korb: Kosten, Wert der verderblichen Reste, genutzte Angebote und ihre Ersparnis
 function basket(ids,s,have=[],X={}){const n=needs(ids,s),r={c:0,w:0,left:[],deals:0,save:0};for(const id in n){const g=ING[id];if(g.a===6||have.includes(id))continue;const q=buy(id,n[id],s,X);r.c+=q.total;
  if(q.src==='off'){r.deals++;r.save+=Math.max(0,Math.ceil(n[id]/g.pack-1e-6)*prep(id,s,X).est-q.total)}
@@ -104,6 +104,14 @@ function restetage(days,n){const r=new Set,frei=i=>i>0&&!r.has(days[i])&&!r.has(
  if(r.size<n){r.clear();for(let i=1;i<days.length&&r.size<n;i++)if(frei(i))r.add(days[i])}
  return r}
 const maxReste=days=>restetage(days,days.length).size;
+/* Gericht von Platz i nach j verschieben, beide tauschen. Reste ziehen mit: Was an ihrem neuen Platz lag, rückt auf den frei gewordenen.
+   Ergebnis sind neue Plätze, oder null, wenn Reste sonst vor dem Kochen lägen, zu alt würden oder den Plan verließen. */
+function verschieben(slots,i,j){const v=kochslots(slots),ok=x=>x&&!x.frueh&&!x.rest;if(i===j||!ok(slots[i])||!ok(slots[j])||!slots[i].id)return null;
+ const topf=n=>v.flatMap((x,k)=>x===n?[k]:[]);const von=i,nach=j;if(topf(j).length>topf(i).length)[i,j]=[j,i];
+ const alt=topf(i),neu=[j];for(const r of alt.slice(1)){const m=slots[r].rest==='a'?'m':mzVon(slots[j]),z=slots.findIndex((x,k)=>k>j&&mzVon(x)===m&&folgetag(slots[j].d,x.d));if(z<0)return null;neu.push(z)}
+ const weg=neu.filter(x=>!alt.includes(x)),frei=alt.filter(x=>!neu.includes(x)),her=[...slots.keys()];alt.forEach((x,k)=>her[neu[k]]=x);weg.forEach((x,k)=>her[frei[k]]=x);
+ const l=slots.map((x,k)=>{const {id,lock,rest}=slots[her[k]];return {d:x.d,...mzFlag(mzVon(x)),id,...(lock?{lock}:{}),...(rest?{rest}:{})}}),w=kochslots(l);
+ return her[nach]===von&&l.every((_,k)=>her[w[k]]===v[her[k]])?l:null}
 /* Wie Reste geplant werden: 'mittag' (abends kochen, am nächsten Mittag Reste), 'gleich' (gleiche Mahlzeit am Folgetag), 'nie'.
    Die Wahl gibt es, wenn mittags und abends geplant ist und abends warm gekocht wird. Sonst entscheidet allein die Zahl der Restetage.
    rm: Mittage mit Resten. Ohne Angabe alle, bei kaltem Mittagessen nur so viele, wie Restetage gewünscht sind. */
@@ -141,4 +149,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],gern=[],nie=[],avoid=[],rnd=Ma
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];if(gleich(i,j))[b[i],b[j]]=[b[j],b[i]];else b[i]=pick(i)}else b[i]=pick(i);
    b=voll(b);const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,RESTE,resteWahl,resteMittage,resteArt,resteTage,resteFlag,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet,filialLink,filialenOk});
+if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,RESTE,verschieben,resteWahl,resteMittage,resteArt,resteTage,resteFlag,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet,filialLink,filialenOk});
