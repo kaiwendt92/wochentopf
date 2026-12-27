@@ -22,6 +22,8 @@ async function aufraeumen() {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
   for (const { kontext } of l) await kontext.close();
+  // Alle Tests teilen eine Datenbank. Ohne Aufräumen greift irgendwann die Obergrenze von 100 Konten.
+  await dienst('admin', { sql: 'delete from auth.users' });
 }
 const konto = p => p.click('#kopf button');
 const titel = (p, t) => expect(p.locator('#ktitel')).toHaveText(t);
