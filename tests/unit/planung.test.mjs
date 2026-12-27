@@ -104,6 +104,19 @@ test('Abends kochen, mittags Reste: Standard bei zwei warmen Mahlzeiten, nie zwe
   assert.equal(resteTage(settings({ mz: beide }), ['2026-12-28', '2026-12-30']).size, 0, 'Lücke: nichts wird zwei Tage alt'); assert.equal(resteTage(settings({ mz: beide }), woche, 3).size, 3, 'nur so oft, wie Gerichte sich eignen');
   assert.deepEqual([...kochslots([{ d: '2026-12-28', lunch: true, rest: 'a' }, { d: '2026-12-28' }])], [0, 1], 'Reste nie vor dem Kochen');
 });
+test('Verschieben: nichts geht verloren, Reste bleiben am Tag nach dem Kochen', () => {
+  const { verschieben, resteTage, resteFlag } = app; let ging = 0;
+  for (const o of [{ mz: { f: {}, m: {}, a: {} } }, { mz: { m: { kalt: true }, a: {} }, rm: 2 }, { mz: { m: {}, a: {} }, reste: 'gleich', prep: 3 }, { mz: { a: {} }, prep: 2 }, { mz: { a: {} } }]) {
+    const s = settings(o), re = resteTage(s, woche), sl = woche.flatMap(d => ['f', 'm', 'a'].filter(k => s.mz[k]).map(k => ({ d, ...app.mzFlag(k), ...(re.has(d) ? resteFlag(s, k) : {}) }))), v = kochslots(sl); sl.forEach((x, i) => { x.id = 'g' + v[i]; if (i % 5 === 1) x.lock = true }); if (!sl.at(-1).rest) sl.at(-1).id = null;
+    const art = l => l.map((x, i) => [x.id, kochslots(l)[i] === i ? 'koch' : 'rest', !!x.lock].join()).sort(), vor = JSON.stringify(sl);
+    for (let i = 0; i < sl.length; i++) for (let j = 0; j < sl.length; j++) { const n = verschieben(sl, i, j); assert.equal(JSON.stringify(sl), vor); if (!n) continue; ging++;
+      assert.ok(!sl[i].rest && !sl[j].rest && !sl[i].frueh && !sl[j].frueh); assert.equal(n[j].id, sl[i].id); assert.deepEqual(art(n), art(sl)); assert.deepEqual(n.map(x => x.d + app.mzVon(x)), sl.map(x => x.d + app.mzVon(x)));
+      const w = kochslots(n); n.forEach((x, k) => { if (x.rest) { assert.ok(w[k] < k); assert.equal(n[w[k]].id, x.id); } }); assert.deepEqual([...verschieben(n, j, i) || n].length, sl.length); } }
+  assert.ok(ging > 150, String(ging));
+  const p = [{ d: tag(0), id: 'A' }, { d: tag(1), lunch: true, id: 'A', rest: 'a' }, { d: tag(1), id: 'B' }, { d: tag(2), lunch: true, id: 'C' }, { d: tag(2), id: 'D' }];
+  assert.deepEqual([...verschieben(p, 0, 2)].map(x => x.id), ['B', 'C', 'A', 'A', 'D'], 'das Mittagessen am neuen Resteplatz rückt nach'); assert.deepEqual([...verschieben(p, 2, 0)].map(x => x.id), ['B', 'C', 'A', 'A', 'D']);
+  assert.equal(verschieben(p, 0, 4), null, 'letzter Abend: kein Mittag danach'); assert.equal(verschieben(p, 0, 3), null, 'mittags gekocht gibt es keine Reste vom Vorabend'); assert.equal(verschieben(p, 2, 1), null, 'auf Reste');
+});
 test('Reste folgen dem festgehaltenen Gericht und achten auf Allergien', () => {
   const sl = [{ d: tag(0), id: 'chilicc', lock: true }, { d: tag(1), rest: true, id: 'chilicc' }, { d: tag(2) }];
   assert.deepEqual([...makePlan(sl, settings(), { rnd: seeded(2) })].slice(0, 2), ['chilicc', 'chilicc']);

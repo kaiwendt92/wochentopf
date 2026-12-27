@@ -45,7 +45,7 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640p
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}
 .meal{background:var(--card);border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1fr 132px;position:relative}
 .meal .open{text-align:left;padding:16px 0 6px 18px;display:grid;gap:5px;align-content:start;border-radius:24px;grid-column:1}.meal .pic{grid-column:2;grid-row:1;width:156px;margin:-6px 0 -6px 2px;pointer-events:none}
-.meal .act{grid-column:1/-1;display:flex;gap:2px;padding:0 8px 8px}.meal .act button{font-weight:600;font-size:15px;padding-inline:10px}.meal .act [aria-pressed=true]{background:var(--soft)}
+.meal .act{grid-column:1/-1;display:flex;flex-wrap:wrap;padding:0 6px 8px 12px}.meal .act button{font-weight:600;font-size:14px;padding-inline:5px}@media(min-width:400px) and (max-width:700px){.meal .act button{font-size:15px;padding-inline:8px}}.meal .act [aria-pressed=true]{background:var(--soft)}
 .day{font-weight:700;color:var(--red)}
 .stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}.stops button{background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 16px;text-align:left;display:grid;gap:2px}.stops .num{font-size:24px;font-weight:800}
 @media(max-width:480px){.stops{grid-template-columns:1fr 1fr}.stops button:last-child:nth-child(odd){grid-column:1/-1}}
@@ -60,6 +60,9 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640p
 .rh{background:var(--bg);display:grid;grid-template-columns:1fr 190px;align-items:center;padding:20px 0 14px 20px;overflow:hidden}.rh svg{width:220px}.rb{padding:20px;display:grid;gap:20px}.rb table{width:100%;border-collapse:collapse}.rb td{padding:8px 0;border-top:1px solid var(--line)}.rb td:last-child{text-align:right;font-weight:600;white-space:nowrap}.nut{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.nut div{background:var(--soft);border-radius:14px;padding:10px 2px;font-size:14px}.nut b{display:block;font-size:19px}
 ol{margin:0;padding-left:24px;display:grid;gap:10px}ol li::marker{font-weight:700;color:var(--red)}
 .cook{padding:24px;display:grid;gap:24px;min-height:70dvh;align-content:space-between}.cook p.st{font:700 clamp(23px,6vw,30px)/1.32 Gabarito,sans-serif}
+.ort{grid-template-columns:1fr!important;gap:2px!important;padding-block:12px!important}
+@media(pointer:fine){[data-zug]{cursor:grab;user-select:none;-webkit-user-select:none}}
+.zieht,.zieht *{cursor:grabbing!important;user-select:none}.zugbild{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 14px 34px #0005}.quelle{opacity:.35}.zieht .ziel{outline:2px dashed var(--ink);outline-offset:-2px}.zieht .drauf{outline:4px solid var(--red,#d12a12);outline-offset:-4px}
 .alt{display:grid;grid-template-columns:76px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 4px;border-top:1px solid var(--line);border-radius:0}
 @media(max-width:380px){.meal{grid-template-columns:1fr 104px}.rh{grid-template-columns:1fr 140px}.nut b{font-size:16px}}
 /* Konto und Haushalt, nur mit Werten in konfig.js sichtbar */
