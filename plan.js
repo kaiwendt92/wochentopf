@@ -63,14 +63,15 @@ const mitGeraet=(r,s,g)=>!!s.geraete?.includes(g)&&Object.hasOwn(GERAET[g],r.i);
 const zeit=(r,s)=>Math.min(...[r.o&&!s.oven||r.m&&!s.blender&&!s.geraete?.includes('tm')?1e3:r.t,...Object.keys(GERAET).filter(g=>mitGeraet(r,s,g)).map(g=>GERAET[g][r.i][0])]);
 // Allergien und Ernährungsform gelten immer, auch für festgehaltene und frühere Gerichte
 function safe(r,s){
+ if(r.defekt)return false;
  if(s.diet==='vegan'&&!r.vegan)return false;
  if(s.diet==='veggie'&&!r.veg)return false;
  if(s.diet==='fisch'&&(r.kinds.has('m')||r.kinds.has('s')))return false;
  if(s.noPork&&r.kinds.has('s'))return false;
- return !s.allergies.some(a=>r.al.includes(a)||a.startsWith('z_')&&allergieZutaten(a).some(z=>Object.hasOwn(r.z,z)))}
+ return !s.allergies.some(a=>r.al.includes(a)||a.startsWith('z_')&&allergieZutaten(a).some(z=>Object.hasOwn(r.z,z))||r.eigen&&a.startsWith('z_')&&Object.keys(r.z).some(x=>ING[x].eigen&&!eigenMeidet(x,a)))}
 function matches(r,s){
  if(!safe(r,s))return false;
- if(s.dislikes.some(d=>Object.hasOwn(r.z,d)))return false;
+ if(s.dislikes.some(d=>Object.hasOwn(r.z,d)||r.mit.includes(d)))return false;
  const t=zeit(r,s);if(t>999||s.maxTime&&t>s.maxTime)return false;
  return true}
 // Bedarf aller Gerichte: {zutat: menge}. ids: Rezept oder [Rezept, Mahlzeit]
@@ -80,7 +81,7 @@ const FRESH=new Set('tomatendose passata kokosmilch mais kichererbsen kidney sch
 // Korb: Kosten, Wert der verderblichen Reste, genutzte Angebote und ihre Ersparnis
 function basket(ids,s,have=[],X={}){const n=needs(ids,s),r={c:0,w:0,left:[],deals:0,save:0};for(const id in n){const g=ING[id];if(g.a===6||have.includes(id))continue;const q=buy(id,n[id],s,X);r.c+=q.total;
  if(q.src==='off'){r.deals++;r.save+=Math.max(0,Math.ceil(n[id]/g.pack-1e-6)*prep(id,s,X).est-q.total)}
- if(FRESH.has(id)){const got=q.k*(q.o?q.o.size/g.g:g.pack),rest=got-n[id],v=q.total*rest/got;if(rest>0){r.w+=v;if(rest/got>=.15||v>=.8)r.left.push({id,rest,v,share:rest/(got/q.k)})}}}
+ if(FRESH.has(id)||g.eigen&&g.a<3){const got=q.k*(q.o?q.o.size/g.g:g.pack),rest=got-n[id],v=q.total*rest/got;if(rest>0){r.w+=v;if(rest/got>=.15||v>=.8)r.left.push({id,rest,v,share:rest/(got/q.k)})}}}
  r.c=r2(r.c);r.left.sort((a,b)=>b.v-a.v);return r}
 // Kassensumme: ganze Packungen, ohne Vorrat und Vorhandenes
 function cost(ids,s,have=[],X={}){const n=needs(ids,s);let c=0;for(const x in n)if(ING[x].a!==6&&!have.includes(x))c+=buy(x,n[x],s,X).total;return r2(c)}
@@ -133,7 +134,7 @@ function makePlan(slots,s,{have=[],own={},favs=[],gern=[],nie=[],avoid=[],rnd=Ma
  const free=koch.filter(i=>!fixed[i]);if(free.some(i=>!cand[art[i]].length))return null;
  const auf=(cand.wa||[]).filter(i=>RBY[i].auf);
  own={...own,tab:null};own.tab=Object.fromEntries(Object.keys(ING).map(id=>[id,prep(id,s,own)]));
- const base={};for(const k of new Set(mz))base[k]={};for(const r of REC){const z=(gern.includes(r.i)?4:0)+rnd()*4-(avoid.includes(r.i)?6:0);for(const k in base)base[k][r.i]=taste(r,s,have,favs,k)+z}
+ const base={};for(const k of new Set(mz))base[k]={};for(const r of new Set([...REC,...fixed.filter(Boolean).map(i=>RBY[i])])){const z=(gern.includes(r.i)?4:0)+rnd()*4-(avoid.includes(r.i)?6:0);for(const k in base)base[k][r.i]=taste(r,s,have,favs,k)+z}
  const voll=a=>a.map((_,i)=>a[vor[i]]);
  const score=a=>{let v=0;const q={},seen={};a.forEach((id,i)=>{v+=base[mz[i]][id];const r=RBY[id],w=r.art;if(vor[i]!==i)return;
    if(slots[i].lunch&&w==='wa')v+=r.t<=25?1.5:-2;

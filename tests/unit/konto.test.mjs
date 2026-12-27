@@ -86,3 +86,9 @@ test('Filialen: nur bekannte Märkte und nur echte Adressen dieses Marktes', () 
   for (const x of [null, [], 'x', { rewe: 1 }, { gibtsnicht: { n: 'a' } }, { constructor: { n: 'a' } }]) assert.equal(f(x), null);
   assert.equal(k.filialLink('rewe', 'http://REWE.de/a'), 'https://rewe.de/a');assert.ok(!('filialen' in k.sauber('app/plan', { id: 'a', s: { filialen: { rewe: { n: 'x' } } }, slots: [] }).s));
 });
+
+test('Eigene Rezepte und Zutaten: Pfade, Bereinigung und Verweise im Plan', () => {
+  for (const p of ['rezepte/e-abc123', 'zutaten/e-abc123']) assert.ok(k.pfadOk(p), p);for (const p of ['rezepte/dal', 'zutaten/e-A', 'rezepte/e-abc', 'zutaten/e-abc123/x', 'rezepte/e-' + 'a'.repeat(31)]) assert.ok(!k.pfadOk(p), p);
+  const z = k.sauber('zutaten/e-abc123', { n: '<b>Kohl', u: 'g', pack: 1, price: 1, a: 0, al: [], kind: '', g: 1, nw: [1, 0, 0, 0], mit: [], ...privat });assert.equal(z.n, '‹b›Kohl');assert.deepEqual(Object.keys(z).filter(x => x in privat), []);assert.equal(k.sauber('rezepte/e-abc123', { n: 'x' }), null);
+  const pl = k.sauber('app/plan', { id: 'a', s: {}, have: ['e-abc123', 'quatsch'], slots: [{ d: '2026-12-28', id: 'e-abc123' }, { d: '2026-12-29', id: 'quatsch' }] });assert.deepEqual(j(pl.slots).map(x => x.id), ['e-abc123']);assert.deepEqual(j(pl.have), ['e-abc123']);assert.ok(k.sauber('items/bew-e-abc123', { k: 'bew', id: 'e-abc123', v: 1 }));
+});
