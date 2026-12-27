@@ -62,7 +62,7 @@ Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) 
    - `_headers` setzt die Schutzregeln (Content-Security-Policy).
    - Der lokale Stand zieht nicht mit um, er bleibt unter der alten Adresse.
 2. **Projekt (erledigt):** „Wochentopf Frankfurt“ im Free-Tarif, Region `eu-central-1`.
-3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` , `0002_startpasswort.sql`, `0003_kinder.sql`, `0004_mengen.sql`, `0005_mahlzeiten.sql` `0006_konto_loeschen.sql` und `0007_registrierung.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
+3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` , `0002_startpasswort.sql`, `0003_kinder.sql`, `0004_mengen.sql`, `0005_mahlzeiten.sql` `0006_konto_loeschen.sql`, `0007_registrierung.sql`, `0008_eigene_rezepte.sql` und `0009_oeffentliche_rezepte.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
 4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
 5. **Anmeldung einstellen:** Unter „Authentication > Sign In / Providers“ (Wortlaut kann abweichen):
    - „Allow new users to sign up“ **einschalten**. Ohne gültigen Einladungslink legt die Datenbank trotzdem kein Konto an (Trigger `nur_mit_einladung`).
@@ -139,6 +139,15 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 - **Gleichzeitige Änderungen:** Beide Arten werden mit `p_version` gesendet. Bei Zutaten gewinnt der Stand der anderen, sonst könnte ein nachgetragenes Allergen verschwinden. Bei Rezepten bleibt die eigene Fassung als weiteres Rezept erhalten. Vor jedem neuen Plan lädt `regelnFrisch` Regeln, Rezepte und Zutaten frisch.
 - **Löschen** setzt nur `weg`, damit alte Pläne lesbar bleiben. Gelöschte zählen nicht zur Höchstzahl.
 - `bls.json` ist ein Auszug aus dem Bundeslebensmittelschlüssel 4.0 (CC BY 4.0) für die Nährwertsuche, ohne fertige Gerichte und gegarte Varianten.
+
+### Öffentliche Rezepte
+
+- Migration `0009_oeffentliche_rezepte.sql`. Die Tabelle `intern.rezepte` ist für niemanden direkt lesbar. Funktionen: `rezept_veroeffentlichen`, `rezept_zurueckziehen`, `rezepte_stoebern` (20 je Abruf), `rezept_stand`, `rezept_ausblenden` (nur Betreiber). Höchstens 100 je Person, 64 KB je Rezept.
+- **Momentaufnahme:** Veröffentlicht wird das Rezept samt der eigenen Zutaten, die es braucht. Spätere Änderungen im Haushalt wirken erst nach erneutem Veröffentlichen. Übernommenes ist eine unabhängige Kopie mit dem Verweis `aus`, ohne Namen, und lässt sich in der App nicht erneut veröffentlichen.
+- **Anzeigen:** `fremdEinsetzen` setzt fremde Rezepte unter Kennungen mit `f-` ein. Sie stehen nie in `REC`, werden also nie geplant. Alles läuft durch dieselbe Bereinigung wie eigene Rezepte.
+- **Übernehmen:** `kopieBauen` verwendet eine eigene Zutat gleichen Namens nur, wenn sie bei Allergenen, Herkunft und Bestandteilen mindestens so streng ist. Sonst entsteht eine neue mit Nummer im Namen.
+- **Ausgeblendetes** sieht nur noch die Person selbst und der Betreiber. Es lässt sich weder neu veröffentlichen noch zurückziehen.
+- Beim Löschen des Kontos verschwinden die Veröffentlichungen, Kopien in anderen Haushalten bleiben.
 
 ### Dokumente speichern
 
