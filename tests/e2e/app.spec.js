@@ -204,3 +204,9 @@ test('Filiale eintragen: Name und Link, fremde Adressen nicht, Prospekt im Einka
   await nav(page, 'Einkauf');const l = page.locator('.filz a', { hasText: 'Prospekt deiner Filiale' });if (await page.locator('.ais h2', { hasText: 'Lidl' }).count()) await expect(l).toHaveAttribute('href', 'https://www.lidl.de/c/meine-filiale/1');
   await nav(page, 'Angebote');await page.click('[data-a=fil][data-v=lidl]');await page.click('[data-a=filweg]');await expect(page.locator('main')).not.toContainText('Filiale: Mitte');
 });
+
+test('Vorschau zeigt einen Hinweis mit Link zur echten Version, die echte Version nicht', async ({ page, baseURL }) => {
+  await expect(page.locator('#vorschau')).toHaveCount(0);
+  await page.route('https://1b3a8867-wochentopf.example.test/**', async r => { const u = new URL(r.request().url());await r.fulfill({ response: await page.request.get(baseURL.replace(/\/$/, '') + u.pathname) }) });
+  await page.goto('https://1b3a8867-wochentopf.example.test/');await expect(page.locator('#vorschau')).toContainText('Vorschau');await expect(page.locator('#vorschau a')).toHaveAttribute('href', 'https://wochentopf.example.test/');await page.screenshot({ path: '/tmp/vs.png' });
+});

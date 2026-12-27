@@ -444,3 +444,5 @@ async function loadOffers(){try{const r=await fetch('angebote.json',{cache:'no-c
 window.claude?.hot?.snapshot?.(()=>({view,W,step}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
 }
+/* Vorschau erkennen: Cloudflare stellt der Adresse acht Zeichen voran. Dann oben darauf hinweisen und zur echten Version führen. */
+{const m=/^[0-9a-f]{8}-(.+)$/.exec(location.hostname);if(m){const d=document.createElement('div');d.id='vorschau';d.innerHTML=`<b>Vorschau.</b> Neuer Stand zum Testen, mit euren echten Daten. <a>Zur echten Version</a>`;d.lastChild.href=`https://${m[1]}/`;document.body.prepend(d)}}
