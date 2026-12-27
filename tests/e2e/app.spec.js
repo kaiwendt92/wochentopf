@@ -115,6 +115,13 @@ test('Abends kochen, mittags Reste: Auswahl, Karten, Mengen, tauschen und frisch
   await page.reload();expect((await stand(page)).P.slots).toEqual(n);await page.click('text=Neu mischen');n = (await stand(page)).P.slots;expect(n[4].id).toBe(n[3].id);
   await page.click('[data-a=swap][data-v="4"]');await page.locator('.alt').first().click();n = (await stand(page)).P.slots;expect(n[4].rest).toBeUndefined();expect(n[4].id).not.toBe(n[3].id);expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+test('Mittags kalt mit gespeicherten Restetagen: Reste vom Vorabend statt zweimal das gleiche Abendessen', async ({ page }) => {
+  await zweiTage(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf);l.S.mz = { f: {}, m: { kalt: true }, a: {} };l.S.prep = 2;l.S.budget = 120;localStorage.wochentopf = JSON.stringify(l) });await page.reload();await nav(page, 'Plan');
+  await page.click('text=Von vorn planen');if (await page.locator('#budget').count() === 0) await next(page);await page.click('text=Nächste Woche');const main = page.locator('main');
+  await expect(page.locator('[data-a=reste][data-v=mittag]')).toHaveAttribute('aria-pressed', 'true');await expect(main).toContainText('2-mal gibt es mittags Reste, an 5 Mittagen etwas Kaltes');await page.click('[data-a=rm][data-v="3"]');await expect(main).toContainText('3-mal gibt es mittags Reste, an 4 Mittagen');
+  for (let i = 0; i < 3; i++) await next(page);await page.click('[data-a=make]');await expect(page.locator('.big').first()).toBeVisible();const n = (await stand(page)).P.slots, a = n.filter(x => !x.lunch && !x.frueh).map(x => x.id);
+  expect(n.filter(x => x.rest === 'a' && x.lunch)).toHaveLength(3);expect(n.filter(x => x.rest === true)).toHaveLength(0);expect(new Set(a).size).toBe(7);
+});
 test('Mittags isst nur eine Person mit: Rezept und Einkauf nennen dieselbe Menge', async ({ page }) => {
   await zweiTage(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf), d = l.P.slots.map(x => x.d);l.P.s.mz = { m: { p: 1 }, a: {} };l.P.have = [];l.P.slots = [{ d: d[0], id: 'dal' }, { d: d[1], id: 'dal', lunch: true, rest: 'a' }];localStorage.wochentopf = JSON.stringify(l) });
   await page.reload();await nav(page, 'Plan');await page.locator('.meal').first().locator('[data-a=rec]').click();const dlg = page.locator('dialog');await expect(dlg).toContainText('Koche 3 Portionen');await expect(dlg).toContainText('3 Portionen+');

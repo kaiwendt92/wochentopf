@@ -105,12 +105,15 @@ function restetage(days,n){const r=new Set,frei=i=>i>0&&!r.has(days[i])&&!r.has(
  return r}
 const maxReste=days=>restetage(days,days.length).size;
 /* Wie Reste geplant werden: 'mittag' (abends kochen, am nächsten Mittag Reste), 'gleich' (gleiche Mahlzeit am Folgetag), 'nie'.
-   Die Wahl gibt es nur, wenn mittags und abends warm geplant ist. Sonst entscheidet allein die Zahl der Restetage. */
-const RESTE=['mittag','gleich','nie'],beideWarm=s=>{const g=geplant(s);return !!(g.m&&g.a)&&artVon(s,'m')==='wa'&&artVon(s,'a')==='wa'};
-const resteArt=s=>{const w=beideWarm(s)?RESTE.includes(s.reste)?s.reste:'mittag':'gleich';return w==='gleich'&&!(s.prep>0)?'nie':w};
+   Die Wahl gibt es, wenn mittags und abends geplant ist und abends warm gekocht wird. Sonst entscheidet allein die Zahl der Restetage.
+   rm: Mittage mit Resten. Ohne Angabe alle, bei kaltem Mittagessen nur so viele, wie Restetage gewünscht sind. */
+const RESTE=['mittag','gleich','nie'],resteWahl=s=>{const g=geplant(s);return !!(g.m&&g.a)&&artVon(s,'a')==='wa'};
+const resteMittage=s=>s.rm>0?s.rm:artVon(s,'m')==='wa'?1/0:s.prep||0;
+const resteArt=s=>{const w=resteWahl(s)?RESTE.includes(s.reste)?s.reste:'mittag':'gleich';return w==='gleich'&&!(s.prep>0)||w==='mittag'&&!resteMittage(s)?'nie':w};
 // Tage mit Resten. auf: so viele Gerichte eignen sich zum Aufwärmen, mehr Vorabende gibt es nicht, sonst käme etwas doppelt
-function resteTage(s,days,auf=1/0){const t=[...days].sort(),w=resteArt(s);return w==='nie'||!auf?new Set:w==='gleich'?restetage(t,Math.min(s.prep,maxReste(t))):new Set(t.filter((d,i)=>i&&folgetag(t[i-1],d)).slice(0,auf))}
-const resteFlag=(s,k)=>artVon(s,k)!=='wa'?{}:resteArt(s)==='gleich'?{rest:true}:k==='m'?{rest:'a'}:{};
+function resteTage(s,days,auf=1/0){const t=[...days].sort(),w=resteArt(s);if(w==='nie'||!auf)return new Set;if(w==='gleich')return restetage(t,Math.min(s.prep,maxReste(t)));
+ const c=t.filter((d,i)=>i&&folgetag(t[i-1],d)),n=Math.min(c.length,auf,resteMittage(s));return new Set(Array.from({length:n},(_,k)=>c[Math.floor((k+.5)*c.length/n)]))}
+const resteFlag=(s,k)=>resteArt(s)==='mittag'?k==='m'?{rest:'a'}:{}:artVon(s,k)==='wa'?{rest:true}:{};
 /* Frühstück wiederholt sich: 2 bis 3 Sorten je Woche. Ergebnis wie bei kochslots. Steht schon etwas fest, bleiben die Sorten zusammen. */
 function sorten(slots,v){const l=slots.flatMap((x,i)=>x.frueh?[i]:[]),n=l.length<2?1:l.length<5?2:3,erst={},fest=l.some(i=>slots[i].id);l.forEach((i,j)=>{const k=fest?slots[i].id||'neu'+j%n:j%n;v[i]=erst[k]??=i});return v}
 // slots: [{id?,lock?,frueh?,lunch?,rest?}] -> Liste mit Rezept-IDs, die unter das Budget passt, wenn das möglich ist. null, wenn für eine Mahlzeit nichts passt
@@ -138,4 +141,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],gern=[],nie=[],avoid=[],rnd=Ma
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];if(gleich(i,j))[b[i],b[j]]=[b[j],b[i]];else b[i]=pick(i)}else b[i]=pick(i);
    b=voll(b);const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,RESTE,resteArt,resteTage,resteFlag,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet,filialLink,filialenOk});
+if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,RESTE,resteWahl,resteMittage,resteArt,resteTage,resteFlag,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet,filialLink,filialenOk});
