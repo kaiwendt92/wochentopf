@@ -133,10 +133,11 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 
 ### Eigene Rezepte und Zutaten
 
-- Kennungen beginnen mit `e-`, damit sie nie etwas aus der App überdecken. Migration: `0008_eigene_rezepte.sql`. Höchstens 300 Rezepte und 500 Zutaten je Haushalt, Gelöschte zählen mit.
+- Kennungen beginnen mit `e-`, damit sie nie etwas aus der App überdecken. Migration: `0008_eigene_rezepte.sql`. Höchstens 300 Rezepte und 500 Zutaten je Haushalt.
 - **Prüfung in der App:** `eigenZutat` und `eigenRezept` in `data.js` laufen über `sauber` bei jedem Senden und Lesen und noch einmal beim Einsetzen. `klar` entfernt Zeichen, die im HTML etwas bedeuten, denn die Oberfläche setzt Namen und Schritte direkt ein. Die Datenbank prüft nur Pfad, Größe und Form.
-- **Allergien:** Allergene, Art und enthaltene Zutaten müssen beantwortet sein. Es gilt immer die strengere Angabe, auch die der enthaltenen Zutaten. Bei Allergien gegen einzelne Zutaten zählt zusätzlich der Name. Fehlt eine Zutat oder kennt die App-Version ein Allergen nicht, ist das Rezept unvollständig und wird nie eingeplant.
-- **Löschen** setzt nur `weg`, damit alte Pläne lesbar bleiben.
+- **Allergien:** Allergene, Art und enthaltene Zutaten müssen beantwortet sein. Es gilt immer die strengere Angabe, auch die der enthaltenen Zutaten. Bei Allergien gegen einzelne Zutaten zählen zusätzlich der Name und gemeinsame Allergene. Fehlt eine Zutat oder kennt die App-Version ein Allergen nicht, ist das Rezept unvollständig und wird nie eingeplant.
+- **Gleichzeitige Änderungen:** Beide Arten werden mit `p_version` gesendet. Bei Zutaten gewinnt der Stand der anderen, sonst könnte ein nachgetragenes Allergen verschwinden. Bei Rezepten bleibt die eigene Fassung als weiteres Rezept erhalten. Vor jedem neuen Plan lädt `regelnFrisch` Regeln, Rezepte und Zutaten frisch.
+- **Löschen** setzt nur `weg`, damit alte Pläne lesbar bleiben. Gelöschte zählen nicht zur Höchstzahl.
 - `bls.json` ist ein Auszug aus dem Bundeslebensmittelschlüssel 4.0 (CC BY 4.0) für die Nährwertsuche, ohne fertige Gerichte und gegarte Varianten.
 
 ### Dokumente speichern

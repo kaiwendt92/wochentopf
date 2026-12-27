@@ -566,3 +566,28 @@ test('Rezept der App abwandeln, das Original bleibt', async ({ browser }) => {
 test('Ohne Haushalt gibt es einen Hinweis statt des Formulars', async ({ browser }) => {
   const p = await geraet(browser);await p.click('[data-a=next]').catch(() => {});await p.evaluate(() => {});const a = await person(browser, 'a');if (await a.locator('nav').isVisible()) { await nav(a, 'Rezepte');await expect(a.locator('main')).toContainText('legst du in einem Haushalt an');await expect(a.locator('[data-a=rneu]')).toHaveCount(0) }
 });
+
+const Z = (o = {}) => ({ n: 'Rosenkohl', u: 'g', pack: 500, price: 1.99, a: 0, al: [], kind: '', g: 1, nw: [39, 4.5, 2.3, 0.3], mit: [], ...o }), REZ = (o = {}) => ({ n: 'Rosenkohlpfanne', k: 'de', t: 25, p: 2, z: { 'e-rosen1': 400 }, s: ['Schneiden.', 'Braten.'], ...o });
+test('Trägt jemand ein Allergen nach, überschreibt ein offenes Formular es nicht', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(b, h, 'zutaten/e-rosen1', Z(), 0);await setze(b, h, 'rezepte/e-pfanne', REZ(), 0);await a.reload();await verbunden(a);await nav(a, 'Rezepte');await a.click('[data-a=zliste]');await a.click('[data-a=zbearb]');await a.fill('#zpr', '2,49');
+  await setze(b, h, 'zutaten/e-rosen1', Z({ al: ['milch'] }), 1);await a.waitForTimeout(1500);await a.click('[data-a=zspeich]');await expect(a.locator('#efm')).toContainText('inzwischen geändert');await expect(a.locator('[data-a=zal][data-v=milch]')).toHaveAttribute('aria-pressed', 'true');expect((await dok(h, 'zutaten/e-rosen1')).inhalt.al).toEqual(['milch']);
+  await a.fill('#zpr', '2,49');await a.click('[data-a=zspeich]');await expect(a.locator('dialog')).toContainText('enthält Milch');await expect.poll(async () => (await dok(h, 'zutaten/e-rosen1')).inhalt).toMatchObject({ al: ['milch'], price: 2.49 });await zu(a);
+  // Rezepttext geht dabei nicht verloren
+  await a.click('[data-a=rec][data-v=e-pfanne]');await a.click('[data-a=rbearb]');await a.fill('#rs', 'Mein langer Text.');await setze(b, h, 'rezepte/e-pfanne', REZ({ t: 40 }), 1);await a.waitForTimeout(1500);await a.click('[data-a=rspeich]');await expect(a.locator('#efm')).toContainText('inzwischen geändert');await expect(a.locator('#rs')).toHaveValue('Mein langer Text.');await a.click('[data-a=rspeich]');await expect(a.locator('dialog')).toContainText('deine Fassung');expect((await dok(h, 'rezepte/e-pfanne')).inhalt.t).toBe(40);
+});
+test('Ohne Verbindung geänderte Zutat verdrängt kein neues Allergen, ein Rezept bleibt als eigene Fassung', async ({ browser }) => {
+  const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(b, h, 'zutaten/e-rosen1', Z(), 0);await setze(b, h, 'rezepte/e-pfanne', REZ(), 0);await a.reload();await verbunden(a);await nav(a, 'Rezepte');await trennen(a);
+  await a.click('[data-a=zliste]');await a.click('[data-a=zbearb]');await a.fill('#zpr', '2,49');await a.click('[data-a=zspeich]');await zu(a);await a.click('[data-a=rec][data-v=e-pfanne]');await a.click('[data-a=rbearb]');await a.fill('#rs', 'Offline geschrieben.');await a.click('[data-a=rspeich]');await zu(a);
+  await setze(b, h, 'zutaten/e-rosen1', Z({ al: ['ei'] }), 1);await setze(b, h, 'rezepte/e-pfanne', REZ({ t: 50 }), 1);await a.context().unroute(DIENST + '/**');await a.reload();await verbunden(a);
+  await expect.poll(async () => (await sql(`select count(*)::int as n from public.dokumente where haushalt_id = '${h}' and pfad like 'rezepte/%'`))[0].n, { timeout: 20000 }).toBe(2);expect((await dok(h, 'zutaten/e-rosen1')).inhalt).toMatchObject({ al: ['ei'], price: 1.99 });expect((await dok(h, 'rezepte/e-pfanne')).inhalt.t).toBe(50);
+});
+test('Neuer Plan prüft frische Zutaten, auch ohne Live-Verbindung', async ({ browser }) => {
+  const a = await person(browser, 'a', { profil: { p_allergien: ['milch'] } }), h = await haushalt(a);await setze(a, h, 'zutaten/e-rosen1', Z(), 0);for (let i = 0; i < 9; i++) await setze(a, h, 'rezepte/e-pfanne' + i, REZ({ n: 'Pfanne ' + i }), 0);
+  await a.routeWebSocket(/realtime/, () => {});await a.reload();await expect(a.locator('nav')).toBeVisible();await a.waitForTimeout(3500);await setze(a, h, 'zutaten/e-rosen1', Z({ al: ['milch'] }), 1);
+  await neuerPlan(a);await expect(a.locator('.big').first()).toBeVisible();const s = (await sql(`select inhalt from public.dokumente where haushalt_id = '${h}' and pfad = 'app/plan'`))[0].inhalt.slots;expect(s).toHaveLength(7);expect(s.filter(x => x.id.startsWith('e-'))).toEqual([]);
+});
+test('Ein Entwurf wird nur nach Rückfrage ersetzt und nicht mit anderen Zutaten vermischt', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a), d = a.locator('dialog');await setze(a, h, 'zutaten/e-rosen1', Z(), 0);await a.reload();await verbunden(a);await nav(a, 'Rezepte');await a.click('[data-a=rneu]');await a.fill('#rn', 'Mein Entwurf');await a.keyboard.press('Escape');
+  await a.click('[data-a=zliste]');await a.click('[data-a=zbearb]');await a.click('[data-a=zspeich]');await expect(d.locator('h2')).toHaveText('Eigene Zutaten');await zu(a);await a.click('text=Entwurf weiterschreiben');await expect(d.locator('.ezt')).toHaveCount(0);await a.keyboard.press('Escape');
+  await a.click('[data-a=rec][data-v=dal]');await a.click('[data-a=rkopie]');await expect(d).toContainText('„Mein Entwurf“ ist noch nicht gespeichert');await d.locator('[data-a=rneu]').click();await expect(a.locator('#rn')).toHaveValue('Mein Entwurf');await a.keyboard.press('Escape');await a.click('[data-a=rec][data-v=dal]');await a.click('[data-a=rkopie]');await a.click('[data-a=rfrei]');await expect(a.locator('#rn')).toHaveValue(/unsere Art/);
+});

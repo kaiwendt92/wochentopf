@@ -58,7 +58,7 @@ async function rest(req, pfad, q, b, uid) {
       if (k === 'select') continue;
       if (k === 'order') ordnung = ' order by ' + v.split(',').map(x => { const [s, r] = x.split('.'); return name(s) + (r === 'desc' ? ' desc' : '') }).join(',');
       else if (k === 'offset') ab = +v; else if (k === 'limit') max = Math.min(1000, +v);
-      else if (v.startsWith('eq.')) wo.push(`${name(k)} = ${lit(v.slice(3))}`); else if (v === 'is.null') wo.push(`${name(k)} is null`);
+      else if (/^(gte|lt)\./.test(v)) wo.push(`${name(k)} ${v[0] === 'g' ? '>=' : '<'} ${lit(v.slice(v.indexOf('.') + 1))}`);else if (v.startsWith('eq.')) wo.push(`${name(k)} = ${lit(v.slice(3))}`); else if (v === 'is.null') wo.push(`${name(k)} is null`);
       else throw Object.assign(new Error('nicht nachgebaut: ' + k + '=' + v), { state: '0A000' });
     }
     const sql = `select ${spalten} from public.${name(pfad)}${wo.length ? ' where ' + wo.join(' and ') : ''}`, l = await db.read(uid, `${sql}${ordnung} limit ${max} offset ${ab}`);

@@ -15,7 +15,7 @@ language sql immutable set search_path = pg_catalog, pg_temp as $$
   select p is null or pg_column_size(p) <= case when p_pfad like 'items/%' or p_pfad like 'zutaten/%' then 4096 else 32768 end
 $$;
 
--- Unverändert bis auf die Höchstzahlen: 300 Rezepte und 500 Zutaten je Haushalt
+-- Unverändert bis auf die Höchstzahlen: 300 Rezepte und 500 Zutaten je Haushalt. Gelöschte (`weg`) zählen dabei nicht, zusammen mit ihnen sind es höchstens 3000.
 create or replace function public.dokument_speichern(p_haushalt uuid, p_pfad text, p_inhalt jsonb, p_version integer default null) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_ich uuid := intern.mitglied_pruefen(p_haushalt); v_neu jsonb := nullif(p_inhalt, 'null'::jsonb); v_art text; v_d public.dokumente; v_version int;
@@ -36,7 +36,9 @@ begin
     -- Gezählt wird nur, was es noch gibt. Löschmarkierungen haben eine eigene Grenze, dort weichen die ältesten.
     -- Gefahrlos: verbundene Geräte kennen die Löschung schon, andere laden beim Verbinden ohnehin alles neu.
     v_art := split_part(p_pfad, '/', 1) || '/';
-    if (select count(*) from public.dokumente where haushalt_id = p_haushalt and inhalt is not null and starts_with(pfad, v_art)) >= (case v_art when 'plans/' then 500 when 'rezepte/' then 300 when 'zutaten/' then 500 else 3000 end)
+    if (select count(*) from public.dokumente where haushalt_id = p_haushalt and inhalt is not null and starts_with(pfad, v_art)
+        and (v_art not in ('rezepte/', 'zutaten/') or inhalt -> 'weg' is distinct from 'true'::jsonb)) >= (case v_art when 'plans/' then 500 when 'rezepte/' then 300 when 'zutaten/' then 500 else 3000 end)
+      or (select count(*) from public.dokumente where haushalt_id = p_haushalt and inhalt is not null and starts_with(pfad, v_art)) >= 3000
     then raise exception 'zu_viele_dokumente'; end if;
     delete from public.dokumente where haushalt_id = p_haushalt and inhalt is null and pfad <> p_pfad and (geaendert_am < now() - interval '30 days'
       or pfad in (select pfad from public.dokumente where haushalt_id = p_haushalt and inhalt is null order by geaendert_am desc, pfad offset 1000));

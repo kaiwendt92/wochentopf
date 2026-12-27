@@ -340,5 +340,6 @@ const eigenPlatz=id=>typeof id==='string'&&EIGEN.test(id)&&!Object.hasOwn(RBY,id
 /* Allergie gegen einzelne Zutaten: Bei eigenen zählen die angegebenen Bestandteile und zur Sicherheit auch der Name */
 const FUELL=new Set('dose abgetropft geschält gemahlen getrocknet frisch frische fein natur pulver weiße schwarze braune grüne vollkorn'.split(' '));
 const allergieWorte=a=>[...new Set([sippe(a.slice(2))?.[0]||'',...allergieZutaten(a).flatMap(x=>[x,ING[x].n])].join(' ').toLowerCase().split(/[^a-zäöüß]+/).filter(w=>!FUELL.has(w)).map(w=>w.replace(/(e|n|en|er)$/,'')).filter(w=>w.length>3))];
-const eigenMeidet=(id,a)=>{const g=ING[id],l=allergieZutaten(a),n=g.n.toLowerCase();return !g.mit.some(x=>l.includes(x))&&!allergieWorte(a).some(w=>n.includes(w))};
+const eigenMeidet=(id,a)=>{const g=ING[id],l=allergieZutaten(a),n=g.n.toLowerCase();// Wer keine Cashews verträgt, bekommt auch kein „Nussmus“: Ein gemeinsames Allergen genügt
+ return !g.mit.some(x=>l.includes(x))&&!g.al.some(x=>l.some(y=>ING[y].al.includes(x)))&&!allergieWorte(a).some(w=>n.includes(w))};
 if(typeof module!=="undefined")Object.assign(globalThis,{eigenEinsetzen,GERAET,GERAETE,gramm,allergieZutaten,ING,REC,RBY,AISLES,ALLERG,CUISINE,KAT});

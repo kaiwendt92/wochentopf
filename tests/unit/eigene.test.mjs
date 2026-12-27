@@ -26,6 +26,7 @@ test('Allergien, Ernährung und Abneigungen gelten auch für eigene Zutaten', ()
   assert.ok(!ok({ al: ['milch'] }, { diet: 'vegan' }), 'Milch angekreuzt, aber „rein pflanzlich“'); assert.ok(!ok({ al: ['fisch'] }, { diet: 'veggie' })); assert.ok(!ok({ kind: 's' }, { noPork: true })); assert.ok(!ok({ kind: 'm' }, { diet: 'fisch' })); assert.ok(ok({ kind: 'f' }, { diet: 'fisch' }));
   assert.ok(ok({}, { allergies: ['z_paprika'] })); assert.ok(!ok({ mit: ['paprikapulver'] }, { allergies: ['z_paprika'] }), 'Verwandtes in den Bestandteilen');
   for (const [n, a] of [['Cocktailtomaten', 'z_kirschtomaten'], ['Tomatenflocken', 'z_tomatendose'], ['Zwiebelpulver', 'z_lauch'], ['Kürbiskernöl', 'z_hokkaido'], ['Geräucherter Lachs', 'z_lachs']]) assert.ok(!ok({ n }, { allergies: [a] }), `${n} bei ${a}`);
+  for (const [n, al, a] of [['Nussmus', 'nuss', 'z_cashew'], ['Rührei', 'ei', 'z_eier'], ['Räucherfisch', 'fisch', 'z_lachs'], ['Meeresfrüchte', 'krebs', 'z_garnelen'], ['Kefir', 'milch', 'z_milch']]) { assert.ok(!ok({ n, al: [al] }, { allergies: [a] }), `${n} bei ${a}`); assert.ok(ok({ n, al: [al] }, { allergies: ['z_paprika'] }), n) }
   assert.ok(!mag({ mit: ['champignons'] }, { dislikes: ['champignons'] })); assert.ok(mag({}, { dislikes: ['champignons'] })); assert.ok(!app.allergieOk('z_e-rosen1'));
 });
 test('Fehlt eine Zutat, wird das Rezept nie eingeplant', () => {
