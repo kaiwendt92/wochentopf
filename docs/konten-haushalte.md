@@ -142,11 +142,12 @@ Stehen in `error.message` (`error.code` ist `P0001`):
 
 ### Öffentliche Rezepte
 
-- Migration `0009_oeffentliche_rezepte.sql`. Die Tabelle `intern.rezepte` ist für niemanden direkt lesbar. Funktionen: `rezept_veroeffentlichen`, `rezept_zurueckziehen`, `rezepte_stoebern` (20 je Abruf), `rezept_stand`, `rezept_ausblenden` (nur Betreiber). Höchstens 100 je Person, 64 KB je Rezept.
+- Migration `0009_oeffentliche_rezepte.sql`. Die Tabelle `intern.rezepte` ist für niemanden direkt lesbar. Funktionen: `rezept_veroeffentlichen`, `rezept_zurueckziehen`, `rezepte_stoebern` (20 je Abruf), `rezept_holen`, `rezept_stand`, `rezept_ausblenden` (nur Betreiber). Höchstens 100 je Person, 64 KB je Rezept.
 - **Momentaufnahme:** Veröffentlicht wird das Rezept samt der eigenen Zutaten, die es braucht. Spätere Änderungen im Haushalt wirken erst nach erneutem Veröffentlichen. Übernommenes ist eine unabhängige Kopie mit dem Verweis `aus`, ohne Namen, und lässt sich in der App nicht erneut veröffentlichen.
 - **Anzeigen:** `fremdEinsetzen` setzt fremde Rezepte unter Kennungen mit `f-` ein. Sie stehen nie in `REC`, werden also nie geplant. Alles läuft durch dieselbe Bereinigung wie eigene Rezepte.
 - **Übernehmen:** `kopieBauen` verwendet eine eigene Zutat gleichen Namens nur, wenn sie bei Allergenen, Herkunft und Bestandteilen mindestens so streng ist. Sonst entsteht eine neue mit Nummer im Namen.
-- **Ausgeblendetes** sieht nur noch die Person selbst und der Betreiber. Es lässt sich weder neu veröffentlichen noch zurückziehen.
+- **Ausgeblendetes** sieht nur noch die Person selbst und der Betreiber. Dieselbe Quelle lässt sich dann von niemandem neu veröffentlichen. Unter einer neuen Quelle ginge das, dagegen kann der Betreiber die Person sperren (`intern.rezeptsperren`). Zurückziehen löscht den Inhalt, übrig bleibt eine leere Marke.
+- **Allergien:** Klingt der Name einer fremden Zutat nach einem nicht angegebenen Allergen (`verdacht`), zählt es beim Ansehen und Übernehmen vorsorglich mit. Übernommen wird immer der frisch geladene Stand, veröffentlicht nur genau das, was im Dialog zu sehen war.
 - Beim Löschen des Kontos verschwinden die Veröffentlichungen, Kopien in anderen Haushalten bleiben.
 
 ### Dokumente speichern

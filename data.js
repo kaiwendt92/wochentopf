@@ -319,7 +319,7 @@ const klar=(v,max)=>Array.from(String(v).normalize('NFC').replace(/[\p{Cc}\p{Cf}
 const eigenZahl=(x,lo,hi)=>typeof x==='number'&&x>=lo&&x<=hi?Math.round(x*1000)/1000:null,istObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 function eigenZutat(v){if(!istObj(v)||typeof v.n!=='string'||!EINHEIT.includes(v.u)||!Number.isInteger(v.a)||!AISLES[v.a]||typeof v.kind!=='string'||!Object.hasOwn(ARTEN,v.kind))return null;
  // Allergene und Bestandteile müssen beantwortet sein. Kennt diese Version eines nicht, darf sie die Zutat nicht verwenden.
- if(!Array.isArray(v.al)||!v.al.every(x=>typeof x==='string'&&Object.hasOwn(ALLERG,x))||!Array.isArray(v.mit)||v.mit.length>40||!v.mit.every(x=>typeof x==='string'&&!x.startsWith('e-')&&Object.hasOwn(ING,x)))return null;
+ if(!Array.isArray(v.al)||!v.al.every(x=>typeof x==='string'&&Object.hasOwn(ALLERG,x))||!Array.isArray(v.mit)||v.mit.length>40||!v.mit.every(x=>typeof x==='string'&&!/^[ef]-/.test(x)&&Object.hasOwn(ING,x)))return null;
  const n=klar(v.n,60),lose=v.u==='g'||v.u==='ml',r={n,u:v.u,pack:eigenZahl(v.pack,.1,20000),price:eigenZahl(v.price,0,500),a:v.a,al:[...new Set(v.al)],kind:v.kind,g:lose?1:eigenZahl(v.g,.1,5000),nw:Array.isArray(v.nw)&&v.nw.length===4?v.nw.map((x,i)=>eigenZahl(x,0,i?100:950)):[null],mit:[...new Set(v.mit)]};
  return !n||[r.pack,r.price,r.g,...r.nw].includes(null)||r.nw[1]+r.nw[2]+r.nw[3]>101?null:{...r,...(v.weg===true?{weg:true}:{})}}
 function eigenRezept(v){if(!istObj(v)||typeof v.n!=='string'||typeof v.k!=='string'||!(Object.hasOwn(CUISINE,v.k)||Object.hasOwn(KAT,v.k))||!istObj(v.z)||!Array.isArray(v.s))return null;
@@ -339,15 +339,19 @@ const raeume=v=>{for(const o of [ING,RBY])for(const id of Object.keys(o))if(id.s
 function eigenEinsetzen(zutaten={},rezepte={}){raeume('e-');for(let i=REC.length;i--;)if(REC[i].eigen)REC.splice(i,1);
  for(const id of Object.keys(zutaten).sort()){const v=EIGEN.test(id)&&eigenZutat(zutaten[id]);if(v)zutatRein(id,v,v.weg)}
  for(const id of Object.keys(rezepte).sort()){const v=EIGEN.test(id)&&eigenRezept(rezepte[id]);if(!v)continue;const r=rezeptRein(id,v,v.weg);if(!v.weg)REC.push(r)}}
+/* Klingt der Name nach einem Allergen, das nicht angekreuzt ist? Beim Anlegen fragt die App nach. Bei Zutaten anderer zählt es vorsorglich mit. */
+const VERDACHT={gluten:/weizen|dinkel|roggen|gerste|nudel|pasta|spätzle|mehl|brot|brötchen|semmel|toast|grieß|couscous|bulgur|seitan|panier/,milch:/milch|käse|sahne|joghurt|butter|quark|mozzarella|parmesan|skyr|schmand|molke/,ei:/(^|[^a-zäöü])eier?([^a-zäöü]|$)|eigelb|eiweiß|eiklar|rührei|spiegelei|omelett|mayo/,nuss:/mandel|haselnu|walnu|cashew|pistazi|pekan|nuss|nüss/,erdnuss:/erdnu/,soja:/soja|tofu|tempeh|miso|edamame/,sesam:/sesam|tahin/,fisch:/fisch|lachs|forelle|hering|sardell|makrele/,krebs:/garnel|krabb|shrimp|krebs|hummer|scampi|meeresfr/,sellerie:/sellerie/,senf:/senf/,alkohol:/(^|[^h])wein|bier|sekt|champagner|prosecco|likör|schnaps|cognac|brandy|kirschwasser|grappa|ouzo|tequila|obstler|whisk|wodka|sherry|marsala|mirin|sake([^a-zäöü]|$)|(^|[^a-zäöü])(rum|gin|korn)([^a-zäöü]|$)/},HARMLOS={alkohol:/wein(essig|traube|blätt|blatt|stein|berg)|bier(schinken|wurst|hefe)|insekt/g,milch:/(kokos|hafer|mandel|reis|soja)(milch|joghurt|sahne)|erdnussbutter|kakaobutter/g,nuss:/erdnu|muskatnu|kokosnu/g};
+const verdacht=(n,al)=>Object.keys(VERDACHT).filter(k=>VERDACHT[k].test(n.toLowerCase().replace(HARMLOS[k]||/$^/,' '))&&!al.includes(k));
+const fremdeZutat=v=>{const w=eigenZutat(v);return w&&{...w,al:[...w.al,...verdacht(w.n,w.al)]}};
 /* Öffentliche Rezepte anderer zum Ansehen, unter eigenen Kennungen mit f-. Sie stehen nie in REC, werden also nie eingeplant.
    liste: [{id, von, inhalt:{rezept, zutaten}, …}]. Was sich nicht vollständig lesen lässt, fällt weg. */
 function fremdEinsetzen(liste=[]){raeume('f-');return liste.flatMap(x=>{const v=UUID.test(x?.id)&&eigenRezept(x.inhalt?.rezept),zs=x?.inhalt?.zutaten;if(!v||!istObj(zs))return [];const pre='f-'+x.id,z={};
- for(const [i,m] of Object.entries(v.z)){if(!EIGEN.test(i)){z[i]=m;continue}const w=Object.hasOwn(zs,i)&&eigenZutat(zs[i]);if(!w)return [];zutatRein(pre+'-'+i,w,true);z[pre+'-'+i]=m}
+ for(const [i,m] of Object.entries(v.z)){if(!EIGEN.test(i)){z[i]=m;continue}const w=Object.hasOwn(zs,i)&&fremdeZutat(zs[i]);if(!w)return [];zutatRein(pre+'-'+i,w,true);z[pre+'-'+i]=m}
  return rezeptRein(pre,{...v,z},true).defekt?[]:[{id:x.id,rid:pre,von:klar(x.von||'',40)||'jemand',am:String(x.geaendert_am||''),mein:x.mein===true,aus:x.aus===true,inhalt:x.inhalt}]})}
 /* Kopie eines öffentlichen Rezepts für den eigenen Haushalt. Eine eigene Zutat gleichen Namens wird nur weiterverwendet, wenn sie bei
    Allergenen, Herkunft und Bestandteilen mindestens so streng ist. Sonst kommt eine neue dazu. Ergebnis {rezept, zutaten} oder null. */
 function kopieBauen(id,inhalt,eigene,neueId){const r=eigenRezept(inhalt?.rezept),zs=inhalt?.zutaten;if(!r||!istObj(zs))return null;const zutaten={},z={},name=x=>x.n.toLowerCase(),alle=()=>Object.entries({...eigene,...zutaten}).filter(([,x])=>!x.weg);
- for(const [i,m] of Object.entries(r.z)){let ziel=i;if(EIGEN.test(i)){const roh=Object.hasOwn(zs,i)&&eigenZutat(zs[i]);if(!roh)return null;const {weg,...w}=roh;
+ for(const [i,m] of Object.entries(r.z)){let ziel=i;if(EIGEN.test(i)){const roh=Object.hasOwn(zs,i)&&fremdeZutat(zs[i]);if(!roh)return null;const {weg,...w}=roh;
    ziel=alle().find(([,a])=>name(a)===name(w)&&a.u===w.u&&a.g===w.g&&w.al.every(x=>a.al.includes(x))&&w.mit.every(x=>a.mit.includes(x))&&RANG.indexOf(a.kind)>=RANG.indexOf(w.kind))?.[0];
    if(!ziel){const n0=w.n;for(let k=2;alle().some(([,a])=>name(a)===name(w));k++)w.n=Array.from(n0).slice(0,54).join('')+` (${k})`;ziel=neueId();zutaten[ziel]=w}}
   else if(!Object.hasOwn(ING,i))return null;z[ziel]=Math.round(((z[ziel]||0)+m)*1000)/1000}

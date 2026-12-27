@@ -54,6 +54,8 @@ const U = '11111111-2222-4333-8444-555555555555', oeff = (z = {}, r = {}, o = {}
 test('Öffentliche Rezepte: nur lesbare erscheinen, nie im Planer, nie mit HTML', () => {
   const [x] = fremdEinsetzen([oeff({ n: '<i>Kohl' }, { n: '<img src=x>' }, { von: '<b onclick=x>Anna"' })]), r = RBY[x.rid]; assert.ok(!/[<>"]/.test(x.von + r.n + Object.keys(r.z).map(i => ING[i].n)));
   assert.ok(!REC.some(y => y.i.startsWith('f-'))); assert.ok(r.weg); assert.ok(!app.allergieOk('z_f-' + U + '-e-rosen1')); assert.ok(!safe(RBY[fremdEinsetzen([oeff({ al: ['nuss'] })])[0].rid], settings({ allergies: ['nuss'] })));
+  for (const [n, a] of [['Erdnussmus', 'erdnuss'], ['Rührei', 'ei'], ['Weißwein', 'alkohol']]) { assert.ok(!safe(RBY[fremdEinsetzen([oeff({ n })])[0].rid], settings({ allergies: [a] })), n); assert.deepEqual(j(Object.values(kopieBauen(U, oeff({ n }).inhalt, {}, () => 'e-neu001').zutaten)[0].al), [a]) }
+  assert.deepEqual(j(fremdEinsetzen([oeff({ mit: ['f-' + U + '-e-rosen1'] })])), []);
   for (const y of [oeff({ al: ['neu'] }), oeff({}, { z: { unbekannt: 1 } }), oeff({}, {}, { id: 'x' }), oeff({}, {}, { id: U + '"' }), oeff({}, {}, { inhalt: null }), oeff({}, {}, { inhalt: { rezept: rez(), zutaten: {} } }), null, 5, oeff({}, { z: { 'e-constructor': 1 } })]) assert.deepEqual(j(fremdEinsetzen([y])), []);
   setze(); fremdEinsetzen([oeff({ n: 'Anders' })]); assert.equal(ING['e-rosen1'].n, 'Rosenkohl', 'eigene Zutat mit gleicher Kennung bleibt'); fremdEinsetzen(); assert.ok(!Object.keys(ING).concat(Object.keys(RBY)).some(i => i.startsWith('f-')));
 });
