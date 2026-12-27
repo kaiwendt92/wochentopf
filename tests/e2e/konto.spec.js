@@ -447,7 +447,7 @@ test('Kinder im Haushalt: anlegen, Allergie gilt für alle, abwählen, ändern, 
   await a.check('#kok');await a.click('#kf-kind .go');await titel(a, 'Konto und Haushalt');await expect(ok(a)).toContainText('Mia <b>');await expect(ok(a)).toContainText('1 bis 3 Jahre, Allergien: Gluten');await zu(a);
   await expect(b.locator('main')).toContainText('Passt nicht zu euren Angaben', { timeout: 5000 });
   await nav(b, 'Start');await expect(b.locator('[data-a=kid]')).toHaveText('Mia <b>');await expect(b.locator('main')).toContainText('Zusammen etwa 2,5 normale Portionen');await b.click('text=Nächste Woche');while (await b.locator('[data-a=next]').count()) await b.click('[data-a=next]');await b.click('[data-a=make]');
-  await expect(b.locator('main')).toContainText('für 2 Erwachsene und 1 Kind');const p = (await dok(h, 'app/plan')).inhalt;expect(p.s.kinder).toEqual({ klein: 1 });expect(JSON.stringify(p)).not.toContain('Mia');expect(ohne(p.slots.map(x => x.id), 'gluten')).toEqual([]);
+  await expect(b.locator('main')).toContainText('für 2 Erwachsene und 1 Kind');await expect.poll(async () => (await dok(h, 'app/plan')).inhalt.s.kinder).toEqual({ klein: 1 });const p = (await dok(h, 'app/plan')).inhalt;expect(JSON.stringify(p)).not.toContain('Mia');expect(ohne(p.slots.map(x => x.id), 'gluten')).toEqual([]);
   await nav(b, 'Start');await b.click('[data-a=kid]');await expect(b.locator('main')).not.toContainText('Zusammen etwa');
   await konto(b);await b.click('[aria-label="Mia <b> ändern"]');await b.click('dialog >> text=Keine');await b.click('dialog >> text=4 bis 6 Jahre');await b.click('#kf-kind .go');await expect(ok(b)).toContainText('4 bis 6 Jahre, keine Allergien');
   await konto(a);await expect(ok(a)).toContainText('4 bis 6 Jahre, keine Allergien');await a.click('[aria-label="Mia <b> ändern"]');await a.click('dialog >> text=Löschen');await a.click('[data-a=k-kindweg]');await expect(ok(a)).toContainText('Kinder brauchen kein Konto');expect(await sql(`select 1 from public.kinder where haushalt_id = '${h}'`)).toEqual([]);
@@ -473,4 +473,34 @@ test('Mengen nach Zielen: erst mit Schalter im Profil, dann für alle gleich und
   for (const p of [a, b]) await p.locator('[data-a=rec]').first().click();await expect(a.locator('dialog .zt')).not.toHaveText(vor, { useInnerText: true });expect(await a.locator('dialog .zt').innerText()).toBe(await b.locator('dialog .zt').innerText());
   await expect(a.locator('#topfg')).toContainText('59 %');await expect(b.locator('#topfg')).toContainText('41 %');
   expect(JSON.stringify(await sql(`select inhalt from public.dokumente where haushalt_id = '${h}'`))).not.toMatch(/mengen|kcal|1850/);
+});
+test('Datenschutzhinweis: ohne Konto, beim Anmelden und im Formular, Eingaben bleiben', async ({ browser }) => {
+  const p = await geraet(browser);await p.click('.fuss button');await titel(p, 'Datenschutz');await expect(p.locator('dialog')).toContainText('Frankfurt');await zu(p);
+  await konto(p);await p.click('dialog [data-a=k-ds]');await p.click('dialog button:text-is("Zurück")');await titel(p, 'Anmelden');await zu(p);
+  const a = await person(browser, 'a', { profil: null });await konto(a);await a.click('text=Profil ausfüllen');await a.click('[data-a=k-alg][data-v=nuss]');await a.click('dialog [data-a=k-ds]');await a.click('dialog button:text-is("Zurück")');await expect(a.locator('[data-a=k-alg][data-v=nuss]')).toHaveAttribute('aria-pressed', 'true');
+});
+test('Daten herunterladen: eigene Angaben und Haushalt, keine fremden Profile', async ({ browser }) => {
+  const a = await person(browser, 'a', { profil: { p_allergien: ['nuss'] } }), b = await person(browser, 'b', { profil: { p_allergien: ['ei'] } }), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['dal']), 0);
+  await konto(a);const [d] = await Promise.all([a.waitForEvent('download'), a.click('text=Daten herunterladen')]);expect(d.suggestedFilename()).toMatch(/^wochentopf-daten-[\d-]+\.json$/);const t = require('fs').readFileSync(await d.path(), 'utf8'), x = JSON.parse(t);
+  expect(x.konto.email).toBe(a.mail);expect(x.profil.allergien).toEqual(['nuss']);expect(x.haushalt.mitglieder.map(m => m.anzeigename)).toEqual(['Anna', 'Ben']);expect(x.haushalt.dokumente[0].inhalt.slots[0].id).toBe('dal');expect(t).not.toContain('"ei"');expect(t).not.toContain(b.mail);expect(t).not.toContain(b.uid);await expect(a.locator('.kmeld')).toContainText('heruntergeladen');
+});
+test('Konto löschen: Passwort nötig, danach ist alles weg, die anderen machen weiter', async ({ browser }) => {
+  const lokal = { S: { budget: 77 }, P: null, I: {}, H: {} }, a = await person(browser, 'a', { lokal }), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['dal']), 0);
+  await konto(a);await a.click('text=Konto löschen');await expect(a.locator('dialog')).toContainText('bleiben für die anderen');await a.click('#kf-weg .go');await expect(a.locator('.kmeld')).toContainText('Gib dein Passwort ein');
+  await a.fill('#kalt', 'falsch');await a.click('#kf-weg .go');await expect(a.locator('.kmeld')).toContainText('stimmt nicht');expect(await sql(`select 1 from auth.users where id = '${a.uid}'`)).toHaveLength(1);
+  await a.fill('#kalt', PASS);await a.click('#kf-weg .go');await expect(a.locator('dialog')).toBeHidden();await expect(a.locator('#toast')).toContainText('gelöscht');await expect(a.locator('#kopf button')).toHaveText('Anmelden');
+  expect(await sql(`select 1 from auth.users where id = '${a.uid}'`)).toHaveLength(0);expect(Object.keys(await speicher(a))).toEqual(['wochentopf']);await a.reload();await expect(a.locator('#kopf button')).toHaveText('Anmelden');
+  await expect(b.locator('.meal')).toHaveCount(1);await konto(b);await expect(b.locator('dialog')).toContainText('verwaltet den Haushalt');
+  await b.click('text=Konto löschen');await expect(b.locator('dialog')).toContainText('allein in deinem Haushalt');await b.fill('#kalt', PASS);await b.check('#klok');await b.click('#kf-weg .go');await expect(b.locator('#kopf button')).toHaveText('Anmelden');expect(await sql(`select 1 from public.haushalte where id = '${h}'`)).toHaveLength(0);expect(Object.keys(await speicher(b))).toEqual([]);
+});
+test('Löschen und Verlassen: tritt inzwischen jemand aus, wird der Haushalt nicht ohne passende Warnung gelöscht', async ({ browser }) => {
+  for (const [knopf, los, text] of [['Konto löschen', '#kf-weg .go', 'allein in deinem Haushalt'], ['Haushalt verlassen', '[data-a=k-verlassen]', 'allein in diesem Haushalt']]) {
+    const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await konto(a);await a.click(`dialog >> text=${knopf}`);await expect(a.locator('dialog')).toContainText(/für die anderen/i);
+    await dienst('rpc', { uid: b.uid, f: 'haushalt_verlassen', args: { p_haushalt: h } });await a.waitForTimeout(800);if (knopf === 'Konto löschen') await a.fill('#kalt', PASS);await a.click(los);
+    await expect(a.locator('.kmeld')).toContainText('Inzwischen bist du allein');await expect(a.locator('dialog')).toContainText(text);expect(await sql(`select 1 from public.haushalte where id = '${h}'`)).toHaveLength(1);expect(await sql(`select 1 from auth.users where id = '${a.uid}'`)).toHaveLength(1);
+  }
+});
+test('Konto löschen: geht nur die Antwort verloren, wird das Gerät trotzdem geleert', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a);await a.context().route('**/rpc/konto_loeschen', async r => { await r.fetch();await r.abort() });
+  await konto(a);await a.click('text=Konto löschen');await a.fill('#kalt', PASS);await a.click('#kf-weg .go');await expect(a.locator('#kopf button')).toHaveText('Anmelden');expect(await sql(`select 1 from public.haushalte where id = '${h}'`)).toHaveLength(0);expect(JSON.stringify(await speicher(a))).not.toContain(a.mail);
 });

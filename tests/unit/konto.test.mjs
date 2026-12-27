@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import { createHash } from 'node:crypto';import { read } from '../helper.mjs';
-const lade = (konfig = "const KONFIG={url:'',schluessel:''};", host = '127.0.0.1') => { const log = [], x = vm.runInNewContext([read('data.js'), read('plan.js'), konfig, read('konto.js')].join('\n') + ';({sauber,kanon,pfadOk,regelnOk,schluesselOeffentlich,KONTO,KONFIG,ING,RBY,REC,ALLERG,matches,makePlan})', { window: {}, location: { hostname: host }, atob, console: { error: t => log.push(t) } });return { ...x, log } };
+const lade = (konfig = "const KONFIG={url:'',schluessel:''};", host = '127.0.0.1') => { const log = [], x = vm.runInNewContext([read('data.js'), read('plan.js'), konfig, read('konto.js')].join('\n') + ';({sauber,kanon,pfadOk,regelnOk,schluesselOeffentlich,KONTO,KONFIG,ING,RBY,REC,ALLERG,matches,makePlan,filialLink})', { window: {}, location: { hostname: host }, atob, console: { error: t => log.push(t) } });return { ...x, log } };
 const k = lade();
 const j = x => JSON.parse(JSON.stringify(x));
 const privat = { allergies: ['nuss'], dislikes: ['lauch'], diet: 'vegan', noPork: true, prof: { kcal: 2000 }, allergien: ['ei'], ziele: {}, irgendwas: 'neu' };
@@ -77,4 +77,11 @@ test('Mahlzeiten in gemeinsamen Einstellungen: nur bekannte Felder, ältere Stä
   assert.deepEqual(m({}), { a: {} });assert.deepEqual(m({ lunch: true }), { m: {}, a: {} });assert.deepEqual(m({ mz: { a: { kalt: true, p: 1, k: false, kcal: 5 }, f: { kalt: true, p: 99 }, x: {}, constructor: {} } }), { f: {}, a: { p: 1, k: false, kalt: true } });
   for (const x of [null, [], 'f', { f: 1 }, {}]) assert.deepEqual(m({ mz: x }), { a: {} });
   assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: {}, slots: [{ d: '2026-12-28', id: 'frskyr', frueh: 'x' }] }).slots), [{ d: '2026-12-28', id: 'frskyr', frueh: true }]);
+});
+test('Filialen: nur bekannte Märkte und nur echte Adressen dieses Marktes', () => {
+  const f = x => j(k.sauber('app/settings', { filialen: x }).filialen ?? null);
+  assert.deepEqual(f({ rewe: { n: ' Musterstadt\n', u: 'https://www.rewe.de/angebote/musterstadt/123/#x', kcal: 1 }, netto: { n: 'Mitte' } }), { rewe: { n: 'Musterstadt', u: 'https://www.rewe.de/angebote/musterstadt/123/' }, netto: { n: 'Mitte' } });
+  for (const u of ['javascript:alert(1)', 'https://rewe.de.boese.example/', 'https://boese.example/rewe.de', 'https://www.rewe.de@boese.example/', 'https://xrewe.de/', 'data:text/html,x', 'https://www.rewe.de/"><img src=x>', 'https://www.rewe.de\\@boese.example/', '//boese.example', 'https://www.rewe.de:8443/x', 5]) assert.equal(f({ rewe: { u } }), null, String(u));
+  for (const x of [null, [], 'x', { rewe: 1 }, { gibtsnicht: { n: 'a' } }, { constructor: { n: 'a' } }]) assert.equal(f(x), null);
+  assert.equal(k.filialLink('rewe', 'http://REWE.de/a'), 'https://rewe.de/a');assert.ok(!('filialen' in k.sauber('app/plan', { id: 'a', s: { filialen: { rewe: { n: 'x' } } }, slots: [] }).s));
 });

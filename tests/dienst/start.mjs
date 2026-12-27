@@ -17,10 +17,11 @@ await db.admin(`create schema test; create table test.strom (nr bigserial primar
 
 /* ---- Anmeldung ---- */
 const b64 = x => Buffer.from(x).toString('base64url'), sign = s => createHmac('sha256', GEHEIM).update(s).digest('base64url');
-const token = (sub, sek) => { const s = b64('{"alg":"HS256","typ":"JWT"}') + '.' + b64(JSON.stringify({ sub, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + sek, sid: b64(randomBytes(6)) })); return s + '.' + sign(s) };
+const token = (sub, sek, seit) => { const s = b64('{"alg":"HS256","typ":"JWT"}') + '.' + b64(JSON.stringify({ sub, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + sek, sid: b64(randomBytes(6)), amr: [{ method: 'password', timestamp: seit }] })); return s + '.' + sign(s) };
 const pruefe = t => { const [a, b, c] = String(t || '').split('.'); if (!c || sign(a + '.' + b) !== c) return null; const p = JSON.parse(Buffer.from(b, 'base64url')); return p.exp * 1000 > Date.now() ? p.sub : null };
 const konten = new Map, refresh = new Map;let gueltig = 3600;
-const sitzung = u => { const r = b64(randomBytes(12)); refresh.set(r, u); return { access_token: token(u.id, gueltig), token_type: 'bearer', expires_in: gueltig, expires_at: Math.floor(Date.now() / 1000) + gueltig, refresh_token: r, user: nutzer(u) } };
+const amr = t => ({ amr: JSON.parse(Buffer.from(t.split('.')[1], 'base64url')).amr });
+const sitzung = u => { u = { seit: Math.floor(Date.now() / 1000), ...u };const r = b64(randomBytes(12)); refresh.set(r, u); return { access_token: token(u.id, gueltig, u.seit), token_type: 'bearer', expires_in: gueltig, expires_at: Math.floor(Date.now() / 1000) + gueltig, refresh_token: r, user: nutzer(u) } };
 const nutzer = u => ({ id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: konten.get(u.id)?.meta || {}, created_at: '2026-01-01T00:00:00Z' });
 const personId = async id => (await db.rows(`select id, email from auth.users where id = ${lit(id)}`))[0];
 const person = async email => (await db.rows(`select id, email from auth.users where lower(email) = lower(${lit(email)})`))[0];
@@ -31,6 +32,7 @@ async function auth(pfad, q, b, uid) {
     return k && k.passwort === b.password ? { body: sitzung(u) } : nein(400, 'invalid_credentials', 'Invalid login credentials');
   }
   if (pfad === 'user' && uid) {
+    if (!konten.has(uid) || !await personId(uid)) return nein(403, 'user_not_found', 'User from sub claim in JWT does not exist');
     const k = konten.get(uid);if (b.password) { if (b.password === k.passwort) return nein(422, 'same_password', 'New password should be different from the old password.');k.passwort = b.password }
     Object.assign(k.meta, b.data);return { body: nutzer(await personId(uid)) };
   }
@@ -44,7 +46,7 @@ const fehler = (e, uid) => ({ status: e.state === '42501' ? (uid ? 403 : 401) : 
 const name = s => { if (!/^[a-z_]+$/.test(s)) throw Object.assign(new Error('ungültiger Name ' + s), { state: '42601' }); return s };
 async function rest(req, pfad, q, b, uid) {
   try {
-    if (pfad.startsWith('rpc/')) { const r = await db.rpc(uid, name(pfad.slice(4)), b); await verteilen(); return { body: r } }
+    if (pfad.startsWith('rpc/')) { const r = await db.rpc(uid, name(pfad.slice(4)), b, undefined, uid ? amr(req.headers.authorization.replace('Bearer ', '')) : {}); await verteilen(); return { body: r } }
     if (req.method !== 'GET') return fehler({ state: '42501', message: 'permission denied' }, uid);
     const spalten = (q.get('select') || '*').split(',').map(s => s === '*' ? s : name(s)).join(','), wo = [];let ordnung = '', ab = 0, max = 1000;
     for (const [k, v] of q) {

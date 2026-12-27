@@ -27,10 +27,12 @@ export const admin = sql => exec(target, sql);
 export const rows = async sql => JSON.parse(await admin(`select coalesce(json_agg(zeile), '[]') from (${sql}) zeile`));
 /* Als angemeldete Person (uid) oder anonym (null), wie PostgREST es tut: Rolle und Claims je Transaktion.
    nach: läuft vor dem Commit, um Überschneidungen zu erzwingen */
-const as = (uid, sql, nach = '') => admin(`begin;set local role ${uid ? 'authenticated' : 'anon'};set local "request.jwt.claims" = ${lit(JSON.stringify(uid ? { sub: uid, role: 'authenticated' } : { role: 'anon' }))};\n${sql};\n${nach}\ncommit;`);
+const as = (uid, sql, nach = '', claims = {}) => admin(`begin;set local role ${uid ? 'authenticated' : 'anon'};set local "request.jwt.claims" = ${lit(JSON.stringify(uid ? { sub: uid, role: 'authenticated', ...claims } : { role: 'anon' }))};\n${sql};\n${nach}\ncommit;`);
 export const read = async (uid, sql) => JSON.parse(await as(uid, `select coalesce(json_agg(zeile), '[]') from (${sql}) zeile`));
 export const write = (uid, sql) => as(uid, sql);
-export const rpc = async (uid, fn, args = {}, nach) => JSON.parse(await as(uid, `select public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`)})`, nach));
+export const rpc = async (uid, fn, args = {}, nach, claims) => JSON.parse(await as(uid, `select public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`)})`, nach, claims));
+/* Anmeldung mit Passwort vor so vielen Sekunden, wie sie im Token steht */
+export const mitPasswort = (vor = 0) => ({ amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - vor }] });
 
 export async function setup() {
   await exec(base, `create database ${name}`);

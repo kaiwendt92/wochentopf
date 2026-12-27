@@ -41,7 +41,7 @@
 
 ## Später
 
-2. Datenschutzhinweis, Sicherung, Export und Kontolöschung in der App (siehe „Vor echter Nutzung“)
+2. Sicherung der Datenbank (siehe „Vor echter Nutzung“)
 3. Start ohne Netz, Portionen und Makros mehrerer Profile
 4. Angebote in die Datenbank
 
@@ -62,7 +62,7 @@ Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) 
    - `_headers` setzt die Schutzregeln (Content-Security-Policy).
    - Der lokale Stand zieht nicht mit um, er bleibt unter der alten Adresse.
 2. **Projekt (erledigt):** „Wochentopf Frankfurt“ im Free-Tarif, Region `eu-central-1`.
-3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` , `0002_startpasswort.sql`, `0003_kinder.sql`, `0004_mengen.sql` und `0005_mahlzeiten.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
+3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` , `0002_startpasswort.sql`, `0003_kinder.sql`, `0004_mengen.sql`, `0005_mahlzeiten.sql` und `0006_konto_loeschen.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
 4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
 5. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus. In den Einstellungen des E-Mail-Anbieters dort „Require current password when changing password“ (Wortlaut kann abweichen) einschalten und die Mindestlänge auf 10 setzen: Die Prüfungen in der App allein lassen sich umgehen. „Require reauthentication“ aus lassen, das bräuchte Mails.
 6. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“ und „Auto Confirm User“, dazu ein zufälliges Startpasswort. Dieses der Person direkt geben. „Send invitation“ nicht nutzen, das verschickt eine Mail.
@@ -76,9 +76,9 @@ Zurück zur App ohne Konten: beide Werte in `konfig.js` leeren.
 
 Allergien sind Gesundheitsangaben. Bevor andere Personen Konten bekommen, ist noch offen:
 
-- **Datenschutzhinweis:** Seite in der App mit Betreiber und Kontakt, gespeicherten Daten, Zweck, Supabase und Cloudflare als Dienstleistern, Speicherort, Löschfristen und Rechten. Ob dafür Verträge zur Auftragsverarbeitung nötig sind, klärt Kai.
-- **Export und Kontolöschung:** Beides fehlt in der App. Bis dahin auf Anfrage von Hand: Daten im Dashboard ausgeben, Konto unter „Authentication > Users“ löschen. Achtung: Ist die Person allein im Haushalt, wird er dabei mit gelöscht.
-- **Fassung der Einwilligung:** Gespeichert ist nur der Zeitpunkt, nicht der Wortlaut. Ändert sich der Text, muss die Fassung mitgespeichert und neu gefragt werden. Das braucht eine Spalte in der Datenbank.
+- **Datenschutzhinweis (erledigt):** Text in `konto.js` (`datenschutz`), Betreiber und Kontakt in `konfig.js`. Offen für Kai: Kontakt eintragen, wenn er öffentlich stehen darf, den Text lesen und klären, ob Verträge zur Auftragsverarbeitung mit Supabase und Cloudflare nötig sind. Ändern sich Daten oder Dienstleister, Text und Stand mit ändern.
+- **Export und Kontolöschung (erledigt):** Unter „Konto und Haushalt“. Der Export liest nur, was die Zeilenrechte der Person ohnehin zeigen. `konto_loeschen` verlangt eine Passwortanmeldung in den letzten 5 Minuten und die Bestätigung, wenn dabei der Haushalt verschwindet. Bereits offene Sitzungen anderer Geräte lesen danach nichts mehr.
+- **Fassung der Einwilligung:** Gespeichert ist nur der Zeitpunkt. Den Wortlaut dazu zeigt der Verlauf dieses Repositorys. Ändert sich der Zweck, muss neu gefragt werden, dafür braucht es dann eine Spalte.
 - **Widerruf ohne Haushaltsverlust:** Das Profil lässt sich erst nach dem Austritt löschen. Wer allein ist, verliert dabei den Haushalt samt Plänen. Nötig ist ein Weg, der nur die privaten Angaben löscht. Solange Angaben fehlen, darf der Haushalt dann nicht neu planen.
 
 ## Schnittstelle der Datenbank

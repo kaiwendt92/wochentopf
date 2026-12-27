@@ -1,6 +1,14 @@
 // Reine Planungslogik, ohne Oberfläche
 // Märkte: Name und Faktor auf den Richtpreis, falls es kein Angebot gibt
 const MARKETS={aldisued:['Aldi Süd',1],lidl:['Lidl',1],netto:['Netto',1.03],penny:['Penny',1.03],norma:['Norma',1],kaufland:['Kaufland',1.05],rewe:['Rewe',1.12],edeka:['Edeka',1.15],bio:['Bio-Markt',1.7]};
+/* Eigene Filiale je Markt: Name und, wenn es eine gibt, die Adresse ihrer Angebotsseite. Nur echte Adressen des Marktes, sonst könnte
+   jemand im Haushalt den anderen einen fremden Link unterschieben. */
+const MARKT_WEB={aldisued:'aldi-sued.de',lidl:'lidl.de',netto:'netto-online.de',penny:'penny.de',norma:'norma-online.de',kaufland:'kaufland.de',rewe:'rewe.de',edeka:'edeka.de'};
+function filialLink(m,u){if(!Object.hasOwn(MARKT_WEB,m)||typeof u!=='string'||u.length>400)return '';
+ const x=/^(?:https?:\/\/)?((?:[a-z0-9-]+\.)*[a-z0-9-]+)(\/[\w\-./~%+=&?,;:!()]*)?(?:#.*)?$/i.exec(u.trim());if(!x)return '';const h=x[1].toLowerCase(),d=MARKT_WEB[m];
+ return h===d||h.endsWith('.'+d)?'https://'+h+(x[2]||'/'):''}
+const filialenOk=o=>{const r={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const m in MARKT_WEB){const x=Object.hasOwn(o,m)&&o[m];if(!x||typeof x!=='object')continue;
+ const n=typeof x.n==='string'?x.n.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60):'',u=filialLink(m,x.u);if(n||u)r[m]={...(n?{n}:{}),...(u?{u}:{})}}return r};
 const r2=v=>Math.round(v*100)/100;
 /* X = {any:{zutat:preis}, mine:{'markt.zutat':preis}, data:{zutat:{markt:[preis]}}, off:{zutat:[{m,p,size,...}]}} */
 // Alles, was für eine Zutat in den gewählten Märkten infrage kommt; size = Packungsgröße in Gramm
@@ -123,4 +131,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],gern=[],nie=[],avoid=[],rnd=Ma
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];if(gleich(i,j))[b[i],b[j]]=[b[j],b[i]];else b[i]=pick(i)}else b[i]=pick(i);
    b=voll(b);const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet});
+if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet,filialLink,filialenOk});

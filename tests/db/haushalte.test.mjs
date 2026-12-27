@@ -1,5 +1,5 @@
 import test, { before, after } from 'node:test';import assert from 'node:assert/strict';import { randomUUID } from 'node:crypto';
-import { admin, rows, read, write, rpc, lit, setup, teardown, person, profil, anlegen, einladen, beitreten, haushalt, speichern, version } from './db.mjs';
+import { mitPasswort, admin, rows, read, write, rpc, lit, setup, teardown, person, profil, anlegen, einladen, beitreten, haushalt, speichern, version } from './db.mjs';
 import { app } from '../helper.mjs';
 before(() => setup().catch(e => { console.error(e.full);throw e }));after(teardown);
 const fehler = (p, code) => assert.rejects(p, e => { assert.equal(e.message, code, e.full);return true });
@@ -28,7 +28,7 @@ test('Funktionsrechte: genau die vorgesehenen, alle mit festem search_path', asy
   const f = await rows(`select n.nspname as s, p.proname as f, prosecdef as d, proconfig as c, has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'intern')`);
   assert.deepEqual(f.filter(x => x.anon), []);
-  assert.deepEqual(f.filter(x => x.auth).map(x => x.s + '.' + x.f).sort(), ['intern.mein_haushalt', 'intern.mein_verwalteter_haushalt', ...['dokument_speichern', 'einladung_erstellen', 'einladung_widerrufen', 'haushalt_anlegen', 'haushalt_beitreten', 'haushalt_regeln', 'haushalt_verlassen', 'kind_loeschen', 'kind_speichern', 'mitglied_entfernen', 'profil_loeschen', 'profil_speichern'].map(x => 'public.' + x)]);
+  assert.deepEqual(f.filter(x => x.auth).map(x => x.s + '.' + x.f).sort(), ['intern.mein_haushalt', 'intern.mein_verwalteter_haushalt', ...['dokument_speichern', 'einladung_erstellen', 'einladung_widerrufen', 'haushalt_anlegen', 'haushalt_beitreten', 'haushalt_regeln', 'haushalt_verlassen', 'kind_loeschen', 'kind_speichern', 'konto_loeschen', 'mitglied_entfernen', 'profil_loeschen', 'profil_speichern'].map(x => 'public.' + x)]);
   assert.deepEqual(f.filter(x => !x.c?.includes('search_path=pg_catalog, pg_temp')), []);
   assert.deepEqual(f.filter(x => x.s === 'public' && !x.d), []);
 });
@@ -451,4 +451,21 @@ test('Kinder: ungültige Angaben und Obergrenze', async () => {
   const { h, a } = await haushalt();
   for (const [o, f] of [[{ p_einwilligung: false }, 'einwilligung_fehlt'], [{ p_name: ' ' }, 'name_ungueltig'], [{ p_gruppe: 'opa' }, 'angaben_ungueltig'], [{ p_allergien: ['<b>'] }, 'angaben_ungueltig'], [{ p_allergien: null }, 'angaben_fehlen'], [{ p_version: null }, 'version_fehlt'], [{ p_version: 5 }, 'kind_unbekannt']]) await fehler(kind(a, h, o), f);
   for (let i = 0; i < 10; i++) await kind(a, h, { p_name: 'K' + i });await fehler(kind(a, h), 'zu_viele_kinder');
+});
+
+test('Konto löschen: nur frisch angemeldet, räumt alles auf, andere behalten den Haushalt', async () => {
+  const { a, b, h } = await haushalt({ p_allergien: ['nuss'] }, {}), weg = (u, p, c) => rpc(u, 'konto_loeschen', { p_ich: u, ...p }, undefined, c);
+  await speichern(a, h, 'app/plan', { id: 'p1', slots: [], s: {} }, 0);
+  for (const c of [{}, mitPasswort(400), { amr: [{ method: 'token_refresh', timestamp: Math.floor(Date.now() / 1000) }] }, { amr: 'password' }, { amr: [{ method: 'password', timestamp: 'x' }] }, { amr: [{ method: 'password' }] }]) await assert.rejects(weg(a, {}, c), /neu_anmelden/);
+  await assert.rejects(weg(null, {}), e => e.state === '42501');
+  const v = await version(h);assert.deepEqual(await weg(a, {}, mitPasswort(20)), { status: 'geloescht', haushalt_geloescht: false });
+  assert.equal((await rows(`select 1 from auth.users where id = ${lit(a)}`)).length, 0);for (const t of ['profile', 'mitglieder']) assert.equal((await rows(`select 1 from public.${t} where user_id = ${lit(a)}`)).length, 0, t);
+  assert.deepEqual(await rows(`select user_id, rolle from public.mitglieder where haushalt_id = ${lit(h)}`), [{ user_id: b, rolle: 'verwaltung' }]);assert.ok(await version(h) > v);assert.deepEqual((await rpc(b, 'haushalt_regeln', { p_haushalt: h })).allergies, []);
+  assert.deepEqual(await rows(`select geaendert_von from public.dokumente where haushalt_id = ${lit(h)}`), [{ geaendert_von: null }]);
+  await assert.rejects(weg(b, { p_ich: a }, mitPasswort()), /nicht_angemeldet/);await assert.rejects(weg(b, { p_ich: null }, mitPasswort()), /nicht_angemeldet/);
+  // Allein: nur mit Bestätigung, dann ist auch der Haushalt weg
+  await assert.rejects(weg(b, {}, mitPasswort()), /letztes_mitglied/);await assert.rejects(weg(b, { p_haushalt_loeschen: null }, mitPasswort()), /letztes_mitglied/);assert.equal((await rows(`select 1 from auth.users where id = ${lit(b)}`)).length, 1);
+  assert.equal((await weg(b, { p_haushalt_loeschen: true }, mitPasswort())).haushalt_geloescht, true);for (const [t, s] of [['haushalte', 'id'], ['dokumente', 'haushalt_id'], ['kinder', 'haushalt_id'], ['einladungen', 'haushalt_id']]) assert.equal((await rows(`select 1 from public.${t} where ${s} = ${lit(h)}`)).length, 0, t);
+  // Ohne Haushalt und ohne Profil. Das Token gilt noch eine Weile, damit entsteht aber nichts Neues.
+  const c = await person(null);assert.equal((await weg(c, {}, mitPasswort())).status, 'geloescht');await assert.rejects(profil(c, { p_version: 0 }), e => e.state === '23503');
 });

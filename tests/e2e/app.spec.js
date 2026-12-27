@@ -154,3 +154,10 @@ test('Airfryer und Thermomix: angeben, Zubereitung wechseln, danach kochen, Näh
   await d.locator('summary').click();await expect(d.locator('.nw')).toContainText('Kartoffeln');await d.locator('[data-a=weg]').nth(1).click();await d.locator('[data-a=cook]').click();await expect(d.locator('.st')).toContainText('Zwiebel halbieren');await page.keyboard.press('Escape');
   await page.click('[data-a=rf][data-v=air]');await page.fill('#q', 'Bratkartoffeln');await page.locator('#rg [data-a=rec]').first().click();await expect(d).not.toContainText('200 °C');await d.locator('[data-a=weg][data-v=air]').click();await expect(d).toContainText('200 °C');await d.locator('[data-a=weg]').first().click();await expect(d).not.toContainText('200 °C');
 });
+
+test('Filiale eintragen: Name und Link, fremde Adressen nicht, Prospekt im Einkauf', async ({ page }) => {
+  await plan(page);await nav(page, 'Angebote');await page.click('[data-a=fil][data-v=lidl]');await page.fill('#filn', 'Mitte');await page.fill('#filu', 'https://boese.example/lidl.de');await page.click('#filf .go');await expect(page.locator('#film')).toContainText('keine Adresse von lidl.de');
+  await page.fill('#filu', 'www.lidl.de/c/meine-filiale/1');await page.click('#filf .go');await expect(page.locator('dialog')).toBeHidden();await expect(page.locator('main')).toContainText('Filiale: Mitte');
+  await nav(page, 'Einkauf');const l = page.locator('.filz a', { hasText: 'Prospekt deiner Filiale' });if (await page.locator('.ais h2', { hasText: 'Lidl' }).count()) await expect(l).toHaveAttribute('href', 'https://www.lidl.de/c/meine-filiale/1');
+  await nav(page, 'Angebote');await page.click('[data-a=fil][data-v=lidl]');await page.click('[data-a=filweg]');await expect(page.locator('main')).not.toContainText('Filiale: Mitte');
+});
