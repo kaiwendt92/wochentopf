@@ -43,6 +43,7 @@ test('gemeinsame Dokumente enthalten nur erlaubte Felder', () => {
 test('Bewertungen und Reste: nur gültige Werte', () => {
   for (const v of [-1, 0, 1]) assert.deepEqual(j(k.sauber('items/bew-dal', { k: 'bew', id: 'dal', v })), { k: 'bew', id: 'dal', v });
   for (const [id, v] of [['dal', 2], ['dal', '1'], ['constructor', 1], ['gibtsnicht', 1]]) assert.equal(k.sauber('items/bew-' + id, { k: 'bew', id, v }), null);
+  assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: {}, slots: [{ d: '2026-12-28', id: 'dal', lunch: true, rest: 'a' }, { d: '2026-12-28', id: 'dal', rest: 'a' }] }).slots).map(x => x.rest), ['a', true]);assert.equal(k.sauber('app/settings', { reste: 'nie' }).reste, 'nie');assert.ok(!('reste' in k.sauber('app/settings', { reste: '<b>' })));
   assert.deepEqual(j(k.sauber('app/plan', { id: 'a', s: { prep: 99 }, slots: [{ d: '2026-12-28', id: 'dal', rest: 'ja' }] })), { id: 'a', at: 0, s: j(k.sauber('app/settings', { prep: 3 })), have: [], slots: [{ d: '2026-12-28', id: 'dal', rest: true }] });
 });
 test('Kinder in gemeinsamen Einstellungen: nur Zahlen je Altersgruppe, keine Namen oder Allergien', () => {

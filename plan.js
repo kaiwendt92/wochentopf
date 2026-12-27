@@ -93,10 +93,10 @@ function taste(r,s,have,favs,k){let v=0;
  if(favs.includes(r.i))v+=3;
  v+=2.5*have.filter(h=>Object.hasOwn(r.z,h)&&ING[h].a!==6).length;
  return v-14*miss(r.i,s,k)}
-/* Reste vom Vortag: slot.rest heißt, es gibt noch einmal das Gericht der gleichen Mahlzeit vom Tag davor.
+/* Reste vom Vortag: slot.rest heißt, es gibt noch einmal das Gericht der gleichen Mahlzeit vom Tag davor. rest:'a' heißt, mittags gibt es das Gericht vom Vorabend.
    Ergebnis je Slot: Nummer des Slots, für den gekocht wird. Ohne passenden Vortag ist das der Slot selbst. */
 const folgetag=(a,b)=>{if(!a||!b)return true;const [y,m,d]=a.split('-'),t=new Date(Date.UTC(+y,m-1,+d+1));return t.toISOString().slice(0,10)===b};
-function kochslots(slots){const v=[];slots.forEach((x,i)=>{v[i]=i;if(!x.rest)return;for(let j=i-1;j>=0;j--)if(mzVon(slots[j])===mzVon(x)){if(v[j]===j&&folgetag(slots[j].d,x.d))v[i]=j;break}});return v}
+function kochslots(slots){const v=[];slots.forEach((x,i)=>{v[i]=i;if(!x.rest)return;const von=x.rest==='a'?'a':mzVon(x);for(let j=i-1;j>=0;j--)if(mzVon(slots[j])===von){if(v[j]===j&&folgetag(slots[j].d,x.d))v[i]=j;break}});return v}
 // Tage (sortiert) so aufteilen, dass n davon Restetage sind, möglichst gleichmäßig verteilt
 function restetage(days,n){const r=new Set,frei=i=>i>0&&!r.has(days[i])&&!r.has(days[i-1])&&!r.has(days[i+1])&&folgetag(days[i-1],days[i]);
  for(let k=0;k<n;k++){const ziel=Math.round((k+1)*days.length/n)-1;for(let w=0;w<days.length;w++){const i=[ziel-w,ziel+w].find(frei);if(i!=null){r.add(days[i]);break}}}
@@ -104,6 +104,13 @@ function restetage(days,n){const r=new Set,frei=i=>i>0&&!r.has(days[i])&&!r.has(
  if(r.size<n){r.clear();for(let i=1;i<days.length&&r.size<n;i++)if(frei(i))r.add(days[i])}
  return r}
 const maxReste=days=>restetage(days,days.length).size;
+/* Wie Reste geplant werden: 'mittag' (abends kochen, am nächsten Mittag Reste), 'gleich' (gleiche Mahlzeit am Folgetag), 'nie'.
+   Die Wahl gibt es nur, wenn mittags und abends warm geplant ist. Sonst entscheidet allein die Zahl der Restetage. */
+const RESTE=['mittag','gleich','nie'],beideWarm=s=>{const g=geplant(s);return !!(g.m&&g.a)&&artVon(s,'m')==='wa'&&artVon(s,'a')==='wa'};
+const resteArt=s=>{const w=beideWarm(s)?RESTE.includes(s.reste)?s.reste:'mittag':'gleich';return w==='gleich'&&!(s.prep>0)?'nie':w};
+// Tage mit Resten. auf: so viele Gerichte eignen sich zum Aufwärmen, mehr Vorabende gibt es nicht, sonst käme etwas doppelt
+function resteTage(s,days,auf=1/0){const t=[...days].sort(),w=resteArt(s);return w==='nie'||!auf?new Set:w==='gleich'?restetage(t,Math.min(s.prep,maxReste(t))):new Set(t.filter((d,i)=>i&&folgetag(t[i-1],d)).slice(0,auf))}
+const resteFlag=(s,k)=>artVon(s,k)!=='wa'?{}:resteArt(s)==='gleich'?{rest:true}:k==='m'?{rest:'a'}:{};
 /* Frühstück wiederholt sich: 2 bis 3 Sorten je Woche. Ergebnis wie bei kochslots. Steht schon etwas fest, bleiben die Sorten zusammen. */
 function sorten(slots,v){const l=slots.flatMap((x,i)=>x.frueh?[i]:[]),n=l.length<2?1:l.length<5?2:3,erst={},fest=l.some(i=>slots[i].id);l.forEach((i,j)=>{const k=fest?slots[i].id||'neu'+j%n:j%n;v[i]=erst[k]??=i});return v}
 // slots: [{id?,lock?,frueh?,lunch?,rest?}] -> Liste mit Rezept-IDs, die unter das Budget passt, wenn das möglich ist. null, wenn für eine Mahlzeit nichts passt
@@ -131,4 +138,4 @@ function makePlan(slots,s,{have=[],own={},favs=[],gern=[],nie=[],avoid=[],rnd=Ma
    if(free.length>1&&rnd()<.2){const j=free[rnd()*free.length|0];if(gleich(i,j))[b[i],b[j]]=[b[j],b[i]];else b[i]=pick(i)}else b[i]=pick(i);
    b=voll(b);const v=score(b);if(v>cur||rnd()<Math.exp((v-cur)/T)){a=b;cur=v;if(v>bs){best=[...b];bs=v}}}}
  return best}
-if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet,filialLink,filialenOk});
+if(typeof module!=='undefined')Object.assign(globalThis,{ALTER,esser,kinderZahl,kochslots,restetage,RESTE,resteArt,resteTage,resteFlag,zielSetzen,safe,matches,needs,cost,basket,makePlan,buy,prep,MARKETS,target,portion,eaters,miss,MZ,mzOk,mzVon,mzFlag,mzSort,artVon,beiMz,tagesteil,zeit,mitGeraet,filialLink,filialenOk});

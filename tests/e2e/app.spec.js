@@ -103,6 +103,18 @@ test('Für 2 Tage kochen: Reste im Plan, tauschen, frisch kochen, streichen', as
   const q = n.findIndex(x => x.rest);await page.click(`[data-a=drop][data-v="${q - 1}"]`);n = (await stand(page)).P.slots;expect(n[q - 1].id).toBeNull();expect(n[q].rest).toBeUndefined();expect(n[q].id).not.toBeNull();
   await page.reload();expect((await stand(page)).P.slots).toEqual(n);await nav(page, 'Einkauf');expect(await page.locator('.it').count()).toBeGreaterThan(5);
 });
+test('Abends kochen, mittags Reste: Auswahl, Karten, Mengen, tauschen und frisch kochen', async ({ page }) => {
+  await next(page);await page.click('text=Nächste Woche');await page.click('[data-a=mz][data-v=m]');const main = page.locator('main'), w = v => page.locator(`[data-a=reste][data-v=${v}]`);
+  await expect(w('mittag')).toHaveAttribute('aria-pressed', 'true');await expect(main).toContainText('6-mal gibt es mittags Reste, ein Mittag braucht ein eigenes Gericht');
+  await w('gleich').click();await expect(main).toContainText('Du kochst 3-mal für 2 Tage');await expect(main).toContainText('zur gleichen Mahlzeit');await w('nie').click();await expect(page.locator('[data-a=prep]')).toHaveCount(0);await w('mittag').click();
+  await page.locator('#budget').fill('90');for (let i = 0; i < 3; i++) await next(page);await page.click('[data-a=make]');await expect(page.locator('.big').first()).toBeVisible();
+  let n = (await stand(page)).P.slots;expect(n).toHaveLength(14);expect(n.filter(x => x.rest === 'a')).toHaveLength(6);n.forEach((x, i) => { if (x.rest) { expect(x.lunch).toBe(true);expect(x.id).toBe(n[i - 1].id) } });
+  await expect(main).toContainText('8 Gerichte');await expect(main).toContainText('Für Dienstagmittag mitkochen');await expect(main).toContainText('Vom Vorabend');
+  await page.locator('.meal').nth(1).locator('[data-a=rec]').click();await expect(page.locator('dialog')).toContainText('Reicht auch für den nächsten Mittag. Koche 4 Portionen');await page.keyboard.press('Escape');
+  await page.click('[data-a=swap][data-v="1"]');await expect(page.locator('dialog')).toContainText('gilt auch für den nächsten Mittag');await page.locator('.alt').first().click();const v = n[1].id;n = (await stand(page)).P.slots;expect(n[1].id).not.toBe(v);expect(n[2].id).toBe(n[1].id);
+  await page.reload();expect((await stand(page)).P.slots).toEqual(n);await page.click('text=Neu mischen');n = (await stand(page)).P.slots;expect(n[4].id).toBe(n[3].id);
+  await page.click('[data-a=swap][data-v="4"]');await page.locator('.alt').first().click();n = (await stand(page)).P.slots;expect(n[4].rest).toBeUndefined();expect(n[4].id).not.toBe(n[3].id);expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
 test('Bewerten nach dem Kochen und im Rezept, „Nie wieder“ verschwindet aus neuen Plänen', async ({ page }) => {
   await plan(page);const id = (await stand(page)).P.slots[0].id;await page.locator('.meal').first().locator('[data-a=rec]').click();await page.click('text=Jetzt kochen');
   while (await page.locator('[data-a=cs][data-v="1"]').count()) await page.click('[data-a=cs][data-v="1"]');await page.click('text=Fertig, guten Appetit');
