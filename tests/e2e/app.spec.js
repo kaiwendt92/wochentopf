@@ -115,6 +115,12 @@ test('Abends kochen, mittags Reste: Auswahl, Karten, Mengen, tauschen und frisch
   await page.reload();expect((await stand(page)).P.slots).toEqual(n);await page.click('text=Neu mischen');n = (await stand(page)).P.slots;expect(n[4].id).toBe(n[3].id);
   await page.click('[data-a=swap][data-v="4"]');await page.locator('.alt').first().click();n = (await stand(page)).P.slots;expect(n[4].rest).toBeUndefined();expect(n[4].id).not.toBe(n[3].id);expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+test('Mittags isst nur eine Person mit: Rezept und Einkauf nennen dieselbe Menge', async ({ page }) => {
+  await zweiTage(page);await page.evaluate(() => { const l = JSON.parse(localStorage.wochentopf), d = l.P.slots.map(x => x.d);l.P.s.mz = { m: { p: 1 }, a: {} };l.P.have = [];l.P.slots = [{ d: d[0], id: 'dal' }, { d: d[1], id: 'dal', lunch: true, rest: 'a' }];localStorage.wochentopf = JSON.stringify(l) });
+  await page.reload();await nav(page, 'Plan');await page.locator('.meal').first().locator('[data-a=rec]').click();const dlg = page.locator('dialog');await expect(dlg).toContainText('Koche 3 Portionen');await expect(dlg).toContainText('3 Portionen+');
+  const menge = await dlg.locator('.zt tr', { hasText: 'Rote Linsen' }).locator('td').nth(1).textContent();await page.keyboard.press('Escape');
+  await nav(page, 'Einkauf');await page.click('[data-a=ing][data-v=linsenrot]');await expect(dlg).toContainText(`Gebraucht: ${menge}.`);
+});
 test('Bewerten nach dem Kochen und im Rezept, „Nie wieder“ verschwindet aus neuen Plänen', async ({ page }) => {
   await plan(page);const id = (await stand(page)).P.slots[0].id;await page.locator('.meal').first().locator('[data-a=rec]').click();await page.click('text=Jetzt kochen');
   while (await page.locator('[data-a=cs][data-v="1"]').count()) await page.click('[data-a=cs][data-v="1"]');await page.click('text=Fertig, guten Appetit');
