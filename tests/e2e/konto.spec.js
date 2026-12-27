@@ -78,7 +78,7 @@ test('A4 anlegen, einladen, beitreten: erst Angaben und Hinweis, Code gilt nur e
   await a.check('#kok');await a.click('text=Profil speichern');await titel(a, 'Haushalt anlegen');
   await a.fill('#khn', 'Bei <b>uns</b>');await a.fill('#kan', '<i>Anna</i>');await a.locator('#kf-anlegen .go').click();await titel(a, 'Konto und Haushalt');
   await expect(ok(a)).toContainText('Bei <b>uns</b>');await expect(ok(a)).toContainText('<i>Anna</i>');await expect(ok(a)).toContainText('verwaltet den Haushalt');
-  await a.click('text=Einladungscode erzeugen');const code = await a.locator('#kcode').textContent();expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+  await a.click('[data-a=k-code]');const code = await a.locator('#kcode').textContent();expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
   await expect(a.locator('[data-a=k-widerruf]')).toHaveCount(1);
 
   const b = await person(browser, 'b', { profil: { p_allergien: ['nuss'] } });await konto(b);await b.click('text=Mit Code beitreten');
@@ -93,7 +93,7 @@ test('A4 anlegen, einladen, beitreten: erst Angaben und Hinweis, Code gilt nur e
   await expect(c.locator('.kmeld')).toContainText('Dieser Code gilt nicht');
 });
 test('A4 Einladung widerrufen', async ({ browser }) => {
-  const a = await person(browser, 'a');await haushalt(a);await konto(a);await a.click('text=Einladungscode erzeugen');await a.locator('[data-a=k-widerruf]').click();
+  const a = await person(browser, 'a');await haushalt(a);await konto(a);await a.click('[data-a=k-code]');await a.locator('[data-a=k-widerruf]').click();
   await expect(a.locator('.kmeld')).toContainText('gilt nicht mehr');await expect(a.locator('[data-a=k-widerruf]')).toHaveCount(0);await expect(a.locator('#kcode')).toHaveCount(0);
 });
 
@@ -344,7 +344,7 @@ test('Anmelden: Warten ist sichtbar, nach Esc geht der Dialog nicht wieder auf',
   await konto(p);await titel(p, 'Anmelden');
 });
 test('eingelöster Einladungscode verschwindet bei offenem Dialog', async ({ browser }) => {
-  const a = await person(browser, 'a'), b = await person(browser, 'b');await haushalt(a);await konto(a);await a.click('text=Einladungscode erzeugen');const code = await a.locator('#kcode').textContent();
+  const a = await person(browser, 'a'), b = await person(browser, 'b');await haushalt(a);await konto(a);await a.click('[data-a=k-code]');const code = await a.locator('#kcode').textContent();
   await dienst('rpc', { uid: b.uid, f: 'haushalt_beitreten', args: { p_code: code, p_anzeigename: 'Ben', p_einwilligung: true } });
   await expect(a.locator('.kl').first()).toContainText('Ben');await expect(a.locator('#kcode')).toHaveCount(0);await expect(a.locator('[data-a=k-widerruf]')).toHaveCount(0);
 });
@@ -363,7 +363,7 @@ test('Pflichtprofil: Hinweis steht oben im Blick', async ({ browser }) => {
   const a = await person(browser, 'a', { profil: null });await konto(a);await a.click('text=Mit Code beitreten');const m = a.locator('.khin');await expect(m).toContainText('Fülle zuerst dein Profil aus');await expect(m).toBeInViewport();
 });
 test('Fokus nach Widerrufen', async ({ browser }) => {
-  const a = await person(browser, 'a');await haushalt(a);await konto(a);await a.click('text=Einladungscode erzeugen');await a.locator('[data-a=k-widerruf]').click();await expect(a.locator('[data-a=k-code]')).toBeFocused();
+  const a = await person(browser, 'a');await haushalt(a);await konto(a);await a.click('[data-a=k-code]');await a.locator('[data-a=k-widerruf]').click();await expect(a.locator('[data-a=k-code]')).toBeFocused();
 });
 test('zu strenge gemeinsame Angaben: verständlicher Text und ein Ausweg', async ({ browser }) => {
   const a = await person(browser, 'a'), b = await person(browser, 'b'), h = await haushalt(a, b);await setze(a, h, 'app/plan', plan(['bolognese', 'dal']), 0);await expect(a.locator('.meal')).toHaveCount(2);
@@ -503,4 +503,28 @@ test('Löschen und Verlassen: tritt inzwischen jemand aus, wird der Haushalt nic
 test('Konto löschen: geht nur die Antwort verloren, wird das Gerät trotzdem geleert', async ({ browser }) => {
   const a = await person(browser, 'a'), h = await haushalt(a);await a.context().route('**/rpc/konto_loeschen', async r => { await r.fetch();await r.abort() });
   await konto(a);await a.click('text=Konto löschen');await a.fill('#kalt', PASS);await a.click('#kf-weg .go');await expect(a.locator('#kopf button')).toHaveText('Anmelden');expect(await sql(`select 1 from public.haushalte where id = '${h}'`)).toHaveLength(0);expect(JSON.stringify(await speicher(a))).not.toContain(a.mail);
+});
+const registriere = async (p, mail, pass = PASS) => { await p.fill('#kmail', mail);await p.fill('#kneu', pass);await p.fill('#kneu2', pass);await p.click('#kf-neu .go') };
+test('Einladungslink in den Haushalt: registrieren, Profil, beitreten; zweites Mal gilt er nicht', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a);await setze(a, h, 'app/plan', plan(['dal']), 0);await konto(a);await a.click('text=Einladungslink erstellen');const link = await a.locator('#hauslink').textContent();expect(link).toMatch(/^http:\/\/[^#]+\/#einladung=[0-9A-Z-]{14}$/);await expect(a.locator('[data-a=k-kontolink]')).toHaveCount(0);
+  const p = await geraet(browser), mail = adresse('neu');await p.evaluate(l => { location.hash = new URL(l).hash }, link);await titel(p, 'Konto anlegen');expect(await p.evaluate(() => location.hash)).toBe('');await expect(p.locator('dialog')).toContainText('in einen Haushalt eingeladen');
+  await registriere(p, 'quatsch');await expect(p.locator('.kmeld')).toContainText('nicht nach einer E-Mail');await registriere(p, mail, 'kurz');await expect(p.locator('.kmeld')).toContainText('mindestens 10');await registriere(p, a.mail);await expect(p.locator('.kmeld')).toContainText('schon ein Konto');
+  await p.click('dialog [data-a=k-ds]');await p.click('dialog button:text-is("Zurück")');await registriere(p, mail);await titel(p, 'Mein Profil');await expect(p.locator('dialog')).toContainText('dem Haushalt beitreten');await p.click('[data-a=k-alg][data-v=nuss]');await p.check('#kok');await p.click('#kf-profil .go');
+  await titel(p, 'Einem Haushalt beitreten');await expect(p.locator('dialog')).toContainText('Anna lädt dich in den Haushalt „Zuhause“ ein');expect(link).toContain(await p.inputValue('#kec'));await p.fill('#kan', 'Neu');await p.check('#kok');await p.click('#kf-beitreten .go');await expect(p.locator('.kmeld')).toContainText('Willkommen');await zu(p);await expect(p.locator('.meal')).toHaveCount(1);expect(Object.keys(await speicher(p))).not.toContain('wochentopf-einladung');
+  const q = await geraet(browser);await q.evaluate(l => { location.hash = new URL(l).hash }, link);await registriere(q, adresse('zweit'));await expect(q.locator('.kmeld')).toContainText('gilt nicht mehr');
+});
+test('Betreiber: Link für Freunde, eigener Haushalt, eigene Leute einladen', async ({ browser }) => {
+  const a = await person(browser, 'a');await dienst('betreiber', { uid: a.uid });await konto(a);await a.click('text=Link für Freunde erstellen');const link = await a.locator('#kontolink').textContent();await expect(a.locator('[data-a=k-kontoweg]')).toHaveCount(1);
+  const p = await geraet(browser);await p.goto('/' + new URL(link).hash);await p.reload();await konto(p);await expect(p.locator('dialog')).toContainText('Anmelden');await zu(p);await p.evaluate(l => { location.hash = new URL(l).hash }, link);await titel(p, 'Konto anlegen');await expect(p.locator('dialog')).toContainText('eigenen Haushalt');
+  await dienst('registrierung', { an: false });try { await registriere(p, adresse('f'));await expect(p.locator('.kmeld')).toContainText('noch nicht freigeschaltet') } finally { await dienst('registrierung', { an: true }) }
+  await registriere(p, adresse('f'));await titel(p, 'Mein Profil');await p.click('[data-a=k-keine]');await p.check('#kok');await p.click('#kf-profil .go');await titel(p, 'Haushalt anlegen');await p.fill('#kan', 'Freund');await p.click('#kf-anlegen .go');await expect(p.locator('dialog')).toContainText('verwaltet den Haushalt');
+  await expect(p.locator('[data-a=k-kontolink]')).toHaveCount(0);await p.click('text=Einladungslink erstellen');await expect(p.locator('#hauslink')).toContainText('#einladung=');expect(await sql(`select 1 from public.haushalte h join public.mitglieder m on m.haushalt_id = h.id where m.anzeigename = 'Freund' and m.user_id = '${a.uid}'`)).toHaveLength(0);
+});
+test('Einladungslink mit bestehendem Konto: führt zum Beitritt, im Haushalt nur ein Hinweis', async ({ browser }) => {
+  const a = await person(browser, 'a'), h = await haushalt(a), { code } = await dienst('rpc', { uid: a.uid, f: 'einladung_erstellen', args: { p_haushalt: h } });
+  const b = await person(browser, 'b');await b.evaluate(c => { location.hash = 'einladung=' + c }, code);await titel(b, 'Einem Haushalt beitreten');expect(await b.inputValue('#kec')).toBe(code);await b.keyboard.press('Escape');await konto(b);await expect(b.locator('dialog')).toContainText('Du hast eine Einladung');await b.keyboard.press('Escape');
+  await a.evaluate(c => { location.hash = 'einladung=' + c }, code);await titel(a, 'Du bist schon in einem Haushalt');await zu(a);
+  const { id } = await dienst('person', { email: adresse('c') }), m = (await sql(`select email from auth.users where id = '${id}'`))[0].email;await dienst('profil', { uid: id, args: {} });const c = await geraet(browser);await c.evaluate(x => { location.hash = 'einladung=' + x }, code);await c.click('text=Ich habe schon eins');await absenden(c, m, PASS);await titel(c, 'Einem Haushalt beitreten');
+    const g = await person(browser, 'g', { profil: null });await konto(g);await g.click('text=Profil ausfüllen');await g.click('[data-a=k-alg][data-v=nuss]');await g.evaluate(x => { location.hash = 'einladung=' + x }, code);await expect(g.locator('#toast')).toContainText('Einladung gemerkt');await expect(g.locator('[data-a=k-alg][data-v=nuss]')).toHaveAttribute('aria-pressed', 'true');await g.click('dialog button:text-is("Zurück")');await expect(g.locator('dialog')).toContainText('Du hast eine Einladung');await g.click('text=Abmelden');await expect(g.locator('dialog')).toBeHidden();expect(Object.keys(await speicher(g))).not.toContain('wochentopf-einladung');
+  const d = await geraet(browser);await d.evaluate(() => { location.hash = 'einladung=<img src=x>' });await d.waitForTimeout(200);await expect(d.locator('dialog')).toBeHidden();
 });

@@ -1,16 +1,16 @@
 import test, { before, after } from 'node:test';import assert from 'node:assert/strict';import { randomUUID } from 'node:crypto';
-import { mitPasswort, admin, rows, read, write, rpc, lit, setup, teardown, person, profil, anlegen, einladen, beitreten, haushalt, speichern, version } from './db.mjs';
+import { mitPasswort, ohnePruefung, admin, rows, read, write, rpc, lit, setup, teardown, person, profil, anlegen, einladen, beitreten, haushalt, speichern, version } from './db.mjs';
 import { app } from '../helper.mjs';
 before(() => setup().catch(e => { console.error(e.full);throw e }));after(teardown);
 const fehler = (p, code) => assert.rejects(p, e => { assert.equal(e.message, code, e.full);return true });
 const verboten = p => assert.rejects(p, e => { assert.equal(e.state, '42501', e.full);return true });
 const plan = (o = {}) => ({ id: 'p1', at: 1, s: { budget: 50, portions: 2, markets: ['lidl'], goals: ['protein'] }, have: [], slots: [{ d: '2026-12-28', id: 'x', lock: true }], ...o });
-const TABELLEN = ['profile', 'haushalte', 'mitglieder', 'einladungen', 'dokumente', 'kinder'];
+const TABELLEN = ['profile', 'haushalte', 'mitglieder', 'einladungen', 'dokumente', 'kinder', 'kontoeinladungen'];
 
 /* ---- Rechte allgemein ---- */
 test('RLS ist auf allen Tabellen aktiv', async () => {
   const t = await rows(`select n.nspname || '.' || c.relname as t, c.relrowsecurity as an from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'intern') and c.relkind in ('r', 'p')`);
-  assert.equal(t.length, 7);assert.deepEqual(t.filter(x => !x.an), []);
+  assert.equal(t.length, 10);assert.deepEqual(t.filter(x => !x.an), []);
   assert.deepEqual(await rows(`select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'intern') and c.relkind in ('v', 'm', 'f')`), []);
 });
 
@@ -21,14 +21,14 @@ test('Tabellenrechte: angemeldet nur Lesen, anonym nichts', async () => {
   assert.deepEqual(p.map(x => x.x), ['dokumente', 'haushalte', 'kinder', 'mitglieder', 'profile'].map(t => `authenticated public.${t} SELECT`));
   const s = await rows(`select r.r, a.attname as s, p.p from pg_attribute a, unnest(array['anon', 'authenticated']) r(r), unnest(array['SELECT', 'INSERT', 'UPDATE']) p(p)
     where a.attrelid = 'public.einladungen'::regclass and a.attnum > 0 and has_column_privilege(r.r, a.attrelid, a.attnum, p.p)`);
-  assert.deepEqual(s.map(x => `${x.r} ${x.s} ${x.p}`).sort(), ['eingeloest_am', 'erstellt_am', 'gueltig_bis', 'haushalt_id', 'id', 'widerrufen_am'].map(x => `authenticated ${x} SELECT`));
+  assert.deepEqual(s.map(x => `${x.r} ${x.s} ${x.p}`).sort(), ['eingeloest_am', 'erstellt_am', 'gueltig_bis', 'haushalt_id', 'id', 'konto_am', 'widerrufen_am'].map(x => `authenticated ${x} SELECT`));
 });
 
 test('Funktionsrechte: genau die vorgesehenen, alle mit festem search_path', async () => {
   const f = await rows(`select n.nspname as s, p.proname as f, prosecdef as d, proconfig as c, has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'intern')`);
   assert.deepEqual(f.filter(x => x.anon), []);
-  assert.deepEqual(f.filter(x => x.auth).map(x => x.s + '.' + x.f).sort(), ['intern.mein_haushalt', 'intern.mein_verwalteter_haushalt', ...['dokument_speichern', 'einladung_erstellen', 'einladung_widerrufen', 'haushalt_anlegen', 'haushalt_beitreten', 'haushalt_regeln', 'haushalt_verlassen', 'kind_loeschen', 'kind_speichern', 'konto_loeschen', 'mitglied_entfernen', 'profil_loeschen', 'profil_speichern'].map(x => 'public.' + x)]);
+  assert.deepEqual(f.filter(x => x.auth).map(x => x.s + '.' + x.f).sort(), ['intern.mein_haushalt', 'intern.mein_verwalteter_haushalt', ...['dokument_speichern', 'einladung_ansehen', 'einladung_erstellen', 'einladung_widerrufen', 'haushalt_anlegen', 'haushalt_beitreten', 'haushalt_regeln', 'haushalt_verlassen', 'ist_betreiber', 'kind_loeschen', 'kind_speichern', 'konto_einladung_erstellen', 'konto_einladung_widerrufen', 'konto_loeschen', 'mitglied_entfernen', 'profil_loeschen', 'profil_speichern'].map(x => 'public.' + x)]);
   assert.deepEqual(f.filter(x => !x.c?.includes('search_path=pg_catalog, pg_temp')), []);
   assert.deepEqual(f.filter(x => x.s === 'public' && !x.d), []);
 });
@@ -418,7 +418,7 @@ test('unbekannte Person mit gültiger Anmeldung sieht nichts', async () => {
 
 test('Startpasswort: nur für den Betreiber, meldet ab und verlangt ein eigenes', async () => {
   const [a, b] = [randomUUID(), randomUUID()], mail = a + '@Example.org';
-  for (const [id, m] of [[a, mail], [b, b + '@example.org']]) await admin(`insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values (${lit(id)}, ${lit(m)}, 'alt', '{"eigenes_passwort":true,"x":1}');insert into auth.sessions (user_id) values (${lit(id)})`);
+  for (const [id, m] of [[a, mail], [b, b + '@example.org']]) await admin(`${ohnePruefung}insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values (${lit(id)}, ${lit(m)}, 'alt', '{"eigenes_passwort":true,"x":1}');insert into auth.sessions (user_id) values (${lit(id)})`);
   const neu = (await admin(`set role postgres;select intern.passwort_zuruecksetzen(${lit(' ' + mail.toLowerCase())})`)).trim();assert.match(neu, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
   assert.deepEqual(await rows(`select id = ${lit(a)} as ziel, encrypted_password = extensions.crypt(${lit(neu)}, encrypted_password) as neu, raw_user_meta_data as m, (select count(*)::int from auth.sessions s where s.user_id = u.id) as s from auth.users u where id in (${lit(a)}, ${lit(b)}) order by 1 desc`),
     [{ ziel: true, neu: true, m: { x: 1 }, s: 0 }, { ziel: false, neu: false, m: { eigenes_passwort: true, x: 1 }, s: 1 }]);
@@ -468,4 +468,41 @@ test('Konto löschen: nur frisch angemeldet, räumt alles auf, andere behalten d
   assert.equal((await weg(b, { p_haushalt_loeschen: true }, mitPasswort())).haushalt_geloescht, true);for (const [t, s] of [['haushalte', 'id'], ['dokumente', 'haushalt_id'], ['kinder', 'haushalt_id'], ['einladungen', 'haushalt_id']]) assert.equal((await rows(`select 1 from public.${t} where ${s} = ${lit(h)}`)).length, 0, t);
   // Ohne Haushalt und ohne Profil. Das Token gilt noch eine Weile, damit entsteht aber nichts Neues.
   const c = await person(null);assert.equal((await weg(c, {}, mitPasswort())).status, 'geloescht');await assert.rejects(profil(c, { p_version: 0 }), e => e.state === '23503');
+});
+
+test('Registrierung: nur mit gültigem Code, jeder Code nur für ein Konto', async () => {
+  const neu = async (m, id = randomUUID()) => { await admin(`set role supabase_auth_admin;insert into auth.users (id, email, raw_user_meta_data) values (${lit(id)}, ${lit(id + '@example.org')}, ${m === null ? 'null' : lit(m)})`);return id };
+  await admin('delete from auth.users');const { a, b, h } = await haushalt(), nein = m => assert.rejects(neu(m), /einladung_ungueltig/);
+  for (const m of [null, {}, { einladung: null }, { einladung: '' }, { einladung: 'AAAA-AAAA-AAAA' }, { einladung: ['x'] }, { einladung: { a: 1 } }]) await nein(m);
+  // Einladung in den Haushalt: ein Konto, danach noch der Beitritt mit demselben Code
+  const e = await einladen(a, h), x = await neu({ einladung: e.code.toLowerCase(), eigenes_passwort: true });await nein({ einladung: e.code });
+  assert.deepEqual(await rows(`select raw_user_meta_data as m from auth.users where id = ${lit(x)}`), [{ m: { eigenes_passwort: true } }]);await profil(x);assert.equal((await beitreten(x, e.code)).status, 'beigetreten');
+  const w = await einladen(a, h);await rpc(a, 'einladung_widerrufen', { p_haushalt: h, p_id: w.id });await nein({ einladung: w.code });
+  const alt = await einladen(a, h);await admin(`update public.einladungen set gueltig_bis = now() - interval '1 second' where id = ${lit(alt.id)}`);await nein({ einladung: alt.code });
+  // Scheitert das Anlegen, bleibt der Code gültig
+  const f = await einladen(a, h);await assert.rejects(neu({ einladung: f.code }, a), e => e.state === '23505');await neu({ einladung: f.code });
+  // Links des Betreibers
+  assert.equal(await rpc(a, 'ist_betreiber'), false);await assert.rejects(rpc(a, 'konto_einladung_erstellen'), /nur_betreiber/);await admin(`insert into intern.betreiber values (${lit(a)})`);assert.equal(await rpc(a, 'ist_betreiber'), true);assert.equal(await rpc(b, 'ist_betreiber'), false);
+  const k = await rpc(a, 'konto_einladung_erstellen'), y = await neu({ einladung: k.code });await nein({ einladung: k.code });await profil(y);assert.equal((await beitreten(y, k.code)).status, 'code_ungueltig');
+  const k2 = await rpc(a, 'konto_einladung_erstellen');await assert.rejects(rpc(b, 'konto_einladung_widerrufen', { p_id: k2.id }), /einladung_unbekannt/);assert.deepEqual(await read(b, 'select id from public.kontoeinladungen'), []);assert.equal((await read(a, 'select id from public.kontoeinladungen')).length, 2);
+  await verboten(read(a, 'select code_hash from public.kontoeinladungen'));await verboten(write(a, `insert into intern.betreiber values (${lit(b)})`));await verboten(read(a, 'select 1 from intern.betreiber'));
+  await rpc(a, 'konto_einladung_widerrufen', { p_id: k2.id });await nein({ einladung: k2.code });
+  for (let i = 0; i < 20; i++) await rpc(a, 'konto_einladung_erstellen');await assert.rejects(rpc(a, 'konto_einladung_erstellen'), /zu_viele_links/);
+  // Zwei zugleich mit einem Code: genau eins entsteht
+  const z = await einladen(a, h), l = await Promise.allSettled([1, 2, 3, 4].map(() => neu({ einladung: z.code })));assert.equal(l.filter(r => r.status === 'fulfilled').length, 1);
+});
+test('Registrierung: höchstens 10 Konten je einladender Person in 30 Tagen, auch über neue Haushalte', async () => {
+  await admin('delete from auth.users');const neu = c => admin(`set role supabase_auth_admin;insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), gen_random_uuid()::text, ${lit({ einladung: c })})`), a = await person();
+  for (let r = 0; r < 2; r++) { const h = await anlegen(a);for (let i = 0; i < 5; i++) await neu((await einladen(a, h)).code);await rpc(a, 'haushalt_verlassen', { p_haushalt: h, p_loeschen_bestaetigt: true }) }
+  const h = await anlegen(a), e = await einladen(a, h);await assert.rejects(neu(e.code), /zu_viele_konten/);await admin(`update intern.registrierungen set am = now() - interval '31 days' where id = (select min(id) from intern.registrierungen where einlader = ${lit(a)})`);await neu(e.code);
+});
+test('Einladung ansehen: Name nur mit gültigem Code, Falsches zählt; Code bleibt nicht in den Anmeldedaten', async () => {
+  const { a, h } = await haushalt(), e = await einladen(a, h), x = await person();for (let i = 0; i < 8; i++) assert.deepEqual(await rpc(x, 'einladung_ansehen', { p_code: e.code }), { status: 'gueltig', haushalt: 'Zuhause', von: 'Test' });
+  for (let i = 0; i < 5; i++) assert.equal((await rpc(x, 'einladung_ansehen', { p_code: 'AAAA-AAAA-AAAA' })).status, 'code_ungueltig');assert.equal((await rpc(x, 'einladung_ansehen', { p_code: e.code })).status, 'zu_viele_versuche');assert.equal((await beitreten(x, e.code)).status, 'zu_viele_versuche');
+  await admin(`set role supabase_auth_admin;insert into auth.identities (user_id, identity_data) values (${lit(x)}, '{"email":"x","einladung":"y"}')`);assert.deepEqual(await rows(`select identity_data as d from auth.identities where user_id = ${lit(x)}`), [{ d: { email: 'x' } }]);
+});
+test('Registrierung: Obergrenze von 100 Konten', async () => {
+  await admin('delete from auth.users');const { a, h } = await haushalt(), e = await einladen(a, h), neu = () => admin(`set role supabase_auth_admin;insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'voll@example.org', ${lit({ einladung: e.code })})`);
+  await admin(`${ohnePruefung}insert into auth.users (id, email) select gen_random_uuid(), 'voll-' || i from generate_series(1, 100) i`);await assert.rejects(neu(), /voll/);
+  await admin(`${ohnePruefung}delete from auth.users where email like 'voll-%'`);await neu();
 });

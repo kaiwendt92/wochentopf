@@ -12,6 +12,7 @@ do $$ begin if not (select rolsuper from pg_roles where rolname = 'postgres') th
 create schema auth authorization supabase_auth_admin;
 create table auth.users (id uuid primary key, email text, encrypted_password text, raw_user_meta_data jsonb, updated_at timestamptz);
 create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade);
+create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade, identity_data jsonb not null);
 create schema extensions;
 create extension pgcrypto schema extensions;
 alter table auth.users owner to supabase_auth_admin;
@@ -23,7 +24,8 @@ create function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim', true), ''), nullif(current_setting('request.jwt.claims', true), ''))::jsonb
 $$;
 grant usage on schema auth to anon, authenticated, service_role, postgres;
-grant all on auth.users, auth.sessions to postgres;
+alter table auth.identities owner to supabase_auth_admin;
+grant all on auth.users, auth.sessions, auth.identities to postgres;
 grant usage on schema extensions to postgres;
 
 do $$ begin execute format('grant create on database %I to postgres', current_database()); end $$;

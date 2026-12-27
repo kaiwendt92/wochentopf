@@ -30,7 +30,7 @@ export const rows = async sql => JSON.parse(await admin(`select coalesce(json_ag
 const as = (uid, sql, nach = '', claims = {}) => admin(`begin;set local role ${uid ? 'authenticated' : 'anon'};set local "request.jwt.claims" = ${lit(JSON.stringify(uid ? { sub: uid, role: 'authenticated', ...claims } : { role: 'anon' }))};\n${sql};\n${nach}\ncommit;`);
 export const read = async (uid, sql) => JSON.parse(await as(uid, `select coalesce(json_agg(zeile), '[]') from (${sql}) zeile`));
 export const write = (uid, sql) => as(uid, sql);
-export const rpc = async (uid, fn, args = {}, nach, claims) => JSON.parse(await as(uid, `select public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`)})`, nach, claims));
+export const rpc = async (uid, fn, args = {}, nach, claims) => JSON.parse(await as(uid, `select to_jsonb(public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`)}))`, nach, claims));
 /* Anmeldung mit Passwort vor so vielen Sekunden, wie sie im Token steht */
 export const mitPasswort = (vor = 0) => ({ amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - vor }] });
 
@@ -42,9 +42,11 @@ export async function setup() {
 }
 export const teardown = () => exec(base, `drop database if exists ${name} with (force)`);
 
+/* Konten für Tests entstehen ohne Einladung, dafür ruht der Trigger auf auth.users */
+export const ohnePruefung = 'set session_replication_role = replica;';
 /* Bausteine */
 export async function person(o = {}) {
-  const id = randomUUID();await admin(`insert into auth.users values (${lit(id)}, ${lit(id + '@example.org')})`);
+  const id = randomUUID();await admin(`${ohnePruefung}insert into auth.users values (${lit(id)}, ${lit(id + '@example.org')})`);
   if (o !== null) await profil(id, o);
   return id;
 }

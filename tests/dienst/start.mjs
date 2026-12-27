@@ -4,7 +4,7 @@ import http from 'node:http';import fs from 'node:fs';import { createHash, creat
 const PORT = +process.env.DIENST_PORT || 8124, KEY = 'sb_publishable_test', GEHEIM = randomBytes(16);
 const cluster = starten(); process.env.TEST_DATABASE_URL = cluster.url;
 const db = await import('../db/db.mjs'), { lit } = db;
-let zu = false;
+let zu = false, zuRegistrierung = false;
 const ende = async () => { if (zu) return; zu = true; await db.teardown().catch(() => {}); cluster.stop(); process.exit(0) };
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, ende);
 try { await db.setup() } catch (e) { console.error(e); cluster.stop(); process.exit(1) }
@@ -30,6 +30,11 @@ async function auth(pfad, q, b, uid) {
   if (pfad === 'token' && q.get('grant_type') === 'password') {
     const u = await person(b.email), k = u && konten.get(u.id);
     return k && k.passwort === b.password ? { body: sitzung(u) } : nein(400, 'invalid_credentials', 'Invalid login credentials');
+  }
+  if (pfad === 'signup') {
+    if (zuRegistrierung) return nein(422, 'signup_disabled', 'Signups not allowed for this instance');if (await person(b.email)) return nein(422, 'user_already_exists', 'User already registered');
+    const id = crypto.randomUUID();try { await db.admin(`set role supabase_auth_admin;insert into auth.users (id, email, raw_user_meta_data) values (${lit(id)}, ${lit(b.email)}, ${lit(b.data || {})})`) } catch { return nein(500, 'unexpected_failure', 'Database error saving new user') }
+    const [m] = await db.rows(`select raw_user_meta_data as m from auth.users where id = ${lit(id)}`);konten.set(id, { passwort: b.password, meta: m.m });return { body: sitzung({ id, email: b.email }) };
   }
   if (pfad === 'user' && uid) {
     if (!konten.has(uid) || !await personId(uid)) return nein(403, 'user_not_found', 'User from sub claim in JWT does not exist');
@@ -105,9 +110,10 @@ function websocket(req, s) {
 const test = {
   person: async b => {
     const [da] = await db.rows(`select id from auth.users where email = ${lit(b.email)}`), id = da?.id || crypto.randomUUID();
-    if (!da) await db.admin(`insert into auth.users (id, email) values (${lit(id)}, ${lit(b.email)})`);
+    if (!da) await db.admin(`${db.ohnePruefung}insert into auth.users (id, email) values (${lit(id)}, ${lit(b.email)})`);
     if (!konten.has(id)) konten.set(id, { passwort: 'Testpasswort 1', meta: b.start ? {} : { eigenes_passwort: true } });return { id };
   },
+  registrierung: b => { zuRegistrierung = !b.an; return {} }, betreiber: async b => { await db.admin(`insert into intern.betreiber values (${lit(b.uid)})`); return {} },
   sql: async b => ({ zeilen: await db.rows(b.sql) }), admin: async b => { await db.admin(b.sql); await verteilen(); return {} },
   rpc: async b => { const r = await db.rpc(b.uid, b.f, b.args); await verteilen(); return r },
   profil: async b => { const r = await db.profil(b.uid, b.args); await verteilen(); return r },

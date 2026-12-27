@@ -5,7 +5,7 @@
 ## Entscheidungen
 
 - **Dienst:** Supabase Free. `supabase-js` liegt mit fester Version im Repo und wird nur geladen, wenn eine Konfiguration eingetragen ist.
-- **Anmeldung:** E-Mail und Passwort, die App verschickt keine Mails. Registrierung ist in Supabase abgeschaltet, Kai legt Personen mit Startpasswort an. Nach der ersten Anmeldung bittet die App um ein eigenes Passwort (mindestens 10 Zeichen). Geändert am 26.12.2026, vorher war ein Code per E-Mail geplant. Für einen kleinen Kreis war der Mailanbieter unnötiger Aufwand.
+- **Anmeldung:** E-Mail und Passwort, die App verschickt keine Mails. Ein Konto legt man selbst über einen Einladungslink an, ohne gültigen Link lehnt die Datenbank ab. Das Startpasswort gibt es nur noch nach „Passwort vergessen“. Nach der ersten Anmeldung bittet die App um ein eigenes Passwort (mindestens 10 Zeichen). Geändert am 26.12.2026, vorher war ein Code per E-Mail geplant. Für einen kleinen Kreis war der Mailanbieter unnötiger Aufwand.
 - **Haushalt:** genau einer je Person. Beitritt mit Einmalcode, 7 Tage gültig, widerrufbar.
 - **Gemeinsam:** Plan, frühere Pläne, Haken, eigene Artikel, Preise, Favoriten, Bewertungen, Märkte, Budget und übrige Planeinstellungen.
 - **Privat:** Allergien, Abneigungen, Ernährungsform, „kein Schwein“, Kalorien- und Makroziele. Nur die Person selbst liest sie.
@@ -49,7 +49,7 @@ Der Umzug zu Cloudflare Pages stand hier als letzter Punkt. Er ist jetzt Schritt
 
 ## Am echten Projekt zu prüfen
 
-- Anlegen von Personen im Dashboard bei abgeschalteter Registrierung
+- Registrierung über einen Link; danach prüfen, dass in `auth.identities` kein Feld `einladung` steht
 - Fehlermeldungen der Anmeldung bei unbekannter Adresse und falschem Passwort, der Nachbau folgt dort nur der Doku
 - Live-Abgleich und Entzug des Zugriffs
 
@@ -62,10 +62,14 @@ Reihenfolge einhalten. Menünamen laut Supabase-Doku vom Dezember 2026, mit (?) 
    - `_headers` setzt die Schutzregeln (Content-Security-Policy).
    - Der lokale Stand zieht nicht mit um, er bleibt unter der alten Adresse.
 2. **Projekt (erledigt):** „Wochentopf Frankfurt“ im Free-Tarif, Region `eu-central-1`.
-3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` , `0002_startpasswort.sql`, `0003_kinder.sql`, `0004_mengen.sql`, `0005_mahlzeiten.sql` und `0006_konto_loeschen.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
+3. **Datenbank (erledigt):** `supabase/migrations/0001_haushalte.sql` , `0002_startpasswort.sql`, `0003_kinder.sql`, `0004_mengen.sql`, `0005_mahlzeiten.sql` `0006_konto_loeschen.sql` und `0007_registrierung.sql` sind eingespielt und am echten Projekt geprüft. Künftige Änderungen als neue Migration.
 4. **Data API:** Unter „Integrations > Data API“ prüfen, dass `public` freigegeben ist und `intern` nicht. Die nötigen Rechte vergibt das SQL selbst.
-5. **Registrierung abschalten:** Unter „Authentication > Sign In / Providers“ die Einstellung „Allow new users to sign up“ ausschalten. „Allow anonymous sign-ins“ bleibt aus. In den Einstellungen des E-Mail-Anbieters dort „Require current password when changing password“ (Wortlaut kann abweichen) einschalten und die Mindestlänge auf 10 setzen: Die Prüfungen in der App allein lassen sich umgehen. „Require reauthentication“ aus lassen, das bräuchte Mails.
-6. **Personen anlegen:** Unter „Authentication > Users“ mit „Add user“ und „Auto Confirm User“, dazu ein zufälliges Startpasswort. Dieses der Person direkt geben. „Send invitation“ nicht nutzen, das verschickt eine Mail.
+5. **Anmeldung einstellen:** Unter „Authentication > Sign In / Providers“ (Wortlaut kann abweichen):
+   - „Allow new users to sign up“ **einschalten**. Ohne gültigen Einladungslink legt die Datenbank trotzdem kein Konto an (Trigger `nur_mit_einladung`).
+   - „Confirm email“ beim E-Mail-Anbieter **ausschalten**, die App verschickt keine Mails.
+   - „Allow anonymous sign-ins“ bleibt aus.
+   - „Require current password when changing password“ einschalten und die Mindestlänge auf 10 setzen: Die Prüfungen in der App allein lassen sich umgehen. „Require reauthentication“ aus lassen, das bräuchte Mails.
+6. **Personen einladen:** In der App unter „Konto“. Der Link in den Haushalt kommt von dessen Verwaltung, der Link für ein eigenes Konto nur vom Betreiber (Tabelle `intern.betreiber`, Eintrag von Hand). „Add user“ im Dashboard geht nicht mehr, weil dort kein Code dabei ist. Höchstens 100 Konten.
 7. **Passwort vergessen:** Im „SQL Editor“ `select intern.passwort_zuruecksetzen('name@example.org');` ausführen. Das zeigt einmal ein neues Startpasswort, meldet die Person überall ab und die App bittet sie danach um ein eigenes. Bereits offene Sitzungen können noch bis zu eine Stunde lesen und schreiben. Vorher sicherstellen, dass die Bitte wirklich von ihr kommt.
 8. **App verbinden (erledigt):** Project URL und „publishable key“ stehen in `konfig.js`. Beide sind öffentlich. Den „secret key“ nie eintragen: Die App und die Tests lehnen ihn ab. War er schon veröffentlicht, sofort in Supabase ersetzen.
 9. **Ausprobieren:** Mit zwei Adressen anmelden, Haushalt anlegen, einladen, Haken setzen. Danach die Liste „Am echten Projekt zu prüfen“ durchgehen.
@@ -93,7 +97,8 @@ Quelle: `supabase/migrations/0001_haushalte.sql`. Tests: `npm run test:db`. In S
 - **Einwilligung:** wird beim ersten Profil und bei jedem Beitritt mit Zeitpunkt festgehalten. Widerruf: austreten, dann `profil_loeschen`.
 - **Grenzen:** 10 Mitglieder, 5 offene Einladungen, 20 neue Einladungen je Stunde (auch widerrufene zählen), 5 Beitrittsversuche je Konto und Stunde, 500 frühere Pläne, 3000 Einzelwerte, 4 KB je Einzelwert, 32 KB je übrigem Dokument, 1 KB Ziele (gemessen in der Datenbank, etwas mehr als der JSON-Text). Höchstens 10 Ebenen tief, Zahlen bis 1e15 und 40 Nachkommastellen.
 - **Löschmarkierungen** zählen nicht zur Menge. Sie verschwinden nach 30 Tagen, und je Haushalt bleiben nur die 1000 neuesten.
-- **Bewusst hingenommen:** Ein Zweitkonto hat eigene Beitrittsversuche. Konten legt aber nur der Betreiber an, und gegen 60 Bit Zufall hilft das nicht. Wird ein Konto im Dashboard gelöscht, während es gerade speichert, kann Postgres sehr selten eine Seite mit `40P01` (Deadlock) abbrechen. Die Daten bleiben stimmig, Wiederholen genügt.
+- **Registrierung, bewusst hingenommen:** Weil es keine Mails gibt, ist eine Adresse nicht bestätigt, und wer eine Adresse kennt, kann über die Schnittstelle erfahren, ob sie ein Konto hat. Vor dem Zurücksetzen eines Passworts deshalb immer persönlich nachfragen.
+- **Bewusst hingenommen:** Ein Zweitkonto hat eigene Beitrittsversuche. Je einladender Person entstehen aber höchstens 10 Konten in 30 Tagen, und gegen 60 Bit Zufall hilft das nicht. Wird ein Konto im Dashboard gelöscht, während es gerade speichert, kann Postgres sehr selten eine Seite mit `40P01` (Deadlock) abbrechen. Die Daten bleiben stimmig, Wiederholen genügt.
 
 ### Funktionen (`supabase.rpc`)
 
