@@ -1,8 +1,13 @@
 {
- "stand": "2026-12-28",
+ "stand": "2026-12-30",
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
+   "aldi": [
+    0.89,
+    "2026-08-06",
+    "Auberginen Stk"
+   ],
    "edeka": [
     0.69,
     "2026-05-05",
@@ -52,19 +57,14 @@
   },
   "brokkoli": {
    "aldi": [
-    1.11,
-    "2026-02-28",
+    1.79,
+    "2026-04-18",
     "Brokkoli"
    ],
    "edeka": [
     1.11,
     "2026-01-24",
     "Broccoli, Kl. I"
-   ],
-   "lidl": [
-    2.49,
-    "2025-12-29",
-    "Broccoli"
    ],
    "netto": [
     1.49,
@@ -80,8 +80,8 @@
   "butter": {
    "edeka": [
     1.19,
-    "2026-12-22",
-    "Original Irische Butter"
+    "2026-09-12",
+    "Butter"
    ],
    "lidl": [
     1.19,
@@ -144,7 +144,7 @@
    "aldi": [
     1.75,
     "2026-04-08",
-    "Erdnuss Creme Crunchy"
+    "Erdnuss Creme creamy"
    ],
    "edeka": [
     1.75,
@@ -168,10 +168,15 @@
    ]
   },
   "feta": {
-   "edeka": [
-    1.51,
-    "2025-12-29",
+   "aldi": [
+    1.49,
+    "2026-04-18",
     "Hirtenkäse"
+   ],
+   "edeka": [
+    2.99,
+    "2026-01-24",
+    "Feta g.U."
    ],
    "netto": [
     0.98,
@@ -287,6 +292,11 @@
    ]
   },
   "hokkaido": {
+   "edeka": [
+    1.34,
+    "2026-09-28",
+    "Bio Hokkaido"
+   ],
    "rewe": [
     1.49,
     "2026-09-18",
@@ -294,6 +304,11 @@
    ]
   },
   "ingwer": {
+   "aldi": [
+    0.49,
+    "2026-04-18",
+    "Ingwer Bio"
+   ],
    "lidl": [
     0.49,
     "2026-06-19",
@@ -302,9 +317,9 @@
   },
   "joghurt": {
    "edeka": [
-    1,
-    "2026-06-02",
-    "Joghurt mild"
+    0.59,
+    "2026-05-29",
+    "Joghurt mild 3,5"
    ],
    "kaufland": [
     1.19,
@@ -352,6 +367,11 @@
    ]
   },
   "kidney": {
+   "aldi": [
+    0.69,
+    "2026-04-18",
+    "Kidneybohnen"
+   ],
    "kaufland": [
     0.55,
     "2026-03-19",
@@ -425,9 +445,9 @@
     "Speisequark, 40% Fett i.Tr."
    ],
    "netto": [
-    1.38,
-    "2026-10-24",
-    "Speisequark 20% Fett"
+    1.19,
+    "2026-12-29",
+    "Speisequark Magerstufe"
    ],
    "rewe": [
     1.98,
@@ -533,6 +553,11 @@
     0.78,
     "2026-06-02",
     "Mozzarella"
+   ],
+   "rewe": [
+    0.81,
+    "2026-12-28",
+    "Mozzarella"
    ]
   },
   "paprika": {
@@ -628,11 +653,6 @@
    ]
   },
   "reis": {
-   "edeka": [
-    4.58,
-    "2026-06-20",
-    "Basmatireis"
-   ],
    "rewe": [
     2.49,
     "2026-09-25",
@@ -658,11 +678,6 @@
     0.89,
     "2026-06-20",
     "GUT&GÜNSTIG Schlagsahne"
-   ],
-   "lidl": [
-    0.99,
-    "2025-12-29",
-    "Schlagsahne"
    ],
    "netto": [
     0.89,
@@ -691,7 +706,7 @@
    "rewe": [
     1.49,
     "2026-12-21",
-    "schwarze Bohnen"
+    "Schwarze Bohnen"
    ]
   },
   "seelachs": {
@@ -728,7 +743,7 @@
    ],
    "rewe": [
     1.69,
-    "2026-12-17",
+    "2026-12-28",
     "eierspätzle"
    ]
   },
@@ -759,7 +774,7 @@
   "tellerlinsen": {
    "rewe": [
     2.43,
-    "2026-12-21",
+    "2026-12-28",
     "Braune Linsen"
    ]
   },
@@ -768,6 +783,11 @@
     1.29,
     "2026-05-27",
     "Thunfisch"
+   ],
+   "rewe": [
+    1.29,
+    "2026-12-05",
+    "Thunfisch Filets in eigenem Saft"
    ]
   },
   "tofu": {
@@ -821,7 +841,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-12-10",
+    "2026-12-28",
     "Veganes Hack"
    ]
   },
@@ -851,9 +871,9 @@
     "Zwiebeln rot"
    ],
    "netto": [
-    1.07,
-    "2026-12-11",
-    "Heimische rote Zwiebeln"
+    0.72,
+    "2026-05-26",
+    "Rote Zwiebeln, Kl. II"
    ],
    "rewe": [
     0.83,
