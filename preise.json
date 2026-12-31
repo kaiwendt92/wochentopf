@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-30",
+ "stand": "2026-12-31",
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
@@ -66,11 +66,6 @@
     "2026-01-24",
     "Broccoli, Kl. I"
    ],
-   "netto": [
-    1.49,
-    "2025-12-30",
-    "Brokkoli, Kl. I"
-   ],
    "rewe": [
     1.49,
     "2026-08-17",
@@ -80,8 +75,8 @@
   "butter": {
    "edeka": [
     1.19,
-    "2026-09-12",
-    "Butter"
+    "2026-12-22",
+    "Original Irische Butter"
    ],
    "lidl": [
     1.19,
@@ -117,7 +112,7 @@
    ],
    "netto": [
     2.49,
-    "2026-12-18",
+    "2026-12-15",
     "Cashew Kerne"
    ],
    "rewe": [
@@ -154,7 +149,7 @@
    "kaufland": [
     1.69,
     "2026-12-18",
-    "American Style Erdnusscreme crunchy"
+    "American Style Erdnusscreme Creamy"
    ],
    "lidl": [
     1.79,
@@ -214,11 +209,6 @@
     0.49,
     "2026-09-24",
     "Lauchzwiebeln"
-   ],
-   "penny": [
-    0.45,
-    "2026-08-31",
-    ""
    ]
   },
   "garnelen": {
@@ -337,9 +327,9 @@
     "Joghurt mild 1,5% Fett"
    ],
    "rewe": [
-    0.9,
-    "2026-02-11",
-    "Joghurt mild"
+    0.89,
+    "2026-12-30",
+    "Joghurt"
    ]
   },
   "kartoffeln": {
@@ -381,11 +371,6 @@
     0.95,
     "2026-02-28",
     "Kidney Bohnen"
-   ],
-   "rewe": [
-    1.19,
-    "2026-03-07",
-    "Kidney-Bohnen"
    ]
   },
   "knoblauch": {
@@ -492,7 +477,7 @@
    ],
    "netto": [
     0.95,
-    "2026-12-08",
+    "2026-12-30",
     "Frische Vollmilch"
    ],
    "norma": [
@@ -533,9 +518,9 @@
     "Möhren Deutsche Klasse 1"
    ],
    "netto": [
-    0.85,
-    "2026-08-20",
-    "Heimische Speisemöhren"
+    1.49,
+    "2026-11-28",
+    "Karotten/Moehren lose"
    ],
    "rewe": [
     1.89,
@@ -544,11 +529,6 @@
    ]
   },
   "mozzarella": {
-   "aldi": [
-    0.85,
-    "2026-08-01",
-    "Mozzarella"
-   ],
    "edeka": [
     0.78,
     "2026-06-02",
@@ -556,7 +536,7 @@
    ],
    "rewe": [
     0.81,
-    "2026-12-28",
+    "2026-12-30",
     "Mozzarella"
    ]
   },
@@ -575,13 +555,6 @@
     1.34,
     "2026-08-17",
     "Rote Paprika Klasse 1"
-   ]
-  },
-  "passata": {
-   "netto": [
-    0.69,
-    "2026-07-25",
-    "Tomaten/Tetrapack passierte"
    ]
   },
   "penne": {
@@ -606,9 +579,9 @@
     "Fusilli Tricolore"
    ],
    "rewe": [
-    0.85,
-    "2026-04-17",
-    "Fusilli"
+    0.88,
+    "2026-09-04",
+    "Rigatoni Penne Rigate Nº73"
    ]
   },
   "pesto": {
@@ -705,7 +678,7 @@
   "schwarzebohnen": {
    "rewe": [
     1.49,
-    "2026-12-21",
+    "2026-12-30",
     "Schwarze Bohnen"
    ]
   },
@@ -841,7 +814,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-12-28",
+    "2026-12-10",
     "Veganes Hack"
    ]
   },
