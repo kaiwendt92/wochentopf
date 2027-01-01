@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-31",
+ "stand": "2027-01-01",
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
@@ -44,11 +44,6 @@
    ]
   },
   "bratwurst": {
-   "kaufland": [
-    2.81,
-    "2026-08-05",
-    "Rostbratwurst"
-   ],
    "netto": [
     3.03,
     "2026-07-25",
@@ -74,9 +69,9 @@
   },
   "butter": {
    "edeka": [
-    1.19,
-    "2026-12-22",
-    "Original Irische Butter"
+    1.05,
+    "2026-05-05",
+    "Butter"
    ],
    "lidl": [
     1.19,
@@ -144,12 +139,12 @@
    "edeka": [
     1.75,
     "2026-11-11",
-    "Erdnusscreme creamy"
+    "Erdnuss-Creme"
    ],
    "kaufland": [
     1.69,
     "2026-12-18",
-    "American Style Erdnusscreme Creamy"
+    "American Style Erdnusscreme crunchy"
    ],
    "lidl": [
     1.79,
@@ -159,7 +154,7 @@
    "netto": [
     1.75,
     "2026-11-02",
-    "Erdnuss Creme Creamy"
+    "Erdnuss Creme Crunchy"
    ]
   },
   "feta": {
@@ -209,6 +204,11 @@
     0.49,
     "2026-09-24",
     "Lauchzwiebeln"
+   ],
+   "penny": [
+    0.45,
+    "2026-08-31",
+    ""
    ]
   },
   "garnelen": {
@@ -238,7 +238,7 @@
    ],
    "rewe": [
     1.24,
-    "2026-09-12",
+    "2026-09-04",
     "Brechbohnen"
    ]
   },
@@ -316,11 +316,6 @@
     "2026-08-11",
     "Naturjoghurt"
    ],
-   "lidl": [
-    0.65,
-    "2026-11-25",
-    "Joghurt 3,5%"
-   ],
    "netto": [
     0.99,
     "2026-06-01",
@@ -339,15 +334,15 @@
     "Speisekartoffel vorwiegend festkochend"
    ],
    "netto": [
-    1.78,
-    "2026-04-08",
-    "Kartoffeln mehlig kochend"
+    2.69,
+    "2026-12-30",
+    "Kartoffeln"
    ]
   },
   "kichererbsen": {
    "aldi": [
     0.59,
-    "2026-05-27",
+    "2026-04-18",
     "Kichererbsen"
    ],
    "rewe": [
@@ -371,14 +366,14 @@
     0.95,
     "2026-02-28",
     "Kidney Bohnen"
+   ],
+   "rewe": [
+    1.19,
+    "2026-03-07",
+    "Kidney-Bohnen"
    ]
   },
   "knoblauch": {
-   "edeka": [
-    0.8,
-    "2026-01-24",
-    "Knoblauch"
-   ],
    "netto": [
     0.4,
     "2026-07-30",
@@ -518,9 +513,9 @@
     "Möhren Deutsche Klasse 1"
    ],
    "netto": [
-    1.49,
-    "2026-11-28",
-    "Karotten/Moehren lose"
+    0.85,
+    "2026-08-20",
+    "Heimische Speisemöhren"
    ],
    "rewe": [
     1.89,
@@ -529,6 +524,11 @@
    ]
   },
   "mozzarella": {
+   "aldi": [
+    0.85,
+    "2026-08-01",
+    "Mozzarella"
+   ],
    "edeka": [
     0.78,
     "2026-06-02",
@@ -557,6 +557,13 @@
     "Rote Paprika Klasse 1"
    ]
   },
+  "passata": {
+   "netto": [
+    0.69,
+    "2026-07-25",
+    "Tomaten passierte"
+   ]
+  },
   "penne": {
    "aldi": [
     0.69,
@@ -577,11 +584,6 @@
     1.19,
     "2026-10-12",
     "Fusilli Tricolore"
-   ],
-   "rewe": [
-    0.88,
-    "2026-09-04",
-    "Rigatoni Penne Rigate Nº73"
    ]
   },
   "pesto": {
@@ -626,6 +628,11 @@
    ]
   },
   "reis": {
+   "edeka": [
+    4.58,
+    "2026-06-20",
+    "Basmatireis"
+   ],
    "rewe": [
     2.49,
     "2026-09-25",
@@ -668,11 +675,6 @@
     0.79,
     "2026-06-06",
     "Frischer Schmand"
-   ],
-   "netto": [
-    1.29,
-    "2026-07-29",
-    "Schmand"
    ]
   },
   "schwarzebohnen": {
@@ -733,8 +735,8 @@
    ],
    "netto": [
     1.39,
-    "2026-12-22",
-    "Spaghetti"
+    "2026-04-25",
+    "Spaghettini"
    ]
   },
   "suesskartoffel": {
@@ -814,7 +816,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-12-10",
+    "2026-12-28",
     "Veganes Hack"
    ]
   },
