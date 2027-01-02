@@ -1,5 +1,5 @@
 {
- "stand": "2027-01-01",
+ "stand": "2027-01-02",
  "quelle": "Open Prices (Open Food Facts), ODbL 1.0",
  "p": {
   "aubergine": {
@@ -44,6 +44,11 @@
    ]
   },
   "bratwurst": {
+   "kaufland": [
+    2.81,
+    "2026-08-05",
+    "Rostbratwurst"
+   ],
    "netto": [
     3.03,
     "2026-07-25",
@@ -69,9 +74,9 @@
   },
   "butter": {
    "edeka": [
-    1.05,
-    "2026-05-05",
-    "Butter"
+    1.19,
+    "2026-12-22",
+    "Original Irische Butter"
    ],
    "lidl": [
     1.19,
@@ -139,12 +144,12 @@
    "edeka": [
     1.75,
     "2026-11-11",
-    "Erdnuss-Creme"
+    "Erdnusscreme creamy"
    ],
    "kaufland": [
     1.69,
     "2026-12-18",
-    "American Style Erdnusscreme crunchy"
+    "American Style Erdnusscreme Creamy"
    ],
    "lidl": [
     1.79,
@@ -154,7 +159,7 @@
    "netto": [
     1.75,
     "2026-11-02",
-    "Erdnuss Creme Crunchy"
+    "Erdnuss Creme Creamy"
    ]
   },
   "feta": {
@@ -172,11 +177,6 @@
     0.98,
     "2026-10-12",
     "Hirtenkäse, 27 % Fett i. Tr."
-   ],
-   "norma": [
-    2.79,
-    "2026-12-14",
-    "Feta"
    ],
    "rewe": [
     2.89,
@@ -231,14 +231,9 @@
     "2026-05-29",
     "Edeka Brechbohnen"
    ],
-   "netto": [
-    0.98,
-    "2026-08-29",
-    "Brechbohnen"
-   ],
    "rewe": [
     1.24,
-    "2026-09-04",
+    "2026-09-12",
     "Brechbohnen"
    ]
   },
@@ -316,10 +311,15 @@
     "2026-08-11",
     "Naturjoghurt"
    ],
+   "lidl": [
+    0.65,
+    "2026-11-25",
+    "Joghurt 3,5%"
+   ],
    "netto": [
     0.99,
     "2026-06-01",
-    "Joghurt mild 1,5% Fett"
+    "Joghurt Natur 3,5 % Fett"
    ],
    "rewe": [
     0.89,
@@ -374,6 +374,11 @@
    ]
   },
   "knoblauch": {
+   "edeka": [
+    0.8,
+    "2026-01-24",
+    "Knoblauch"
+   ],
    "netto": [
     0.4,
     "2026-07-30",
@@ -414,11 +419,6 @@
    ]
   },
   "magerquark": {
-   "aldi": [
-    1.58,
-    "2026-12-18",
-    "Speisequark 40 % Fett"
-   ],
    "edeka": [
     1.38,
     "2026-01-24",
@@ -460,11 +460,6 @@
     "2026-09-24",
     "Frische Vollmilch 3,5%"
    ],
-   "kaufland": [
-    0.88,
-    "2026-12-22",
-    "H-Milch 3.5%"
-   ],
    "lidl": [
     0.95,
     "2026-06-19",
@@ -493,8 +488,8 @@
   },
   "moehre": {
    "aldi": [
-    1.79,
-    "2026-07-22",
+    1.59,
+    "2026-04-18",
     "Karotten"
    ],
    "edeka": [
@@ -524,11 +519,6 @@
    ]
   },
   "mozzarella": {
-   "aldi": [
-    0.85,
-    "2026-08-01",
-    "Mozzarella"
-   ],
    "edeka": [
     0.78,
     "2026-06-02",
@@ -575,6 +565,11 @@
     "2026-06-18",
     "Nudeln - Farfalle"
    ],
+   "kaufland": [
+    0.79,
+    "2026-05-16",
+    "Fusilli"
+   ],
    "lidl": [
     0.69,
     "2026-08-22",
@@ -584,6 +579,11 @@
     1.19,
     "2026-10-12",
     "Fusilli Tricolore"
+   ],
+   "rewe": [
+    0.88,
+    "2026-09-04",
+    "Rigatoni Penne Rigate Nº73"
    ]
   },
   "pesto": {
@@ -675,6 +675,11 @@
     0.79,
     "2026-06-06",
     "Frischer Schmand"
+   ],
+   "netto": [
+    1.29,
+    "2026-07-29",
+    "Schmand"
    ]
   },
   "schwarzebohnen": {
@@ -718,7 +723,7 @@
    ],
    "rewe": [
     1.69,
-    "2026-12-28",
+    "2026-12-17",
     "eierspätzle"
    ]
   },
@@ -735,8 +740,8 @@
    ],
    "netto": [
     1.39,
-    "2026-04-25",
-    "Spaghettini"
+    "2026-12-22",
+    "Spaghetti"
    ]
   },
   "suesskartoffel": {
@@ -754,11 +759,6 @@
    ]
   },
   "thunfisch": {
-   "aldi": [
-    1.29,
-    "2026-05-27",
-    "Thunfisch"
-   ],
    "rewe": [
     1.29,
     "2026-12-05",
@@ -816,7 +816,7 @@
   "veganhack": {
    "rewe": [
     1.77,
-    "2026-12-28",
+    "2026-12-10",
     "Veganes Hack"
    ]
   },
