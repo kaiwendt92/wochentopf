@@ -308,34 +308,54 @@ frpancakes:[20,['Bananen, Eier, Haferflocken, Milch und Zimt 20 Sekunden auf Stu
 const SIPPE=[['Tomaten','kirschtomaten tomatendose passata tomatenmark'],['Zwiebeln und Lauch','zwiebel fruehlingszwiebel lauch'],['Paprika und Chili','paprika paprikapulver chili currypaste curry'],['Bohnen','kidney schwarzebohnen weissebohnen gruenebohnen'],['Linsen','linsenrot tellerlinsen linsennudeln'],['Zitrusfrüchte','zitrone limette hummus'],['Mais','mais staerke'],['Reis','reis risotto reisnudeln'],['Kartoffeln','kartoffeln gnocchi'],['Geflügel','haehnchen putenbrust putenaufschnitt'],['Rindfleisch','rinderhack gemischteshack gulasch'],['Schweinefleisch','gemischteshack speck bratwurst wiener schnitzel'],['Weizen','spaghetti penne couscous bulgur gnocchi spaetzle mie lasagneplatten tortillas fladenbrot burger mehl paniermehl sojasauce veganhack vollkornbrot'],['Kürbis und Zucchini','hokkaido zucchini'],['Knoblauch','knoblauch currypaste pesto hummus'],['Ingwer','ingwer currypaste curry'],['Cashew','cashew pesto'],['Walnüsse','walnuss pesto'],['Kichererbsen','kichererbsen hummus'],['Gurken','gurke gewuerzgurken'],['Beeren','beeren konfituere'],['Hafer','haferflocken haferdrink hafersahne'],['Koriander','koriander currypaste curry'],['Kreuzkümmel','kreuzkuemmel curry'],['Senf','senf curry bratwurst wiener gewuerzgurken']].map(([n,z])=>[n,z.split(' ')]);
 const sippe=id=>SIPPE.find(x=>x[1][0]===id)||SIPPE.find(x=>x[1].includes(id)&&!SIPPE.some(y=>y[1][0]===id));
 const allergieZutaten=a=>{const id=a.slice(2);return a.startsWith('z_')&&Object.hasOwn(ING,id)?[...new Set([id,...(sippe(id)?.[1]||[])])]:[]};
-const allergieOk=a=>typeof a==='string'&&(Object.hasOwn(ALLERG,a)||a.startsWith('z_')&&!a.startsWith('z_e-')&&Object.hasOwn(ING,a.slice(2)));
+const allergieOk=a=>typeof a==='string'&&(Object.hasOwn(ALLERG,a)||a.startsWith('z_')&&!/^z_[ef]-/.test(a)&&Object.hasOwn(ING,a.slice(2)));
 const allergieName=a=>Object.hasOwn(ALLERG,a)?ALLERG[a]:allergieZutaten(a).length?sippe(a.slice(2))?.[0]||ING[a.slice(2)].n.replace(/ \(.*/,''):a;
 /* ---- Eigene Zutaten und Rezepte eines Haushalts ----
    Sie kommen aus der Datenbank und werden wie die der App in ING, REC und RBY eingesetzt. Alles läuft vorher durch eigenZutat und
    eigenRezept: Die Oberfläche setzt Namen und Schritte direkt in HTML ein, deshalb gibt es hier keine Zeichen, die dort etwas bedeuten.
    Unbrauchbares ergibt null. Fehlt einem Rezept dadurch eine Zutat, gilt es als unvollständig und wird nie eingeplant. */
-const EIGEN=/^e-[a-z0-9]{6,30}$/,EINHEIT=['g','ml','Stk','EL','TL'],ARTEN={'':'Rein pflanzlich',v:'Mit Milch, Ei oder Honig',f:'Fisch oder Meeresfrüchte',m:'Fleisch, kein Schwein',s:'Schwein'};
+const EIGEN=/^e-[a-z0-9]{6,30}$/,UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,EINHEIT=['g','ml','Stk','EL','TL'],ARTEN={'':'Rein pflanzlich',v:'Mit Milch, Ei oder Honig',f:'Fisch oder Meeresfrüchte',m:'Fleisch, kein Schwein',s:'Schwein'};
 const klar=(v,max)=>Array.from(String(v).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,' ').replace(/</g,'‹').replace(/>/g,'›').replace(/["“„]/g,'”').replace(/['`]/g,'’').replace(/&(?=[#\w]+;)/g,'& ').replace(/\s+/g,' ').trim()).slice(0,max).join('').trim();
 const eigenZahl=(x,lo,hi)=>typeof x==='number'&&x>=lo&&x<=hi?Math.round(x*1000)/1000:null,istObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 function eigenZutat(v){if(!istObj(v)||typeof v.n!=='string'||!EINHEIT.includes(v.u)||!Number.isInteger(v.a)||!AISLES[v.a]||typeof v.kind!=='string'||!Object.hasOwn(ARTEN,v.kind))return null;
  // Allergene und Bestandteile müssen beantwortet sein. Kennt diese Version eines nicht, darf sie die Zutat nicht verwenden.
- if(!Array.isArray(v.al)||!v.al.every(x=>typeof x==='string'&&Object.hasOwn(ALLERG,x))||!Array.isArray(v.mit)||v.mit.length>40||!v.mit.every(x=>typeof x==='string'&&!x.startsWith('e-')&&Object.hasOwn(ING,x)))return null;
+ if(!Array.isArray(v.al)||!v.al.every(x=>typeof x==='string'&&Object.hasOwn(ALLERG,x))||!Array.isArray(v.mit)||v.mit.length>40||!v.mit.every(x=>typeof x==='string'&&!/^[ef]-/.test(x)&&Object.hasOwn(ING,x)))return null;
  const n=klar(v.n,60),lose=v.u==='g'||v.u==='ml',r={n,u:v.u,pack:eigenZahl(v.pack,.1,20000),price:eigenZahl(v.price,0,500),a:v.a,al:[...new Set(v.al)],kind:v.kind,g:lose?1:eigenZahl(v.g,.1,5000),nw:Array.isArray(v.nw)&&v.nw.length===4?v.nw.map((x,i)=>eigenZahl(x,0,i?100:950)):[null],mit:[...new Set(v.mit)]};
  return !n||[r.pack,r.price,r.g,...r.nw].includes(null)||r.nw[1]+r.nw[2]+r.nw[3]>101?null:{...r,...(v.weg===true?{weg:true}:{})}}
 function eigenRezept(v){if(!istObj(v)||typeof v.n!=='string'||typeof v.k!=='string'||!(Object.hasOwn(CUISINE,v.k)||Object.hasOwn(KAT,v.k))||!istObj(v.z)||!Array.isArray(v.s))return null;
  const n=klar(v.n,80),z=Object.entries(v.z).map(([x,m])=>[x,eigenZahl(m,.001,20000)]),s=v.s.filter(x=>typeof x==='string').map(x=>klar(x,1000)).filter(Boolean),t=eigenZahl(v.t,1,600),p=eigenZahl(v.p,1,12);
  if(!n||!t||!p||!s.length||s.length>30||s.length<v.s.length||!z.length||z.length>40||z.some(([x,m])=>!m||!/^[a-z]{2,30}$/.test(x)&&!EIGEN.test(x)))return null;
- return {n,k:v.k,t:Math.round(t),p:Math.round(p),z:Object.fromEntries(z),s,...(v.auf===true?{auf:true}:{}),...(v.o?{o:1}:{}),...(v.m?{m:1}:{}),...(v.weg===true?{weg:true}:{})}}
+ return {n,k:v.k,t:Math.round(t),p:Math.round(p),z:Object.fromEntries(z),s,...(v.auf===true?{auf:true}:{}),...(v.o?{o:1}:{}),...(v.m?{m:1}:{}),...(typeof v.aus==='string'&&UUID.test(v.aus)?{aus:v.aus}:{}),...(v.weg===true?{weg:true}:{})}}
 const FARBEN=['#7fb03c','#f1e2b8','#c2603c','#d9a441','#b98a55','#8cc152','#c9a27a','#e9d9a0'];
+const RANG=['','v','f','m','s'];
+function zutatRein(id,v,weg){const drin=v.mit.map(x=>ING[x]),al=[...new Set([...v.al,...drin.flatMap(x=>x.al)])];
+ // Wer Milch als Allergen ankreuzt, meint keine vegane Zutat. Es zählt immer die strengere Angabe.
+ const kind=RANG[Math.max(...[v.kind,...drin.map(x=>x.kind),al.some(x=>x==='fisch'||x==='krebs')?'f':al.some(x=>x==='milch'||x==='ei')?'v':''].map(x=>RANG.indexOf(x)))];
+ ING[id]={id,n:v.n,u:v.u,pack:v.pack,price:v.price,a:v.a,al,kind,kcal:v.nw[0],p:v.nw[1],c:v.nw[2],f:v.nw[3],g:v.g,col:FARBEN[v.a],sh:v.a===6?'':'c',mit:v.mit,eigen:true,weg:!!weg,roh:v}}
+function rezeptRein(id,v,weg){const da=Object.entries(v.z).filter(([x])=>Object.hasOwn(ING,x));
+ return RBY[id]=rechne({i:id,n:v.n,k:v.k,t:v.t,z:Object.fromEntries(da),s:v.s,auf:!!v.auf,...(v.o?{o:1}:{}),...(v.m?{m:1}:{}),eigen:true,por:v.p,weg:!!weg,defekt:da.length<Object.keys(v.z).length,roh:v})}
+const raeume=v=>{for(const o of [ING,RBY])for(const id of Object.keys(o))if(id.startsWith(v))delete o[id]};
 /* Setzt alle eigenen Zutaten und Rezepte neu ein. {id: Inhalt}, ohne Angaben wird nur aufgeräumt. */
-function eigenEinsetzen(zutaten={},rezepte={}){for(const o of [ING,RBY])for(const id of Object.keys(o))if(id.startsWith('e-'))delete o[id];for(let i=REC.length;i--;)if(REC[i].eigen)REC.splice(i,1);
- const rang=['','v','f','m','s'];
- for(const id of Object.keys(zutaten).sort()){const v=EIGEN.test(id)&&eigenZutat(zutaten[id]);if(!v)continue;const drin=v.mit.map(x=>ING[x]),al=[...new Set([...v.al,...drin.flatMap(x=>x.al)])];
-  // Wer Milch als Allergen ankreuzt, meint keine vegane Zutat. Es zählt immer die strengere Angabe.
-  const kind=rang[Math.max(...[v.kind,...drin.map(x=>x.kind),al.some(x=>x==='fisch'||x==='krebs')?'f':al.some(x=>x==='milch'||x==='ei')?'v':''].map(x=>rang.indexOf(x)))];
-  ING[id]={id,n:v.n,u:v.u,pack:v.pack,price:v.price,a:v.a,al,kind,kcal:v.nw[0],p:v.nw[1],c:v.nw[2],f:v.nw[3],g:v.g,col:FARBEN[v.a],sh:v.a===6?'':'c',mit:v.mit,eigen:true,weg:!!v.weg,roh:v}}
- for(const id of Object.keys(rezepte).sort()){const v=EIGEN.test(id)&&eigenRezept(rezepte[id]);if(!v)continue;const da=Object.entries(v.z).filter(([x])=>Object.hasOwn(ING,x));
-  const r=RBY[id]=rechne({i:id,n:v.n,k:v.k,t:v.t,z:Object.fromEntries(da),s:v.s,auf:!!v.auf,...(v.o?{o:1}:{}),...(v.m?{m:1}:{}),eigen:true,por:v.p,weg:!!v.weg,defekt:da.length<Object.keys(v.z).length,roh:v});if(!v.weg)REC.push(r)}}
+function eigenEinsetzen(zutaten={},rezepte={}){raeume('e-');for(let i=REC.length;i--;)if(REC[i].eigen)REC.splice(i,1);
+ for(const id of Object.keys(zutaten).sort()){const v=EIGEN.test(id)&&eigenZutat(zutaten[id]);if(v)zutatRein(id,v,v.weg)}
+ for(const id of Object.keys(rezepte).sort()){const v=EIGEN.test(id)&&eigenRezept(rezepte[id]);if(!v)continue;const r=rezeptRein(id,v,v.weg);if(!v.weg)REC.push(r)}}
+/* Klingt der Name nach einem Allergen, das nicht angekreuzt ist? Beim Anlegen fragt die App nach. Bei Zutaten anderer zählt es vorsorglich mit. */
+const VERDACHT={gluten:/weizen|dinkel|roggen|gerste|nudel|pasta|spätzle|mehl|brot|brötchen|semmel|toast|grieß|couscous|bulgur|seitan|panier/,milch:/milch|käse|sahne|joghurt|butter|quark|mozzarella|parmesan|skyr|schmand|molke/,ei:/(^|[^a-zäöü])eier?([^a-zäöü]|$)|eigelb|eiweiß|eiklar|rührei|spiegelei|omelett|mayo/,nuss:/mandel|haselnu|walnu|cashew|pistazi|pekan|nuss|nüss/,erdnuss:/erdnu/,soja:/soja|tofu|tempeh|miso|edamame/,sesam:/sesam|tahin/,fisch:/fisch|lachs|forelle|hering|sardell|makrele/,krebs:/garnel|krabb|shrimp|krebs|hummer|scampi|meeresfr/,sellerie:/sellerie/,senf:/senf/,alkohol:/(^|[^h])wein|bier|sekt|champagner|prosecco|likör|schnaps|cognac|brandy|kirschwasser|grappa|ouzo|tequila|obstler|whisk|wodka|sherry|marsala|mirin|sake([^a-zäöü]|$)|(^|[^a-zäöü])(rum|gin|korn)([^a-zäöü]|$)/},HARMLOS={alkohol:/wein(essig|traube|blätt|blatt|stein|berg)|bier(schinken|wurst|hefe)|insekt/g,milch:/(kokos|hafer|mandel|reis|soja)(milch|joghurt|sahne)|erdnussbutter|kakaobutter/g,nuss:/erdnu|muskatnu|kokosnu/g};
+const verdacht=(n,al)=>Object.keys(VERDACHT).filter(k=>VERDACHT[k].test(n.toLowerCase().replace(HARMLOS[k]||/$^/,' '))&&!al.includes(k));
+const fremdeZutat=v=>{const w=eigenZutat(v);return w&&{...w,al:[...w.al,...verdacht(w.n,w.al)]}};
+/* Öffentliche Rezepte anderer zum Ansehen, unter eigenen Kennungen mit f-. Sie stehen nie in REC, werden also nie eingeplant.
+   liste: [{id, von, inhalt:{rezept, zutaten}, …}]. Was sich nicht vollständig lesen lässt, fällt weg. */
+function fremdEinsetzen(liste=[]){raeume('f-');return liste.flatMap(x=>{const v=UUID.test(x?.id)&&eigenRezept(x.inhalt?.rezept),zs=x?.inhalt?.zutaten;if(!v||!istObj(zs))return [];const pre='f-'+x.id,z={};
+ for(const [i,m] of Object.entries(v.z)){if(!EIGEN.test(i)){z[i]=m;continue}const w=Object.hasOwn(zs,i)&&fremdeZutat(zs[i]);if(!w)return [];zutatRein(pre+'-'+i,w,true);z[pre+'-'+i]=m}
+ return rezeptRein(pre,{...v,z},true).defekt?[]:[{id:x.id,rid:pre,von:klar(x.von||'',40)||'jemand',am:String(x.geaendert_am||''),mein:x.mein===true,aus:x.aus===true,inhalt:x.inhalt}]})}
+/* Kopie eines öffentlichen Rezepts für den eigenen Haushalt. Eine eigene Zutat gleichen Namens wird nur weiterverwendet, wenn sie bei
+   Allergenen, Herkunft und Bestandteilen mindestens so streng ist. Sonst kommt eine neue dazu. Ergebnis {rezept, zutaten} oder null. */
+function kopieBauen(id,inhalt,eigene,neueId){const r=eigenRezept(inhalt?.rezept),zs=inhalt?.zutaten;if(!r||!istObj(zs))return null;const zutaten={},z={},name=x=>x.n.toLowerCase(),alle=()=>Object.entries({...eigene,...zutaten}).filter(([,x])=>!x.weg);
+ for(const [i,m] of Object.entries(r.z)){let ziel=i;if(EIGEN.test(i)){const roh=Object.hasOwn(zs,i)&&fremdeZutat(zs[i]);if(!roh)return null;const {weg,...w}=roh;
+   ziel=alle().find(([,a])=>name(a)===name(w)&&a.u===w.u&&a.g===w.g&&w.al.every(x=>a.al.includes(x))&&w.mit.every(x=>a.mit.includes(x))&&RANG.indexOf(a.kind)>=RANG.indexOf(w.kind))?.[0];
+   if(!ziel){const n0=w.n;for(let k=2;alle().some(([,a])=>name(a)===name(w));k++)w.n=Array.from(n0).slice(0,54).join('')+` (${k})`;ziel=neueId();zutaten[ziel]=w}}
+  else if(!Object.hasOwn(ING,i))return null;z[ziel]=Math.round(((z[ziel]||0)+m)*1000)/1000}
+ const {weg,...rest}=r;return {zutaten,rezept:{...rest,z,aus:id}}}
 /* Steht ein eigenes Rezept im Plan, das (noch) nicht da ist, hält ein Platzhalter die Stelle. Er gilt nie als verträglich. */
 const eigenPlatz=id=>typeof id==='string'&&EIGEN.test(id)&&!Object.hasOwn(RBY,id)?RBY[id]=rechne({i:id,n:'Rezept nicht verfügbar',k:'de',t:30,z:{},s:['Dieses Rezept ist gerade nicht verfügbar.'],auf:false,eigen:true,por:2,weg:true,defekt:true}):RBY[id];
 /* Allergie gegen einzelne Zutaten: Bei eigenen zählen die angegebenen Bestandteile und zur Sicherheit auch der Name */

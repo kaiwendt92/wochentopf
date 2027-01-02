@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import { app, seeded, settings, slots } from '../helper.mjs';
-const { ING, REC, RBY, eigenZutat, eigenRezept, eigenEinsetzen, eigenPlatz, safe, matches, makePlan, klar, needs, cost } = app, j = x => JSON.parse(JSON.stringify(x));
+const { ING, REC, RBY, eigenZutat, eigenRezept, eigenEinsetzen, eigenPlatz, fremdEinsetzen, kopieBauen, safe, matches, makePlan, klar, needs, cost } = app, j = x => JSON.parse(JSON.stringify(x));
 const zut = (o = {}) => ({ n: 'Rosenkohl', u: 'g', pack: 500, price: 1.99, a: 0, al: [], kind: '', g: 1, nw: [39, 4.5, 2.3, .3], mit: [], ...o }), rez = (o = {}) => ({ n: 'Rosenkohlpfanne', k: 'de', t: 25, p: 4, z: { 'e-rosen1': 400, kartoffeln: 300 }, s: ['Schneiden.', 'Braten.'], ...o });
 const setze = (z = {}, r = {}) => eigenEinsetzen({ 'e-rosen1': zut(z) }, { 'e-pfanne': rez(r) }), n0 = REC.length, i0 = Object.keys(ING).length;
-test.afterEach(() => { eigenEinsetzen(); assert.equal(REC.length, n0); assert.equal(Object.keys(ING).length, i0); assert.ok(!Object.keys(RBY).some(x => x.startsWith('e-'))) });
+test.afterEach(() => { eigenEinsetzen(); fremdEinsetzen(); assert.equal(REC.length, n0); assert.equal(Object.keys(ING).length, i0); assert.ok(!Object.keys(RBY).some(x => x.startsWith('e-'))) });
 
 test('Eigene Texte enthalten nie Zeichen, die im HTML etwas bedeuten', () => {
   for (const x of ['<img src=x onerror=alert(1)>', '"><script>', "' onclick='x", '&lt;b&gt;', '`${x}`', '\u202Eabc\u0000\n<svg/onload=1>']) { const t = klar(x, 200); assert.ok(!/[<>"'`\n\u202E\u0000]|&[#\w]+;/.test(t), t);
@@ -48,4 +48,21 @@ test('Der Planer nimmt eigene Rezepte, gelöschte nur noch, wenn sie festgehalte
 test('Alkohol zählt wie ein Allergen, Sojasauce ausdrücklich nicht', () => {
   const s = settings({ allergies: ['alkohol'] }); setze({ n: 'Weißwein', al: ['alkohol'] }); assert.ok(!safe(RBY['e-pfanne'], s)); setze(); assert.ok(safe(RBY['e-pfanne'], s));
   for (const r of REC) if ('sojasauce' in r.z) assert.ok(safe(r, s), r.i);
+});
+
+const U = '11111111-2222-4333-8444-555555555555', oeff = (z = {}, r = {}, o = {}) => ({ id: U, von: 'Anna', geaendert_am: '2026-12-28', mein: false, aus: false, inhalt: { rezept: rez(r), zutaten: { 'e-rosen1': zut(z) } }, ...o });
+test('Öffentliche Rezepte: nur lesbare erscheinen, nie im Planer, nie mit HTML', () => {
+  const [x] = fremdEinsetzen([oeff({ n: '<i>Kohl' }, { n: '<img src=x>' }, { von: '<b onclick=x>Anna"' })]), r = RBY[x.rid]; assert.ok(!/[<>"]/.test(x.von + r.n + Object.keys(r.z).map(i => ING[i].n)));
+  assert.ok(!REC.some(y => y.i.startsWith('f-'))); assert.ok(r.weg); assert.ok(!app.allergieOk('z_f-' + U + '-e-rosen1')); assert.ok(!safe(RBY[fremdEinsetzen([oeff({ al: ['nuss'] })])[0].rid], settings({ allergies: ['nuss'] })));
+  for (const [n, a] of [['Erdnussmus', 'erdnuss'], ['Rührei', 'ei'], ['Weißwein', 'alkohol']]) { assert.ok(!safe(RBY[fremdEinsetzen([oeff({ n })])[0].rid], settings({ allergies: [a] })), n); assert.deepEqual(j(Object.values(kopieBauen(U, oeff({ n }).inhalt, {}, () => 'e-neu001').zutaten)[0].al), [a]) }
+  assert.deepEqual(j(fremdEinsetzen([oeff({ mit: ['f-' + U + '-e-rosen1'] })])), []);
+  for (const y of [oeff({ al: ['neu'] }), oeff({}, { z: { unbekannt: 1 } }), oeff({}, {}, { id: 'x' }), oeff({}, {}, { id: U + '"' }), oeff({}, {}, { inhalt: null }), oeff({}, {}, { inhalt: { rezept: rez(), zutaten: {} } }), null, 5, oeff({}, { z: { 'e-constructor': 1 } })]) assert.deepEqual(j(fremdEinsetzen([y])), []);
+  setze(); fremdEinsetzen([oeff({ n: 'Anders' })]); assert.equal(ING['e-rosen1'].n, 'Rosenkohl', 'eigene Zutat mit gleicher Kennung bleibt'); fremdEinsetzen(); assert.ok(!Object.keys(ING).concat(Object.keys(RBY)).some(i => i.startsWith('f-')));
+});
+test('Übernehmen: fehlende Zutaten kommen dazu, eigene nur bei mindestens gleicher Strenge weiter', () => {
+  let nr = 0; const id = () => 'e-neu00' + nr++, k = (z, eigene, r) => j(kopieBauen(U, oeff(z, r).inhalt, eigene, id));
+  let x = k({}, {}); assert.deepEqual(Object.values(x.zutaten).map(z => z.n), ['Rosenkohl']); assert.equal(x.rezept.z[Object.keys(x.zutaten)[0]], 400); assert.equal(x.rezept.z.kartoffeln, 300); assert.equal(x.rezept.aus, U); eigenEinsetzen(x.zutaten, { 'e-kopie1': x.rezept }); assert.ok(!RBY['e-kopie1'].defekt); assert.equal(RBY['e-kopie1'].roh.aus, U);
+  x = k({}, { 'e-meins1': zut({ n: 'rosenkohl', al: ['senf'], price: 9 }) }); assert.deepEqual(x.zutaten, {}); assert.equal(x.rezept.z['e-meins1'], 400);
+  for (const [z, e] of [[{ al: ['nuss'] }, {}], [{ mit: ['paprika'] }, {}], [{ kind: 's' }, {}], [{ u: 'ml' }, {}], [{}, { weg: true }]]) { x = k(z, { 'e-rosen1': zut(e) }); assert.equal(Object.keys(x.zutaten).length, 1, JSON.stringify([z, e])); const n = Object.values(x.zutaten)[0]; assert.deepEqual([n.al, n.mit, n.kind], [z.al || [], z.mit || [], z.kind || '']); assert.equal(n.n, e.weg ? 'Rosenkohl' : 'Rosenkohl (2)'); assert.ok(!x.rezept.z['e-rosen1']) }
+  for (const y of [null, {}, { rezept: rez(), zutaten: {} }, { rezept: rez({ z: { unbekannt: 1 } }), zutaten: {} }]) assert.equal(kopieBauen(U, y, {}, id), null);
 });
